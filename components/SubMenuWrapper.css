@@ -3,17 +3,24 @@
     position: fixed;
     z-index: 2;
     width: 240px;
-    right: -240px;
+    right: calc(-240px - var(--safe-right));
+    /* unterhalb der 50px-Kopfleiste, scrollbar bei wenig Höhe */
+    top: 50px;
+    bottom: 0;
+    padding-bottom: 8px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     transition: 0.5s;
     pointer-events: none;
 }
 
 .sub-menu.show{
     pointer-events: unset;
-    right: 0;
+    right: var(--safe-right);
 }
 
 .sub-menu-category{
@@ -23,7 +30,9 @@
 }
 
 .sub-menu-category.show{
-    display: unset;
+    display: block;
+    /* zentriert, wenn Platz ist; oben ausgerichtet + scrollbar, wenn nicht */
+    margin: auto 0;
 }
 
 .sub-menu-container{

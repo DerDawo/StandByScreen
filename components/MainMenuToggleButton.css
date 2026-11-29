@@ -6,7 +6,8 @@
     align-items: center;
     position: fixed;
     top: 0;
-    right: 0;
+    right: var(--safe-right);
+    z-index: 3;
     cursor: pointer;
 }
 
