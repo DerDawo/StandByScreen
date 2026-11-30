@@ -27,6 +27,9 @@
 }
 
 :root {
+    /* Abstand zur Kamera-Aussparung im Querformat (Android/iOS) */
+    --safe-right: env(safe-area-inset-right, 0px);
+
     --playful-hour-tens-rotation: 0deg;
     --playful-hour-ones-rotation: 0deg;
     --playful-dots-rotation: 0deg;

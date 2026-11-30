@@ -13,6 +13,8 @@ class App {
 
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
+        } else {
+            app.applyCurrentColorPalette();
         }
         if (settings.randomRotationChangeEnabled) {
             nunito_clock.applyRandomRotation()
@@ -28,9 +30,18 @@ class App {
             rotationInterval.start()
         }
 
-        if (settings.timeoutDarkenEnabled) {
-            timeout_overlay.show(settings.timeoutDuration);
+        timeout_overlay.setDuration(settings.timeoutDuration);
+        timeout_overlay.setEnabled(settings.timeoutDarkenEnabled);
+    }
+
+    applyCurrentColorPalette() {
+        const clocks = [nunito_clock, kenia_clock, sixcaps_clock, badeen_clock];
+        if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
+            // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
+            this.applyRandomColorPalette();
+            return;
         }
+        clocks.forEach(c => c.applyColorPalette());
     }
 
     applyRandomColorPalette() {
@@ -41,7 +52,7 @@ class App {
 
         // ensures that the selected palette is not the same as the previous one, 
         // when there is more then one active color
-        if ((settings.colorPaletteId) && (settings.activeColorPalettes.filter((num) => { num === 1 }).length > 1)) {
+        if ((settings.colorPaletteId) && (settings.activeColorPalettes.filter((num) => num === 1).length > 1)) {
             while ((id === settings.colorPaletteId)) {
                 id = getRandomItem(active_color_palette_indexes);
             }
@@ -55,7 +66,7 @@ class App {
             return
         }
 
-        settings.colorPaletteId = id;
+        settings.setColorPaletteId(id);
         nunito_clock.applyColorPalette();
         kenia_clock.applyColorPalette();
         sixcaps_clock.applyColorPalette();
@@ -80,7 +91,7 @@ class Settings {
         ["#ff0a54dd", "#ff477edd", "#ff5c8add", "#ff7096dd", "#ff85a1dd"], //pink
         ["#ffee70dd", "#ffec5cdd", "#ffe747dd", "#ffe433dd", "#ffdd1fdd"] //yellow
     ]
-    #activeColorPalettes = this.#colorPalettes.map(function () { return 1 }); // all palettes active
+    #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
     #fonts = ["Nunito", "Kenia", "SixCaps", "BadeenDisplay"];
@@ -99,40 +110,93 @@ class Settings {
         this.rotationIntervalTime = this.#rotationIntervalTime; // 1 minute
         this.timeoutDuration = this.#timeoutDuration; // 15 minutes
         this.colorPalettes = this.#colorPalettes; // predefined color palettes
-        this.activeColorPalettes = this.#activeColorPalettes; // all palettes active
+        this.activeColorPalettes = this.#defaultActivePalettes(); // all palettes active
         this.colorPaletteId = this.#colorPaletteId; // default palette id
         this.noPalette = this.#noPalette;
         this.fonts = this.#fonts; // predefined fonts
         this.appliedInDOM = false;
+        this.fontIndex = 0;
+        this.load();
+    }
+
+    #defaultActivePalettes() {
+        return this.#colorPalettes.map(() => 1);
+    }
+
+    // Einstellungen dauerhaft speichern (überleben Neustart der App/Seite)
+    save() {
+        try {
+            localStorage.setItem(this.#storageKey, JSON.stringify({
+                randomColorChangeEnabled: this.randomColorChangeEnabled,
+                randomRotationChangeEnabled: this.randomRotationChangeEnabled,
+                timeoutDarkenEnabled: this.timeoutDarkenEnabled,
+                colorIntervalTime: this.colorIntervalTime,
+                rotationIntervalTime: this.rotationIntervalTime,
+                timeoutDuration: this.timeoutDuration,
+                activeColorPalettes: this.activeColorPalettes,
+                colorPaletteId: this.colorPaletteId,
+                fontIndex: this.fontIndex,
+            }));
+        } catch (e) { /* Speicher nicht verfügbar */ }
+    }
+
+    load() {
+        let data = null;
+        try { data = JSON.parse(localStorage.getItem(this.#storageKey)); } catch (e) { data = null; }
+        if (!data || typeof data !== "object") return;
+        const bool = (v, d) => typeof v === "boolean" ? v : d;
+        const num = (v, d) => Number.isFinite(v) && v > 0 ? v : d;
+        this.randomColorChangeEnabled = bool(data.randomColorChangeEnabled, this.randomColorChangeEnabled);
+        this.randomRotationChangeEnabled = bool(data.randomRotationChangeEnabled, this.randomRotationChangeEnabled);
+        this.timeoutDarkenEnabled = bool(data.timeoutDarkenEnabled, this.timeoutDarkenEnabled);
+        this.colorIntervalTime = num(data.colorIntervalTime, this.colorIntervalTime);
+        this.rotationIntervalTime = num(data.rotationIntervalTime, this.rotationIntervalTime);
+        this.timeoutDuration = num(data.timeoutDuration, this.timeoutDuration);
+        if (Array.isArray(data.activeColorPalettes) && data.activeColorPalettes.length === this.colorPalettes.length) {
+            this.activeColorPalettes = data.activeColorPalettes.map(v => v === 1 ? 1 : 0);
+        }
+        if (Number.isInteger(data.colorPaletteId) && data.colorPaletteId >= 0 && data.colorPaletteId < this.colorPalettes.length) {
+            this.colorPaletteId = data.colorPaletteId;
+        }
+        if (Number.isInteger(data.fontIndex) && data.fontIndex >= 0 && data.fontIndex < this.fonts.length) {
+            this.fontIndex = data.fontIndex;
+        }
     }
 
     setRandomColorChangeEnabled(value) {
         this.randomColorChangeEnabled = value;
+        this.save();
     }
 
     setRandomRotationChangeEnabled(value) {
         this.randomRotationChangeEnabled = value;
+        this.save();
     }
 
     setTimeoutDarkenEnabled(value) {
         this.timeoutDarkenEnabled = value;
+        this.save();
     }
 
     setColorIntervalTime(value) {
         this.colorIntervalTime = value;
+        this.save();
     }
 
     setRotationIntervalTime(value) {
         this.rotationIntervalTime = value;
+        this.save();
     }
 
     setTimeoutDuration(value) {
         this.timeoutDuration = value;
+        this.save();
     }
 
     setActiveColorPalettes(value) {
         if (Array.isArray(value) && value.length === 7) {
             this.activeColorPalettes = value;
+            this.save();
         } else {
             console.error("Invalid color palettes array");
         }
@@ -140,6 +204,7 @@ class Settings {
 
     setColorPaletteId(value) {
         this.colorPaletteId = value;
+        this.save();
     }
 
     log() {
@@ -174,7 +239,7 @@ class Settings {
     resetColorSettings() {
         this.setRandomColorChangeEnabled(this.#randomColorChangeEnabled);
         this.setColorIntervalTime(this.#colorIntervalTime);
-        this.setActiveColorPalettes([...this.#activeColorPalettes]);
+        this.setActiveColorPalettes(this.#defaultActivePalettes());
         this.applySettingsInDOM();
     }
 
@@ -221,10 +286,16 @@ class TimeoutOverlay {
 
     setDuration(duration) {
         this.timeoutDuration = duration;
+        // laufenden Countdown mit der neuen Dauer neu starten
+        if (this.enabled && !this.isVisible) {
+            clearTimeout(this.timeout);
+            this.show();
+        }
     }
 
     show() {
-        if (this.isVisible) return;
+        if (this.isVisible || !this.enabled) return;
+        clearTimeout(this.timeout);
 
         this.timeout = setTimeout(() => {
             this.element.classList.remove("hidden");
@@ -250,7 +321,7 @@ class TimeoutOverlay {
 
         this.isVisible = false;
 
-        this.show(this.timeoutDuration)
+        this.show();
     }
 
     reset() {
@@ -281,7 +352,7 @@ class FontSlider {
         this.slidesContainer.addEventListener('mousedown', this.touchStart.bind(this));
         this.slidesContainer.addEventListener('mousemove', this.touchMove.bind(this));
         this.slidesContainer.addEventListener('mouseup', this.touchEnd.bind(this));
-        this.slidesContainer.addEventListener('mouseleave', () => this.isDragging && this.touchEnd().bind(this));
+        this.slidesContainer.addEventListener('mouseleave', () => { if (this.isDragging) this.touchEnd(); });
 
         // Handle resize
         window.addEventListener('resize', this.setSlidePositionByIndex.bind(this));
@@ -331,7 +402,17 @@ class FontSlider {
             font_snackbar.show(settings.fonts[this.currentIndex])
         } 
 
+        settings.fontIndex = this.currentIndex;
+        settings.save();
         this.setSlidePositionByIndex()
+    }
+
+    restore(index) {
+        this.currentIndex = Math.max(0, Math.min(index, this.totalSlides - 1));
+        this.slidesContainer.style.transition = 'none';
+        this.currentTranslate = -this.currentIndex * this.slider.offsetWidth;
+        this.prevTranslate = this.currentTranslate;
+        this.setSliderPosition();
     }
 
     setSlidePositionByIndex() {
@@ -436,7 +517,12 @@ class Clock {
     }
 
     clockClicked() {
-        app.applyRandomColorPalette();
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        if (settings.randomRotationChangeEnabled) {
+            nunito_clock.applyRandomRotation();
+        }
         main_menu.showToggleButton();
     }
 
@@ -711,6 +797,7 @@ class ColorSubMenu extends SubMenu {
         for (const checkbox of this.paletteCheckboxes) {
             checkbox.addEventListener("change", this.togglePalette.bind(this));
         }
+        this.resetColorSettingsButton.addEventListener("click", this.resetColorSettings.bind(this));
     }
 
     toggleColorRotation() {
@@ -718,6 +805,7 @@ class ColorSubMenu extends SubMenu {
         settings.setRandomColorChangeEnabled(this.colorRotationCheckbox.checked);
         colorInterval.stop();
         if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
             colorInterval.start();
         }
     }
@@ -730,6 +818,9 @@ class ColorSubMenu extends SubMenu {
 
     resetColorSettings() {
         settings.resetColorSettings();
+        colorInterval.setInterval(settings.colorIntervalTime);
+        colorInterval.stop();
+        if (settings.randomColorChangeEnabled) colorInterval.start();
         app.applyRandomColorPalette();
     }
 
@@ -737,10 +828,14 @@ class ColorSubMenu extends SubMenu {
         if (!settings.appliedInDOM) return;
         const inputs = Array.from(e.target.parentElement.children).filter((el) => el.tagName === "INPUT");
         const index = inputs.indexOf(e.target);
-        if (e.target.checked) {
-            settings.activeColorPalettes[index] = 1;
-        } else {
-            settings.activeColorPalettes[index] = 0;
+        const palettes = [...settings.activeColorPalettes];
+        palettes[index] = e.target.checked ? 1 : 0;
+        settings.setActiveColorPalettes(palettes);
+        // Änderung sofort sichtbar machen
+        if (!e.target.checked && settings.colorPaletteId === index) {
+            app.applyRandomColorPalette();
+        } else if (e.target.checked && palettes.filter(v => v === 1).length === 1) {
+            app.applyRandomColorPalette();
         }
     }
 }
@@ -756,6 +851,8 @@ class RotationSubMenu extends SubMenu {
 
         this.randomDigitRotationCheckbox.addEventListener("change", this.toggleRandomRotation.bind(this));
         this.randomDigitRotationIntervalSelect.addEventListener("change", this.setRandomRotationInterval.bind(this));
+        this.straightenDigitsButton.addEventListener("click", this.straightenDigits.bind(this));
+        this.resetRotationSettingsButton.addEventListener("click", this.resetRotationSettings.bind(this));
     }
 
     toggleRandomRotation() {
@@ -763,7 +860,10 @@ class RotationSubMenu extends SubMenu {
         settings.setRandomRotationChangeEnabled(this.randomDigitRotationCheckbox.checked);
         rotationInterval.stop();
         if (settings.randomRotationChangeEnabled) {
+            nunito_clock.applyRandomRotation();
             rotationInterval.start();
+        } else {
+            nunito_clock.applyZeroRotation();
         }
     }
 
@@ -779,6 +879,11 @@ class RotationSubMenu extends SubMenu {
 
     resetRotationSettings() {
         settings.resetRotationSettings();
+        rotationInterval.setInterval(settings.rotationIntervalTime);
+        rotationInterval.stop();
+        if (settings.randomRotationChangeEnabled) {
+            rotationInterval.start();
+        }
         nunito_clock.applyZeroRotation();
     }
 
@@ -794,6 +899,7 @@ class TimeoutSubMenu extends SubMenu {
 
         this.timeoutDarkenCheckbox.addEventListener("change", this.toggleTimeoutDarken.bind(this));
         this.timeoutIntervalSelect.addEventListener("change", this.setTimeoutDuration.bind(this));
+        this.resetTimeoutSettingsButton.addEventListener("click", this.resetTimeoutSettings.bind(this));
     }
 
     toggleTimeoutDarken() {
@@ -811,6 +917,7 @@ class TimeoutSubMenu extends SubMenu {
     resetTimeoutSettings() {
         settings.resetTimeoutSettings();
         timeout_overlay.setDuration(settings.timeoutDuration);
+        timeout_overlay.setEnabled(settings.timeoutDarkenEnabled);
     }
 }
 
@@ -909,6 +1016,7 @@ function getRandomItem(list) { return list[Math.floor(Math.random() * list.lengt
 // EventListeners
 document.addEventListener('DOMContentLoaded', function () {
     app.initialize();
+    font_slider.restore(settings.fontIndex);
 });
 
 document.body.addEventListener("click", function () {
