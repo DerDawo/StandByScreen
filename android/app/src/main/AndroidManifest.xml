@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Homescreen-Widgets (#30): Minutentakt ohne das Handy zu wecken (RTC-Wecker) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <!-- Name und Symbol der Apps, deren Benachrichtigungen die Foto-Ansicht zeigt (#49) -->
     <queries>
@@ -97,5 +100,68 @@
         <receiver
             android:name=".InstallResultReceiver"
             android:exported="false" />
+
+        <!-- Homescreen-Widgets (#30): je Uhr ein Widget -->
+        <receiver
+            android:name=".NunitoWidget"
+            android:exported="true"
+            android:label="@string/widget_nunito_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nunito" />
+        </receiver>
+
+        <receiver
+            android:name=".AnalogWidget"
+            android:exported="true"
+            android:label="@string/widget_analog_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_analog" />
+        </receiver>
+
+        <receiver
+            android:name=".LoadbarWidget"
+            android:exported="true"
+            android:label="@string/widget_loadbar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_loadbar" />
+        </receiver>
+
+        <!-- Minutentakt der Widgets, dazu Zeit-/Zeitzonenwechsel und Neustart -->
+        <receiver
+            android:name=".WidgetTickReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- „Widget bearbeiten“: Deckkraft und Farbpalette je Widget -->
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_config_label"
+            android:excludeFromRecents="true"
+            android:taskAffinity="de.derdawo.standbyscreen.widgetconfig"
+            android:theme="@style/Theme.StandBy.Setup">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

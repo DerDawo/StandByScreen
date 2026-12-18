@@ -88,6 +88,9 @@ class DisplaySettings(context: Context) {
         }
         set(v) = edit { put("activeFonts", JSONArray(v.map { if (it) 1 else 0 })) }
 
+    /** Zuletzt im Standby gezeigte Palette (schreibt die Web-App). */
+    val paletteId: Int get() = obj().optInt("colorPaletteId", 0)
+
     var colorChange: Boolean
         get() = obj().optBoolean("randomColorChangeEnabled", true)
         set(v) = edit { put("randomColorChangeEnabled", v) }
