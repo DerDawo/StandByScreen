@@ -17,6 +17,11 @@
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
     <link rel="stylesheet" href="./components/CloseButton.css">
+    <!-- Schriften sofort laden, damit sie vor dem Hochlaufen der Ziffern bereit sind -->
+    <link rel="preload" href="./src/Nunito-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./src/Kenia-Regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./src/SixCaps-Regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./src/BadeenDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <script src="script.js" type="module" defer></script>
 
     <meta name="application-name" content="StandByScreen">
@@ -93,11 +98,12 @@
     <div id="timeout-overlay" class="hide hidden">
         <p>Zum Aktivieren tippen</p>
     </div>
-    <!-- Schließen-Button: erscheint nach Antippen kurz oben links (nur in der App). -->
+    <!-- Schließen-Button: beim Öffnen kurz sichtbar, danach nach Antippen (nur in der App). -->
     <button id="close-standby" class="close-standby" type="button" aria-label="Standby schließen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
         <span>Schließen</span>
     </button>
+    <p id="close-hint" class="close-hint" aria-hidden="true">Bildschirm antippen holt „Schließen“ zurück</p>
     <div class="slider">
         <div class="slides">
             <div class="slide">

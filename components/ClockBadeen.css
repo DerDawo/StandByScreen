@@ -16,14 +16,18 @@
     padding: 0;
     font-family: 'Badeen', 'Arial', sans-serif;
     font-size: 100dvh;
-    transition: 1s;
+    /* Nur transform animieren: läuft auf der GPU ohne Neuzeichnen und hält so 60/120 Hz.
+       Ein Farbübergang müsste die riesigen Ziffern jeden Frame neu zeichnen, darum wechselt
+       die Farbe direkt. */
+    transition: transform 1s;
+    will-change: transform;
     text-shadow: #000000 2px 2px 10px;
     margin-top: -3rem;
     text-align: center;
 }
 
 .time>p {
-    transition: 1s;
+    transition: transform 1s;
     margin-top: 50dvh;
 }
 

@@ -1,4 +1,4 @@
-/* Schließen-Button im Standby: dezent, erscheint nach Antippen für ein paar Sekunden */
+/* Schließen-Button im Standby: beim Öffnen kurz sichtbar, danach nach Antippen für ein paar Sekunden */
 .close-standby {
     position: fixed;
     z-index: 3;
@@ -17,7 +17,10 @@
     font-size: 14px;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease;
+    transform: translate(-6px, -6px) scale(0.85);
+    transform-origin: top left;
+    /* Ausblenden: erst der Tipp-Puls, dann schrumpft der Button in seine Ecke */
+    transition: opacity 0.5s ease 0.45s, transform 0.5s ease 0.45s;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -29,6 +32,29 @@
 .close-standby.show {
     opacity: 1;
     pointer-events: auto;
+    transform: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* Tipp-Puls: ein Ring wie ein Fingertipp, kurz bevor der Button verschwindet.
+   Deutet an, dass Antippen ihn zurückholt. Nur transform/opacity (läuft auf der GPU). */
+.close-standby::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid #e3e3e0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.close-standby.pulse::after {
+    animation: close-tap-pulse 0.8s ease-out;
+}
+
+@keyframes close-tap-pulse {
+    0%   { opacity: 0.7; transform: scale(1); }
+    100% { opacity: 0;   transform: scale(1.35); }
 }
 
 .close-standby svg {
@@ -39,4 +65,27 @@
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* Hinweis beim allerersten Öffnen: wie man den Button zurückholt */
+.close-hint {
+    position: fixed;
+    z-index: 3;
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    left: calc(20px + env(safe-area-inset-left, 0px));
+    margin: 0;
+    color: #e3e3e0;
+    font-family: 'Roboto', 'Arial', sans-serif;
+    font-size: 13px;
+    text-shadow: 0 0 6px #000000;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.5s ease 0.45s, transform 0.5s ease 0.45s;
+}
+
+.close-hint.show {
+    opacity: 0.85;
+    transform: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }

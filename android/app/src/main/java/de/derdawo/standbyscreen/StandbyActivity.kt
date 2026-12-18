@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -54,6 +55,8 @@ class StandbyActivity : Activity() {
 
     private lateinit var webView: WebView
     private var closedBySystem = false
+    /** Diese Öffnung kam automatisch (beim Laden), nicht vom Nutzer. */
+    @Volatile private var startedAutomaticallyNow = false
     private var assetLoader: WebViewAssetLoader? = null
     private var loadedWebBuild = -1
     private var loadedSettingsVersion = -1
@@ -73,6 +76,7 @@ class StandbyActivity : Activity() {
         clock = DisplaySettings(this)
         isShowing = true // gilt bis onDestroy, damit Bildschirm-aus per Taste nicht sofort neu startet
         startedAutomatically = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
+        startedAutomaticallyNow = startedAutomatically
 
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
@@ -86,6 +90,7 @@ class StandbyActivity : Activity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
+        requestHighestRefreshRate()
 
         getSystemService(NotificationManager::class.java)
             .cancel(StandbyMonitorService.NOTIF_LAUNCH)
@@ -116,6 +121,10 @@ class StandbyActivity : Activity() {
         webView.settings.setSupportMultipleWindows(false)
         // Einstellungen und Schließen-Button der Web-App (siehe Bridge)
         webView.addJavascriptInterface(Bridge(), "StandbyNative")
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Android 15+: der WebView ausdrücklich hohe Bildrate wünschen
+            webView.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+        }
         setContentView(webView)
         loadWeb()
 
@@ -136,6 +145,10 @@ class StandbyActivity : Activity() {
 
         @JavascriptInterface
         fun saveSettings(json: String) = clock.saveFromWeb(json)
+
+        /** Automatisch gestartet (beim Laden), nicht vom Nutzer geöffnet. */
+        @JavascriptInterface
+        fun startedAutomatically(): Boolean = this@StandbyActivity.startedAutomaticallyNow
 
         /** Schließen-Button: wie die Zurück-Geste. */
         @JavascriptInterface
@@ -172,14 +185,39 @@ class StandbyActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_AUTOMATIC, false)) startedAutomatically = true
+        startedAutomaticallyNow = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
+        if (startedAutomaticallyNow) startedAutomatically = true
         getSystemService(NotificationManager::class.java).cancel(StandbyMonitorService.NOTIF_LAUNCH)
     }
 
     override fun onResume() {
         super.onResume()
         hideSystemBars()
+        requestHighestRefreshRate()
         loadWeb()
+        // Ist die Seite schon geladen (Standby erneut geöffnet), Schließen-Button wieder zeigen
+        webView.evaluateJavascript("window.onStandbyShown && window.onStandbyShown()", null)
+    }
+
+    /**
+     * Fordert die höchste Bildwiederholrate des Displays fest an (z. B. 120 Hz), solange
+     * der Standby offen ist. Sonst schalten adaptive Displays bei wenig Bewegung bis auf
+     * wenige Hz herunter und das Hochlaufen der Ziffern ruckelt beim Hochschalten.
+     */
+    private fun requestHighestRefreshRate() {
+        runCatching {
+            val disp = (if (Build.VERSION.SDK_INT >= 30) display
+                else @Suppress("DEPRECATION") windowManager.defaultDisplay) ?: return
+            val current = disp.mode
+            val best = disp.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            val attrs = window.attributes
+            if (attrs.preferredDisplayModeId == best.modeId) return
+            attrs.preferredDisplayModeId = best.modeId
+            attrs.preferredRefreshRate = best.refreshRate
+            window.attributes = attrs
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

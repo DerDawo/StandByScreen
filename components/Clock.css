@@ -61,3 +61,15 @@
 .stand-by-screen-wrapper>.time-wrapper>.minute-ones {
     transform: translateY(var(--playful-minute-ones-translation));
 }
+
+/* Beim Start: Farbe und Drehung ohne Übergang setzen, damit beim ersten Hochlaufen
+   nichts außer transform animiert (sonst muss jeder Frame neu gezeichnet werden). */
+.no-anim .time,
+.no-anim .time>p {
+    transition: none !important;
+}
+
+/* Während des ersten Hochlaufens nur die sichtbare Uhr zeichnen */
+.slide.offstage {
+    visibility: hidden;
+}
