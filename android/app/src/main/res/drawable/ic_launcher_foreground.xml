@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vordergrund des Adaptive Icons: der verspielte Doppelpunkt der Uhr. Liegt innerhalb der 66dp-Schutzzone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Obere Hälfte des Doppelpunkts, leicht nach links gedreht -->
+    <group android:rotation="-9" android:pivotX="52.5" android:pivotY="40.5">
+        <path android:fillColor="@color/standby_accent_light" android:pathData="M50,29 h5 a9,9 0 0 1 9,9 v5 a9,9 0 0 1 -9,9 h-5 a9,9 0 0 1 -9,-9 v-5 a9,9 0 0 1 9,-9 z" />
+    </group>
+    <!-- Untere Hälfte, leicht nach rechts gedreht -->
+    <group android:rotation="7" android:pivotX="56.5" android:pivotY="68.5">
+        <path android:fillColor="@color/standby_accent" android:pathData="M54,57 h5 a9,9 0 0 1 9,9 v5 a9,9 0 0 1 -9,9 h-5 a9,9 0 0 1 -9,-9 v-5 a9,9 0 0 1 9,-9 z" />
+    </group>
+</vector>

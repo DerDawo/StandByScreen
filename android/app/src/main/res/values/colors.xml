@@ -2,4 +2,8 @@
 <resources>
     <color name="standby_black">#FF000000</color>
     <color name="standby_accent">#FF479E75</color>
+    <!-- Helles Grün aus dem App-Icon (obere Hälfte des Doppelpunkts) -->
+    <color name="standby_accent_light">#FFC6E0D1</color>
+    <!-- Hintergrund-Ebene des Adaptive Icons -->
+    <color name="ic_launcher_background">#FF0C110E</color>
 </resources>
