@@ -1,0 +1,118 @@
+/* Analoge Uhr über den ganzen Bildschirm (#24).
+   Striche: einmal als SVG gezeichnet (statisch, wird nicht neu gemalt).
+   Zeiger: HTML-Ebenen, die nur per transform bewegt werden. So verschiebt die GPU
+   fertige Ebenen, ohne Neuzeichnen, auch beim gleitenden Sekundenzeiger. */
+#analog {
+    /* Palettenfarben, setzt script.js (ohne Palette: weiß bzw. grau) */
+    --p0: #ffffffdd;
+    --p1: #ffffffdd;
+    --p2: #ffffffdd;
+    --p3: #ffffffdd;
+    --p4: #ffffffdd;
+    --second: var(--p0);
+    position: relative;
+    width: 100dvw;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+}
+
+#analog>.analog-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Striche: je 12 Minuten eine Farbe der Palette, Minutenstriche gedämpft */
+#analog>.analog-face line {
+    stroke-linecap: round;
+}
+
+#analog>.analog-face .seg0 { stroke: var(--p0); }
+#analog>.analog-face .seg1 { stroke: var(--p1); }
+#analog>.analog-face .seg2 { stroke: var(--p2); }
+#analog>.analog-face .seg3 { stroke: var(--p3); }
+#analog>.analog-face .seg4 { stroke: var(--p4); }
+
+#analog>.analog-face .minor {
+    stroke-opacity: 0.45;
+}
+
+#analog.no-palette>.analog-face .major {
+    stroke: #d8d8dc;
+}
+
+#analog.no-palette>.analog-face .minor {
+    stroke: #55555b;
+    stroke-opacity: 1;
+}
+
+/* Stunden- und Minutenzeiger weiß, Sekundenzeiger in der Farbe seines Abschnitts */
+#analog>.hour,
+#analog>.minute,
+#analog>.minute-pin {
+    --c: #f4f4f6;
+}
+
+#analog>.second,
+#analog>.second-pin {
+    --c: var(--second);
+}
+
+/* Ein Zeiger ist ein Punkt in der Bildschirmmitte, der sich dreht. Darin:
+   .body = gerader Teil, wird per scaleY auf die Länge gezogen,
+   .tip  = runde Spitze, wird per translateY an das Ende geschoben. */
+#analog>.analog-hand {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    will-change: transform;
+}
+
+#analog>.analog-hand>i {
+    position: absolute;
+    display: block;
+    left: calc(var(--w) / -2);
+    width: var(--w);
+    background: var(--c, #ffffffdd);
+    will-change: transform;
+}
+
+#analog>.analog-hand>.body {
+    bottom: 0;
+    height: 100px;
+    transform-origin: 50% 100%;
+}
+
+#analog>.analog-hand>.tip {
+    top: calc(var(--w) / -2);
+    height: var(--w);
+    border-radius: 50%;
+}
+
+#analog>.analog-pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--r2);
+    height: var(--r2);
+    margin: calc(var(--r2) / -2) 0 0 calc(var(--r2) / -2);
+    border-radius: 50%;
+    background: var(--c, #ffffffdd);
+}
+
+/* schwarzer Punkt in der Achse des Sekundenzeigers */
+#analog>.second-pin::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40%;
+    height: 40%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #000;
+}

@@ -14,6 +14,7 @@ import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.CheckBox
 import android.widget.ScrollView
@@ -151,9 +152,17 @@ class SettingsActivity : Activity() {
                 addView(ui.text(name, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     leftMargin = ui.dp(8)
                 })
-                addView(ui.text("21:47", 28f, if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED).apply {
-                    fontPreview(i)?.let { typeface = it }
-                })
+                val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
+                if (DisplaySettings.FONT_FILES[i] == null) {
+                    addView(ImageView(this@SettingsActivity).apply {
+                        setImageResource(R.drawable.ic_analog_preview)
+                        imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
+                    }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(28)))
+                } else {
+                    addView(ui.text("21:47", 28f, previewColor).apply {
+                        fontPreview(i)?.let { typeface = it }
+                    })
+                }
                 setOnClickListener {
                     if (active[i] && active.count { it } == 1) {
                         Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
@@ -168,7 +177,7 @@ class SettingsActivity : Activity() {
 
     /** Die Schriften der Uhren liegen in den Web-Assets (src/). */
     private fun fontPreview(i: Int): Typeface? = runCatching {
-        val path = "web/src/" + DisplaySettings.FONT_FILES[i]
+        val path = "web/src/" + (DisplaySettings.FONT_FILES[i] ?: return null)
         if (i == 0) Typeface.Builder(assets, path).setFontVariationSettings("'wght' 800").build()
         else Typeface.createFromAsset(assets, path)
     }.getOrNull()
@@ -355,7 +364,7 @@ class SettingsActivity : Activity() {
         add(ui.row("Design-Inspiration", "Apple StandBy", trailingIcon = R.drawable.ic_open) {
             openUrl("https://support.apple.com/de-de/guide/iphone/iph878d77632/ios")
         })
-        add(ui.row("Schriften", "Nunito, Kenia, Six Caps, Badeen Display · Google Fonts", trailingIcon = R.drawable.ic_open) {
+        add(ui.row("Schriften", "Nunito, Six Caps, Badeen Display · Google Fonts", trailingIcon = R.drawable.ic_open) {
             openUrl("https://fonts.google.com/")
         })
         add(ui.row("Autor", "DerDawo · GitHub", trailingIcon = R.drawable.ic_open) {

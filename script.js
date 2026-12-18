@@ -48,7 +48,7 @@ class App {
      */
     startRoll() {
         const fontsReady = document.fonts
-            ? Promise.all(["Nunito", "Kenia", "SixCaps", "Badeen"]
+            ? Promise.all(["Nunito", "SixCaps", "Badeen"]
                 .map(f => document.fonts.load(`900 100px "${f}"`, "0123456789:").catch(() => null)))
             : Promise.resolve();
         // nie ewig warten (z. B. wenn eine Schrift fehlt)
@@ -60,13 +60,14 @@ class App {
         Promise.race([fontsReady, timeout]).then(() => {
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 nunito_clock.updateTime();
+                analog_clock.roll();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
         });
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, kenia_clock, sixcaps_clock, badeen_clock];
+        const clocks = [nunito_clock, analog_clock, sixcaps_clock, badeen_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -91,7 +92,7 @@ class App {
 
         if (id === undefined) {
             nunito_clock.applyNoPalette();
-            kenia_clock.applyNoPalette();
+            analog_clock.applyNoPalette();
             sixcaps_clock.applyNoPalette();
             badeen_clock.applyNoPalette();
             return
@@ -99,7 +100,7 @@ class App {
 
         settings.setColorPaletteId(id);
         nunito_clock.applyColorPalette();
-        kenia_clock.applyColorPalette();
+        analog_clock.applyColorPalette();
         sixcaps_clock.applyColorPalette();
         badeen_clock.applyColorPalette();
     }
@@ -125,7 +126,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Kenia", "Six Caps", "Badeen Display"];
+    #fonts = ["Nunito", "Analog", "Six Caps", "Badeen Display"];
 
     constructor() {
 
@@ -404,6 +405,7 @@ class FontSlider {
         this.animationID = requestAnimationFrame(this.animation.bind(this));
         this.slidesContainer.style.transition = 'none';
         this.setOffstage(false);
+        analog_clock.wake();
     }
 
     /** Nicht sichtbare Uhr-Stile während des ersten Hochlaufens nicht zeichnen. */
@@ -451,6 +453,7 @@ class FontSlider {
         this.prevTranslate = this.currentTranslate;
         this.slidesContainer.style.transition = 'transform 0.3s ease';
         this.setSliderPosition();
+        analog_clock.wake();
     }
 }
 
@@ -589,9 +592,176 @@ class Clock {
     }
 }
 
-class KeniaClock extends Clock {
+/**
+ * Analoge Uhr über den ganzen Bildschirm (#24, Entwurf „C5“).
+ * Zifferblatt = abgerundetes Rechteck (Superellipse), winkeltreu: 12 oben an der langen Seite,
+ * 3 und 9 an den kurzen Seiten. Die Striche alle 5 Minuten laufen vom Bildschirmrand weit nach
+ * innen, die Minutenstriche starten ebenfalls am Rand. Keine Ziffern.
+ * Minuten- und Sekundenzeiger passen ihre Länge der Richtung an, der Stundenzeiger ist fest.
+ */
+class AnalogClock {
+    // Maße in Teilen der Bildschirmhöhe (Entwurf: Höhe 900)
+    static #MAJOR_IN = 120 / 900;   // Strich alle 5 Minuten endet so weit innen
+    static #MINOR_IN = 44 / 900;    // Minutenstrich endet so weit innen
+    static #ROLL_MS = 1000;         // Hochlaufen beim Öffnen, wie die Ziffern der Digitaluhren
+
     constructor() {
-        super($id("kenia"));
+        this.element = $id("analog");
+        this.face = this.element.querySelector(".analog-face");
+        this.hour = this.element.querySelector(".hour");
+        this.minute = this.element.querySelector(".minute");
+        this.second = this.element.querySelector(".second");
+        this.parts = h => [h, h.querySelector(".body"), h.querySelector(".tip")];
+        this.running = false;
+        this.rollStart = null;
+        this.secondSeg = -1;
+        this.started = false; // bis zum Hochlaufen stehen die Zeiger auf 12
+        this.size = null;
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => { this.build(); this.wake(); });
+        document.addEventListener("visibilitychange", () => this.wake());
+        this.build();
+    }
+
+    /** Abstand von der Mitte bis zur Superellipse (n = 4), die um `inset` Pixel vom Rand eingerückt ist */
+    #reach(dx, dy, inset) {
+        const a = this.size.w / 2 - inset, b = this.size.h / 2 - inset;
+        return 1 / Math.pow((Math.abs(dx) / a) ** 4 + (Math.abs(dy) / b) ** 4, 1 / 4);
+    }
+
+    /** Abstand von der Mitte bis knapp hinter den Bildschirmrand (Striche sollen ganz bis zum Rand gehen) */
+    #edge(dx, dy) {
+        const a = this.size.w / 2 + 30, b = this.size.h / 2 + 30;
+        return Math.min(Math.abs(dx) > 1e-9 ? a / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-9 ? b / Math.abs(dy) : Infinity);
+    }
+
+    /** Striche passend zur aktuellen Bildschirmgröße zeichnen (einmal, und bei Drehen des Geräts) */
+    build() {
+        const w = this.element.clientWidth || window.innerWidth;
+        const h = this.element.clientHeight || window.innerHeight;
+        if (!w || !h || (this.size && this.size.w === w && this.size.h === h)) return;
+        this.size = { w, h };
+        const u = h / 900, cx = w / 2, cy = h / 2;
+        this.u = u;
+
+        let lines = "";
+        for (let i = 0; i < 60; i++) {
+            const a = i / 60 * 2 * Math.PI, dx = Math.sin(a), dy = -Math.cos(a);
+            const major = i % 5 === 0;
+            const r1 = this.#edge(dx, dy);
+            const r2 = this.#reach(dx, dy, (major ? AnalogClock.#MAJOR_IN : AnalogClock.#MINOR_IN) * h);
+            lines += `<line class="${major ? "major" : "minor"} seg${Math.floor(i / 12)}" x1="${(cx + dx * r1).toFixed(1)}" y1="${(cy + dy * r1).toFixed(1)}" x2="${(cx + dx * r2).toFixed(1)}" y2="${(cy + dy * r2).toFixed(1)}" stroke-width="${((major ? 9 : 3.5) * u).toFixed(2)}"/>`;
+        }
+        this.face.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        this.face.innerHTML = lines;
+
+        this.hour.style.setProperty("--w", `${26 * u}px`);
+        this.minute.style.setProperty("--w", `${20 * u}px`);
+        this.second.style.setProperty("--w", `${6 * u}px`);
+        this.element.querySelector(".minute-pin").style.setProperty("--r2", `${40 * u}px`);
+        this.element.querySelector(".second-pin").style.setProperty("--r2", `${22 * u}px`);
+        this.draw(this.#rolled(performance.now()));
+    }
+
+    /** Uhrzeit als Anteile einer Umdrehung: [Stunde, Minute, Sekunde] */
+    #now() {
+        const d = new Date();
+        const s = d.getSeconds() + d.getMilliseconds() / 1000;
+        const m = d.getMinutes() + s / 60;
+        const hr = d.getHours() % 12 + m / 60;
+        return [hr / 12, m / 60, s / 60];
+    }
+
+    #rolled(t) {
+        if (!this.started) return [0, 0, 0];
+        const now = this.#now();
+        if (this.rollStart === null) return now;
+        const p = Math.min(1, (t - this.rollStart) / AnalogClock.#ROLL_MS);
+        if (p >= 1) { this.rollStart = null; return now; }
+        const e = 1 - (1 - p) ** 3;
+        return now.map(v => v * e);
+    }
+
+    #setHand(hand, turn, length, tail = 0) {
+        const [root, body, tip] = this.parts(hand);
+        root.style.transform = `rotate(${(turn * 360).toFixed(3)}deg)`;
+        body.style.transform = `translateY(${tail.toFixed(2)}px) scaleY(${((length + tail) / 100).toFixed(4)})`;
+        tip.style.transform = `translateY(${(-length).toFixed(2)}px)`;
+    }
+
+    draw([h, m, s]) {
+        if (!this.size) return;
+        const u = this.u, H = this.size.h;
+        const dir = t => [Math.sin(t * 2 * Math.PI), -Math.cos(t * 2 * Math.PI)];
+        this.#setHand(this.hour, h, 215 * u);
+        const [mx, my] = dir(m);
+        this.#setHand(this.minute, m, 0.76 * this.#reach(mx, my, AnalogClock.#MAJOR_IN * H));
+        // Sekundenzeiger in der Farbe des Abschnitts, über dem er gerade steht
+        const seg = Math.min(4, Math.floor(s * 5));
+        if (seg !== this.secondSeg) {
+            this.secondSeg = seg;
+            this.second.parentElement.style.setProperty("--second", `var(--p${seg})`);
+        }
+        const [sx, sy] = dir(s);
+        const ls = this.#reach(sx, sy, AnalogClock.#MAJOR_IN * H + 16 * u); // etwas Abstand zu den Strichen
+        this.#setHand(this.second, s, ls, ls * 0.08);
+    }
+
+    /** Läuft nur, solange die analoge Uhr zu sehen ist (spart Akku bei den anderen Uhren). */
+    isVisible() {
+        if (document.hidden) return false;
+        if (font_slider.isDragging) return true;
+        return font_slider.fontIds[font_slider.currentIndex] === ANALOG_INDEX;
+    }
+
+    wake() {
+        if (this.running || !this.isVisible()) return;
+        this.running = true;
+        const frame = t => {
+            if (!this.isVisible()) { this.running = false; return; }
+            this.draw(this.#rolled(t));
+            requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+    }
+
+    /** Beim Öffnen: Zeiger gleiten von 12 Uhr auf die aktuelle Zeit */
+    roll() {
+        this.started = true;
+        this.rollStart = performance.now();
+        this.draw([0, 0, 0]);
+        this.wake();
+    }
+
+    updateTime() { /* läuft selbst per requestAnimationFrame */ }
+
+    /**
+     * Farben wie Entwurf 2 „Farbiger Strahlenkranz“: Die Striche laufen im Uhrzeigersinn durch
+     * die fünf Farben der Palette (je 12 Minuten eine Farbe), Stunden- und Minutenzeiger bleiben
+     * weiß, der Sekundenzeiger nimmt die Farbe des Abschnitts an, über dem er gerade steht.
+     */
+    applyColorPalette() {
+        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#color(null);
+    }
+
+    #color(palette) {
+        for (let i = 0; i < 5; i++) {
+            if (palette) this.element.style.setProperty(`--p${i}`, palette[i]);
+            else this.element.style.removeProperty(`--p${i}`);
+        }
+        this.element.classList.toggle("no-palette", !palette);
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        close_button.show();
     }
 }
 
@@ -747,6 +917,9 @@ if (nativeBridge) document.documentElement.classList.add("has-native");
 // settings instance
 const settings = new Settings();
 
+// Position der analogen Uhr unter den Uhr-Stilen (Slide-Reihenfolge in index.html)
+const ANALOG_INDEX = 1;
+
 // font_slider instance
 const font_slider = new FontSlider();
 
@@ -755,7 +928,7 @@ const font_snackbar = new FontSnackBar();
 
 // playful clock instance
 const nunito_clock = new NunitoClock();
-const kenia_clock = new KeniaClock();
+const analog_clock = new AnalogClock();
 const sixcaps_clock = new SixCapsClock();
 const badeen_clock = new BadeenClock();
 

@@ -1,6 +1,6 @@
 # StandByScreen – native Android-App
 
-Native Android-Hülle um die bestehende Web-App. Uhren (Nunito, Kenia, SixCaps, Badeen),
+Native Android-Hülle um die bestehende Web-App. Uhren (Nunito, Analog, SixCaps, Badeen),
 Farbpaletten, Ziffern-Rotation und Timeout-Abdunklung kommen 1:1 aus dem Repo-Root
 (`index.html`, `script.js`, `components/`, `src/`) und werden beim Build in die APK gepackt.
 Kein Hosting, keine PWA, läuft komplett offline.
