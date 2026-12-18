@@ -1,0 +1,271 @@
+/* Kalender mit Uhr (#23, Entwurf „2a“): links große Digitaluhr mit Wetter, Akku und Datum,
+   rechts der Monat auf einer dunklen Karte. Maße in dvh, damit es auf jedem Querformat passt.
+   Die Ziffern rollen wie bei der Nunito-Uhr nur per transform (GPU, ohne Neuzeichnen). */
+/* Eigene Einbindung mit Gewichtsbereich, damit Datum, Kalender und Ziffern unterschiedlich
+   kräftig sein können (die allgemeine Nunito-Einbindung steht fest auf 900). */
+@font-face {
+    font-family: 'NunitoCal';
+    src: url('../src/Nunito-VariableFont_wght.ttf') format('truetype');
+    font-weight: 200 1000;
+    font-style: normal;
+}
+
+#calendar {
+    /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
+    --c0: #ffffffdd;
+    --c1: #ffffffdd;
+    --c2: #ffffffdd;
+    --c3: #ffffffdd;
+    --c4: #ffffffdd;
+    width: 100dvw;
+    height: 100dvh;
+    padding: 6dvh;
+    box-sizing: border-box;
+    gap: 4dvh;
+    background: #000;
+    color: #e9e9ee;
+    font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
+    overflow: hidden;
+}
+
+#calendar .cal-left {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Wetter oben links, Akku oben rechts, wie eine Statusleiste */
+#calendar .cal-status {
+    position: absolute;
+    top: 0;
+    left: 3dvh;
+    right: 3dvh;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 5dvh;
+    font-weight: 700;
+    color: #c9c9cf;
+    white-space: nowrap;
+}
+
+#calendar .cal-status>span {
+    display: inline-flex;
+    align-items: center;
+    gap: .3em;
+}
+
+#calendar .cal-status [hidden] {
+    display: none;
+}
+
+#calendar .cal-weather svg {
+    width: 1em;
+    height: 1em;
+    color: var(--c3);
+}
+
+#calendar .cal-weather small {
+    font-size: .9em;
+    font-weight: 600;
+    color: #8d8d95;
+    margin-left: .2em;
+}
+
+/* Akku als Kapsel mit dem Verlauf der Palette, Blitz beim Laden */
+#calendar .cal-battery .tube {
+    position: relative;
+    width: 2.1em;
+    height: 1em;
+    border-radius: .5em;
+    background: #1c1c21;
+    box-shadow: inset 0 0 0 .09em #34343b;
+    overflow: hidden;
+}
+
+#calendar .cal-battery .tube i {
+    position: absolute;
+    left: .14em;
+    top: .14em;
+    bottom: .14em;
+    width: calc((100% - .28em) * var(--level, 1));
+    border-radius: .36em;
+    background: linear-gradient(90deg, var(--c0), var(--c2), var(--c4));
+}
+
+#calendar .cal-battery.low .tube i {
+    background: #ff5a4a;
+}
+
+#calendar .cal-battery .bolt {
+    width: .7em;
+    height: .7em;
+    color: var(--c2);
+    display: none;
+}
+
+#calendar .cal-battery.charging .bolt {
+    display: block;
+}
+
+/* Uhr: passt sich der Breite an (Breitbild bis 16:9) */
+#calendar .cal-clock {
+    display: flex;
+    align-items: center;
+    margin-top: 3dvh;
+    font-size: min(50dvh, calc((100dvw - 96dvh) / 2.45));
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+}
+
+#calendar .cal-clock .dg {
+    flex: none;
+    height: 1em;
+    overflow: hidden;
+}
+
+#calendar .cal-clock .dg b {
+    display: flex;
+    flex-direction: column;
+    font-weight: inherit;
+    transition: transform 1s cubic-bezier(.2, .7, .2, 1);
+    will-change: transform;
+}
+
+#calendar .cal-clock .dg i {
+    font-style: normal;
+    height: 1em;
+    text-align: center;
+}
+
+#calendar .cal-clock .colon {
+    transform: translateY(-.07em);
+    margin: 0 -.04em;
+    color: var(--c2);
+}
+
+#calendar .cal-date {
+    margin-top: 1dvh;
+    font-size: 6.2dvh;
+    font-weight: 600;
+    color: #8d8d95;
+    white-space: nowrap;
+}
+
+/* Monatskarte */
+#calendar .cal-card {
+    flex: none;
+    width: 78dvh;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 6dvh 5dvh 5dvh;
+    border-radius: 7dvh;
+    background: #141417;
+    display: flex;
+    flex-direction: column;
+    gap: 2dvh;
+}
+
+#calendar .cal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 1.2dvh;
+}
+
+#calendar .cal-month {
+    font-size: 5.6dvh;
+    font-weight: 800;
+    color: var(--c2);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+#calendar .cal-year {
+    font-style: normal;
+    font-size: 4.6dvh;
+    font-weight: 700;
+    color: #8d8d95;
+}
+
+#calendar .cal-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    align-content: space-between;
+    row-gap: .5dvh;
+    text-align: center;
+    font-size: 4.7dvh;
+    font-weight: 700;
+}
+
+#calendar .cal-grid .wd {
+    text-transform: uppercase;
+    font-size: 3.5dvh;
+    font-weight: 800;
+    color: #6c6c74;
+}
+
+#calendar .cal-grid .wd.we {
+    color: #4a4a52;
+}
+
+#calendar .cal-grid .day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#calendar .cal-grid .day span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.95em;
+    height: 1.95em;
+    border-radius: 50%;
+}
+
+#calendar .cal-grid .we {
+    color: #7e7e86;
+}
+
+#calendar .cal-grid .out {
+    color: #34343a;
+}
+
+#calendar .cal-grid .today span {
+    background: var(--c2);
+    color: #000;
+    font-weight: 800;
+}
+
+/* Beim Öffnen blenden Kalender, Datum und Statuszeile ruhig ein, die Ziffern rollen hoch */
+#calendar .cal-fade {
+    opacity: 0;
+    transform: translateY(1.2dvh);
+    transition: opacity .9s ease-out .35s, transform .9s ease-out .35s;
+}
+
+#calendar.shown .cal-fade {
+    opacity: 1;
+    transform: none;
+}
+
+/* Schmalere Bildschirme (unter 2:1, z. B. 16:9): Statuszeile kleiner, Höchst-/Tiefstwert weg */
+@media (max-aspect-ratio: 2/1) {
+    #calendar .cal-status {
+        font-size: 4.2dvh;
+        left: 0;
+        right: 0;
+    }
+
+    #calendar .cal-weather .range {
+        display: none;
+    }
+}

@@ -6,13 +6,6 @@
 }
 
 @font-face {
-    font-family: 'SixCaps';
-    src: url('./src/SixCaps-Regular.ttf') format('opentype');
-    font-weight: 900;
-    font-style: normal;
-}
-
-@font-face {
     font-family: 'Badeen';
     src: url('./src/BadeenDisplay-Regular.ttf') format('opentype');
     font-weight: 900;

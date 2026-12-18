@@ -5,8 +5,10 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -23,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import java.lang.ref.WeakReference
+import org.json.JSONObject
 
 /**
  * Zeigt die bestehende Web-App (Uhren, Farbpaletten …) an – aus den APK-Assets oder,
@@ -149,6 +152,25 @@ class StandbyActivity : Activity() {
         /** Automatisch gestartet (beim Laden), nicht vom Nutzer geöffnet. */
         @JavascriptInterface
         fun startedAutomatically(): Boolean = this@StandbyActivity.startedAutomaticallyNow
+
+        /** Akkustand für den Kalender: {"level":82,"charging":true} */
+        @JavascriptInterface
+        fun getBattery(): String {
+            val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return ""
+            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            if (level < 0 || scale <= 0) return ""
+            val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            return JSONObject().put("level", level * 100 / scale).put("charging", charging).toString()
+        }
+
+        /**
+         * Ungefährer Standort fürs Wetter im Kalender als "lat,lon", leer wenn das Wetter in der
+         * App aus ist, die Berechtigung fehlt oder noch kein Standort bekannt ist.
+         */
+        @JavascriptInterface
+        fun getLocation(): String = WeatherLocation.get(this@StandbyActivity)
 
         /** Schließen-Button: wie die Zurück-Geste. */
         @JavascriptInterface
