@@ -133,6 +133,10 @@ class StandbyActivity : Activity() {
 
         // Neue Web-Dateien sofort anzeigen, auch wenn der Standby gerade offen ist
         Updater.onWebUpdated = { if (!isDestroyed) loadWeb() }
+        // Neue oder weggewischte Benachrichtigungen sofort in der Foto-Ansicht zeigen
+        NotificationListener.onChanged = {
+            if (!isDestroyed) webView.evaluateJavascript("window.onNotificationsChanged && window.onNotificationsChanged()", null)
+        }
         Updater.checkAsync(this)
         handler.postDelayed(periodicCheck, CHECK_INTERVAL_MS)
     }
@@ -179,6 +183,14 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getMapLocation(): String = WeatherLocation.forMap(this@StandbyActivity)
 
+        /** Fotos für die Foto-Ansicht als JSON-Liste von Adressen unter /photos/ (#49). */
+        @JavascriptInterface
+        fun getPhotos(): String = PhotoStore.json(this@StandbyActivity)
+
+        /** Benachrichtigungen für die Foto-Ansicht, schon nach der Einstellung aufbereitet (#49). */
+        @JavascriptInterface
+        fun getNotifications(): String = NotificationListener.json(this@StandbyActivity)
+
         /** Schließen-Button: wie die Zurück-Geste. */
         @JavascriptInterface
         fun close() {
@@ -207,6 +219,7 @@ class StandbyActivity : Activity() {
             builder.addPathHandler("/assets/web/", WebViewAssetLoader.InternalStoragePathHandler(this, it))
         }
         builder.addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+        builder.addPathHandler(PhotoStore.URL_PATH, WebViewAssetLoader.InternalStoragePathHandler(this, PhotoStore.dir(this)))
         assetLoader = builder.build()
         loadedWebBuild = build
         webView.loadUrl(START_URL)
@@ -268,6 +281,7 @@ class StandbyActivity : Activity() {
         if (current?.get() === this) current = null
         handler.removeCallbacksAndMessages(null)
         Updater.onWebUpdated = null
+        NotificationListener.onChanged = null
         webView.destroy()
         super.onDestroy()
     }

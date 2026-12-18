@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau „Fotos“ in den Uhr-Stilen: links ein Foto mit Bergen und Sonne, rechts Uhrzeit
+     und zwei Benachrichtigungen. Farbe kommt per imageTint -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="28dp"
+    android:viewportWidth="40" android:viewportHeight="20">
+    <!-- Fotorahmen -->
+    <path
+        android:pathData="M4,1.5h17a2.5,2.5 0,0 1,2.5 2.5v12a2.5,2.5 0,0 1,-2.5 2.5h-17a2.5,2.5 0,0 1,-2.5 -2.5v-12a2.5,2.5 0,0 1,2.5 -2.5z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.2" />
+    <!-- Berge und Sonne -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.5,15.5l5.5,-6.5l4,4.5l3,-3l6,5z M17,6.5m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <!-- Uhrzeit -->
+    <path
+        android:pathData="M27,5.5h10"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round" />
+    <!-- Benachrichtigungen -->
+    <path
+        android:pathData="M26.5,11.5h11M26.5,15.5h11"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+</vector>

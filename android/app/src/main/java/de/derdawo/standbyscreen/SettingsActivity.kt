@@ -40,6 +40,7 @@ class SettingsActivity : Activity() {
         const val PAGE_INFO = "info"
         private const val REQ_LOCATION = 23
         private const val REQ_MAP_LOCATION = 44
+        private const val REQ_PHOTOS = 49
 
         fun intent(context: Context, page: String) =
             Intent(context, SettingsActivity::class.java).putExtra(EXTRA_PAGE, page)
@@ -111,6 +112,26 @@ class SettingsActivity : Activity() {
         build()
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_PHOTOS || resultCode != RESULT_OK) return
+        val uris = PhotoStore.urisFrom(data)
+        if (uris.isEmpty()) return
+        PhotoStore.importPhotos(this, uris) { added ->
+            if (isDestroyed) return@importPhotos
+            val text = when {
+                added == uris.size -> if (added == 1) "1 Foto hinzugefügt" else "$added Fotos hinzugefügt"
+                added == 0 -> "Die Fotos konnten nicht übernommen werden."
+                else -> "$added von ${uris.size} Fotos hinzugefügt"
+            }
+            Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+            build()
+        }
+        build()
+    }
+
     private fun title() = when (page) {
         PAGE_STYLE -> "Uhr-Stile"
         PAGE_COLORS -> "Farben"
@@ -172,6 +193,7 @@ class SettingsActivity : Activity() {
                                 DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
                                 DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
                                 DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
+                                DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
                                 else -> R.drawable.ic_analog_preview
                             }
                         )
@@ -220,7 +242,74 @@ class SettingsActivity : Activity() {
             } else build()
         })
         add(ui.hint("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Ohne Standort wird der Streifen deiner Zeitzone hervorgehoben."))
+
+        buildPhotos()
     }
+
+    /** Foto-Ansicht (#49): Fotos über den System-Fotopicker, Benachrichtigungen mit Datenschutz-Stufe. */
+    private fun buildPhotos() {
+        add(ui.category("Fotos"))
+        val count = PhotoStore.count(this)
+        add(ui.row(
+            "Fotos hinzufügen",
+            when {
+                PhotoStore.importing -> "Wird übernommen …"
+                count == 0 -> "Noch keine Fotos"
+                count == 1 -> "1 Foto"
+                else -> "$count Fotos"
+            },
+            enabled = !PhotoStore.importing,
+            trailingIcon = R.drawable.ic_open
+        ) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                startActivityForResult(PhotoStore.pickIntent(), REQ_PHOTOS)
+            }.onFailure {
+                Toast.makeText(this, "Keine Fotoauswahl gefunden.", Toast.LENGTH_SHORT).show()
+            }
+        })
+        if (count > 0 && !PhotoStore.importing) {
+            add(ui.row("Alle Fotos entfernen", "Löscht nur die Kopien in StandBy, nicht die Galerie") {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Alle Fotos entfernen?")
+                    .setMessage("Die Diashow ist danach leer. Deine Galerie bleibt unverändert.")
+                    .setNegativeButton("Abbrechen", null)
+                    .setPositiveButton("Entfernen") { _, _ -> PhotoStore.clear(this); build() }
+                    .show()
+            })
+        }
+        add(ui.hint("Die Foto-Ansicht zeigt deine Fotos als Diashow, rechts daneben Uhrzeit und Benachrichtigungen. " +
+            "StandBy sieht nur die Fotos, die du hier auswählst, und speichert sie verkleinert."))
+
+        add(ui.category("Benachrichtigungen"))
+        val mode = prefs.notificationMode
+        add(ui.row("Anzeigen", NOTIFICATION_MODES.first { it.first == mode }.second) {
+            ui.choose("Benachrichtigungen", NOTIFICATION_MODES, mode) {
+                prefs.notificationMode = it
+                build()
+            }
+        })
+        if (mode != NotificationListener.MODE_OFF) {
+            if (NotificationListener.hasAccess(this)) {
+                add(ui.row("Benachrichtigungszugriff", "Erlaubt", summaryColor = Ui.OK, trailingIcon = R.drawable.ic_open) {
+                    NotificationListener.openAccessSettings(this)
+                })
+            } else {
+                add(ui.row("Benachrichtigungszugriff", "Fehlt · Tippen zum Erlauben", summaryColor = Ui.WARN, trailingIcon = R.drawable.ic_open) {
+                    NotificationListener.openAccessSettings(this)
+                })
+            }
+        }
+        add(ui.hint("Stumme und laufende Benachrichtigungen wie Musik oder Downloads erscheinen nicht. " +
+            "Blendet dein Sperrbildschirm Inhalte aus, zeigt StandBy im gesperrten Zustand nie den Text."))
+    }
+
+    private val NOTIFICATION_MODES = listOf(
+        NotificationListener.MODE_SENDER to "Absender, ohne Text",
+        NotificationListener.MODE_FULL to "Absender und Text",
+        NotificationListener.MODE_COUNT to "Nur Anzahl je App",
+        NotificationListener.MODE_OFF to "Aus",
+    )
 
     private fun hasLocation() =
         checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
