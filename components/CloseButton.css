@@ -1,0 +1,42 @@
+/* Schließen-Button im Standby: dezent, erscheint nach Antippen für ein paar Sekunden */
+.close-standby {
+    position: fixed;
+    z-index: 3;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    left: calc(16px + env(safe-area-inset-left, 0px));
+    height: 44px;
+    padding: 0 16px 0 12px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 22px;
+    background: #1a1c1bcc;
+    color: #e3e3e0;
+    font-family: 'Roboto', 'Arial', sans-serif;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Nur in der App sichtbar (im Browser gibt es nichts zu schließen) */
+.has-native .close-standby {
+    display: flex;
+}
+
+.close-standby.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.close-standby svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

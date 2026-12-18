@@ -32,6 +32,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Einstellungsseiten (Übersicht im Startscreen -> Detailseite) -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.StandBy.Setup" />
+
         <!-- Der eigentliche Standby-Bildschirm (Web-App im WebView), auch über dem Sperrbildschirm.
              Exportiert, damit z. B. Samsung "Modi und Routinen" ihn direkt öffnen kann. -->
         <activity

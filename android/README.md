@@ -1,9 +1,13 @@
 # StandByScreen – native Android-App
 
 Native Android-Hülle um die bestehende Web-App. Uhren (Nunito, Kenia, SixCaps, Badeen),
-Farbpaletten, Ziffern-Rotation, Timeout-Abdunklung und Menüs kommen 1:1 aus dem Repo-Root
+Farbpaletten, Ziffern-Rotation und Timeout-Abdunklung kommen 1:1 aus dem Repo-Root
 (`index.html`, `script.js`, `components/`, `src/`) und werden beim Build in die APK gepackt.
 Kein Hosting, keine PWA, läuft komplett offline.
+
+Alle Einstellungen liegen gebündelt im Startscreen der App (Uhr: Uhr-Stil, Farben, Rotation,
+Abdunkeln; App: Automatik, Updates, Info), jeweils auf einer eigenen Seite. Der Standby selbst
+ist eine reine Anzeige: Wischen wechselt den Uhr-Stil, Antippen blendet kurz „Schließen“ ein.
 
 Neu und nativ ist die **Automatik**: Lädt das Handy kabellos, steht es im Querformat und ist es
 gesperrt, öffnet sich der Standby automatisch über dem Sperrbildschirm (ohne Entsperren).
@@ -27,7 +31,7 @@ damit neue APKs als Update über die alte installiert werden können.
 
 Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
 
-* **Web-App (Uhren, Farben, Menüs, `script.js` …):** Die Action legt `web.zip` und `update.json`
+* **Web-App (Uhren, Farben, `script.js` …):** Die Action legt `web.zip` und `update.json`
   ins Release „Neueste APK“. Die App prüft beim Öffnen, beim Auflegen aufs Ladepad und stündlich
   während der Standby läuft, lädt neue Web-Dateien still herunter und zeigt sie sofort an.
   Ohne Internet läuft die zuletzt geladene bzw. die in der APK eingebaute Version.

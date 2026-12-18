@@ -7,8 +7,6 @@ class App {
     }
 
     initialize() {
-        settings.applyAllInDOM();
-
         nunito_clock.updateTime()
 
         if (settings.randomColorChangeEnabled) {
@@ -94,7 +92,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Kenia", "SixCaps", "BadeenDisplay"];
+    #fonts = ["Nunito", "Kenia", "Six Caps", "Badeen Display"];
 
     constructor() {
 
@@ -114,7 +112,6 @@ class Settings {
         this.colorPaletteId = this.#colorPaletteId; // default palette id
         this.noPalette = this.#noPalette;
         this.fonts = this.#fonts; // predefined fonts
-        this.appliedInDOM = false;
         this.fontIndex = 0;
         this.load();
     }
@@ -123,27 +120,50 @@ class Settings {
         return this.#colorPalettes.map(() => 1);
     }
 
-    // Einstellungen dauerhaft speichern (überleben Neustart der App/Seite)
-    save() {
-        try {
-            localStorage.setItem(this.#storageKey, JSON.stringify({
-                randomColorChangeEnabled: this.randomColorChangeEnabled,
-                randomRotationChangeEnabled: this.randomRotationChangeEnabled,
-                timeoutDarkenEnabled: this.timeoutDarkenEnabled,
-                colorIntervalTime: this.colorIntervalTime,
-                rotationIntervalTime: this.rotationIntervalTime,
-                timeoutDuration: this.timeoutDuration,
-                activeColorPalettes: this.activeColorPalettes,
-                colorPaletteId: this.colorPaletteId,
-                fontIndex: this.fontIndex,
-            }));
-        } catch (e) { /* Speicher nicht verfügbar */ }
+    toJSON() {
+        return {
+            randomColorChangeEnabled: this.randomColorChangeEnabled,
+            randomRotationChangeEnabled: this.randomRotationChangeEnabled,
+            timeoutDarkenEnabled: this.timeoutDarkenEnabled,
+            colorIntervalTime: this.colorIntervalTime,
+            rotationIntervalTime: this.rotationIntervalTime,
+            timeoutDuration: this.timeoutDuration,
+            activeColorPalettes: this.activeColorPalettes,
+            colorPaletteId: this.colorPaletteId,
+            fontIndex: this.fontIndex,
+        };
     }
 
+    // Einstellungen dauerhaft speichern (überleben Neustart der App/Seite).
+    // In der App liegen sie nativ (dort werden sie auch bearbeitet), localStorage bleibt
+    // als Rückfall für den Browser und für alte App-Versionen.
+    save() {
+        const json = JSON.stringify(this.toJSON());
+        try { localStorage.setItem(this.#storageKey, json); } catch (e) { /* Speicher nicht verfügbar */ }
+        if (nativeBridge) {
+            try { nativeBridge.saveSettings(json); } catch (e) { /* Brücke nicht verfügbar */ }
+        }
+    }
+
+    // Reihenfolge: Standardwerte <- localStorage (alter Stand) <- native Einstellungen.
+    // So werden die bisherigen Werte beim ersten Start mit nativen Einstellungen übernommen.
     load() {
-        let data = null;
-        try { data = JSON.parse(localStorage.getItem(this.#storageKey)); } catch (e) { data = null; }
-        if (!data || typeof data !== "object") return;
+        this.#apply(this.#read(() => localStorage.getItem(this.#storageKey)));
+        if (nativeBridge) {
+            this.#apply(this.#read(() => nativeBridge.getSettings()));
+            this.save(); // zusammengeführten Stand an die App zurückgeben
+        }
+    }
+
+    #read(getter) {
+        try {
+            const data = JSON.parse(getter() || "null");
+            return data && typeof data === "object" ? data : null;
+        } catch (e) { return null; }
+    }
+
+    #apply(data) {
+        if (!data) return;
         const bool = (v, d) => typeof v === "boolean" ? v : d;
         const num = (v, d) => Number.isFinite(v) && v > 0 ? v : d;
         this.randomColorChangeEnabled = bool(data.randomColorChangeEnabled, this.randomColorChangeEnabled);
@@ -218,47 +238,6 @@ class Settings {
         console.log("Active Color Palettes:", this.activeColorPalettes);
         console.log("Color Palette ID:", this.colorPaletteId);
     }
-
-    applyAllInDOM() {
-        color_sub_menu.colorRotationCheckbox.checked = this.randomColorChangeEnabled;
-        color_sub_menu.colorRotationIntervalSelect.value = this.colorIntervalTime;
-
-        for (let i = 0; i < color_sub_menu.paletteCheckboxes.length; i++) {
-            color_sub_menu.paletteCheckboxes[i].checked = this.activeColorPalettes[i] === 1;
-        }
-
-        rotation_sub_menu.randomDigitRotationCheckbox.checked = this.randomRotationChangeEnabled;
-        rotation_sub_menu.randomDigitRotationIntervalSelect.value = this.rotationIntervalTime;
-
-        timeout_sub_menu.timeoutDarkenCheckbox.checked = this.timeoutDarkenEnabled;
-        timeout_sub_menu.timeoutIntervalSelect.value = this.timeoutDuration;
-
-        this.appliedInDOM = true;
-    }
-
-    resetColorSettings() {
-        this.setRandomColorChangeEnabled(this.#randomColorChangeEnabled);
-        this.setColorIntervalTime(this.#colorIntervalTime);
-        this.setActiveColorPalettes(this.#defaultActivePalettes());
-        this.applySettingsInDOM();
-    }
-
-    resetRotationSettings() {
-        this.setRandomRotationChangeEnabled(this.#randomRotationChangeEnabled);
-        this.setRotationIntervalTime(this.#rotationIntervalTime);
-        this.applySettingsInDOM();
-    }
-
-    resetTimeoutSettings() {
-        this.setTimeoutDarkenEnabled(this.#timeoutDarkenEnabled);
-        this.setTimeoutDuration(this.#timeoutDuration);
-        this.applySettingsInDOM();
-    }
-
-    applySettingsInDOM() {
-        this.applyAllInDOM()
-    }
-
 }
 
 class TimeoutOverlay {
@@ -523,7 +502,7 @@ class Clock {
         if (settings.randomRotationChangeEnabled) {
             nunito_clock.applyRandomRotation();
         }
-        main_menu.showToggleButton();
+        close_button.show();
     }
 
     cycleThroughColorPalettes() {
@@ -605,136 +584,26 @@ class NunitoClock extends Clock {
         if (settings.randomRotationChangeEnabled) {
             this.applyRandomRotation();
         }
-        main_menu.showToggleButton();
+        close_button.show();
     }
 }
 
-class MainMenu {
+/** Dezenter Schließen-Button: erscheint nach Antippen der Uhr für ein paar Sekunden. */
+class CloseButton {
     constructor(element) {
         this.element = element;
-        this.toggleButton = $id("toggle-menu");
-        this.overlay = $id("menu");
-        this.toggleButtonClicked = false;
-        this.backButton = document.getElementsByClassName("back")[0];
-        this.subMenuWrapper = document.getElementsByClassName("sub-menu")[0];
-        this.subMenuButtonClicked = false;
-        this.subMenuButtons = [];
-        this.subMenus = [];
-
-        this.toggleButton.addEventListener("change", (event) => {
-            if (event.target.checked) {
-                this.toggleButtonClicked = true
-            } else {
-                this.toggleButtonClicked = false
-                if (this.subMenuButtonClicked) {
-                    this.backToMainMenu()
-                }
-                this.hideOverlay()
-            }
-        })
-        this.backButton.addEventListener("click", this.backToMainMenu.bind(this));
-
-    }
-
-    setSubMenus(subMenus) {
-        this.subMenus = subMenus;
-    }
-
-    setSubMenuButtons(subMenuButtons) {
-        this.subMenuButtons = subMenuButtons;
-    }
-
-    showToggleButton() {
-        this.showOverlay()
-        setTimeout(() => {
-            if (this.toggleButtonClicked) {
-                return
-            }
-            this.hideOverlay()
-        }, 10000)
+        this.timeout = null;
+        this.element.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (nativeBridge) nativeBridge.close();
+        });
     }
 
     show() {
-        this.element.classList.remove("hide")
-    }
-
-    hide() {
-        this.element.classList.add("hide")
-    }
-
-    showOverlay() {
-        this.overlay.classList.add("show")
-    }
-
-    hideOverlay() {
-        this.overlay.classList.remove("show")
-    }
-
-    showSubMenuWrapper() {
-        this.subMenuWrapper.classList.add("show")
-    }
-
-    hideSubMenuWrapper() {
-        this.subMenuWrapper.classList.remove("show")
-    }
-
-    showBackButton() {
-        this.backButton.classList.add("show")
-    }
-
-    hideBackButton() {
-        this.backButton.classList.remove("show")
-    }
-
-    backToMainMenu() {
-        this.subMenuButtonClicked = false
-        this.hideBackButton()
-        this.hideSubMenuWrapper()
-        setTimeout(() => {
-            main_menu.show()
-            for (const subMenu of this.subMenus) {
-                subMenu.hide();
-            }
-        }, 500)
-    }
-
-    openSubMenu(subMenu) {
-        this.subMenuButtonClicked = true;
-        this.hide();
-        setTimeout(() => {
-            this.showSubMenuWrapper();
-        }, 250);
-        subMenu.show();
-        this.showBackButton();
-    }
-
-}
-
-class SubMenu {
-    constructor(element) {
-        this.element = element;
-    }
-
-    show() {
+        if (!nativeBridge) return;
         this.element.classList.add("show");
-    }
-
-    hide() {
-        this.element.classList.remove("show");
-    }
-}
-
-class SubMenuButton {
-    constructor(element, mainMenu, subMenu) {
-        this.element = element;
-        this.mainMenu = mainMenu;
-        this.subMenu = subMenu;
-
-        this.element.addEventListener("click", this.openSubMenu.bind(this));
-    }
-
-    openSubMenu() {
-        this.mainMenu.openSubMenu(this.subMenu);
+        clearTimeout(this.timeout);
+        this.timeout = setTimeout(() => this.element.classList.remove("show"), 4000);
     }
 }
 
@@ -783,145 +652,9 @@ class SyncedInterval {
     }
 }
 
-class ColorSubMenu extends SubMenu {
-    constructor(element) {
-        super(element);
-        this.element = element;
-        this.colorRotationCheckbox = $id("random-color-rotation-checkbox");
-        this.colorRotationIntervalSelect = $id("random-color-rotation-interval-select");
-        this.paletteCheckboxes = document.getElementsByClassName("palette-checkbox");
-        this.resetColorSettingsButton = $id("reset-color-settings-button");
-
-        this.colorRotationCheckbox.addEventListener("change", this.toggleColorRotation.bind(this));
-        this.colorRotationIntervalSelect.addEventListener("change", this.setColorRotationInterval.bind(this));
-        for (const checkbox of this.paletteCheckboxes) {
-            checkbox.addEventListener("change", this.togglePalette.bind(this));
-        }
-        this.resetColorSettingsButton.addEventListener("click", this.resetColorSettings.bind(this));
-    }
-
-    toggleColorRotation() {
-        if (!settings.appliedInDOM) return;
-        settings.setRandomColorChangeEnabled(this.colorRotationCheckbox.checked);
-        colorInterval.stop();
-        if (settings.randomColorChangeEnabled) {
-            app.applyRandomColorPalette();
-            colorInterval.start();
-        }
-    }
-
-    setColorRotationInterval() {
-        if (!settings.appliedInDOM) return;
-        settings.setColorIntervalTime(Number(this.colorRotationIntervalSelect.value));
-        colorInterval.setInterval(settings.colorIntervalTime);
-    }
-
-    resetColorSettings() {
-        settings.resetColorSettings();
-        colorInterval.setInterval(settings.colorIntervalTime);
-        colorInterval.stop();
-        if (settings.randomColorChangeEnabled) colorInterval.start();
-        app.applyRandomColorPalette();
-    }
-
-    togglePalette(e) {
-        if (!settings.appliedInDOM) return;
-        const inputs = Array.from(e.target.parentElement.children).filter((el) => el.tagName === "INPUT");
-        const index = inputs.indexOf(e.target);
-        const palettes = [...settings.activeColorPalettes];
-        palettes[index] = e.target.checked ? 1 : 0;
-        settings.setActiveColorPalettes(palettes);
-        // Änderung sofort sichtbar machen
-        if (!e.target.checked && settings.colorPaletteId === index) {
-            app.applyRandomColorPalette();
-        } else if (e.target.checked && palettes.filter(v => v === 1).length === 1) {
-            app.applyRandomColorPalette();
-        }
-    }
-}
-
-class RotationSubMenu extends SubMenu {
-    constructor(element) {
-        super(element);
-        this.element = element;
-        this.randomDigitRotationCheckbox = $id("random-digit-rotation-checkbox");
-        this.randomDigitRotationIntervalSelect = $id("random-digit-rotation-interval-select");
-        this.straightenDigitsButton = $id("straighten-digits-button");
-        this.resetRotationSettingsButton = $id("reset-rotation-settings-button");
-
-        this.randomDigitRotationCheckbox.addEventListener("change", this.toggleRandomRotation.bind(this));
-        this.randomDigitRotationIntervalSelect.addEventListener("change", this.setRandomRotationInterval.bind(this));
-        this.straightenDigitsButton.addEventListener("click", this.straightenDigits.bind(this));
-        this.resetRotationSettingsButton.addEventListener("click", this.resetRotationSettings.bind(this));
-    }
-
-    toggleRandomRotation() {
-        if (!settings.appliedInDOM) return;
-        settings.setRandomRotationChangeEnabled(this.randomDigitRotationCheckbox.checked);
-        rotationInterval.stop();
-        if (settings.randomRotationChangeEnabled) {
-            nunito_clock.applyRandomRotation();
-            rotationInterval.start();
-        } else {
-            nunito_clock.applyZeroRotation();
-        }
-    }
-
-    setRandomRotationInterval() {
-        if (!settings.appliedInDOM) return;
-        settings.setRotationIntervalTime(Number(this.randomDigitRotationIntervalSelect.value));
-        rotationInterval.setInterval(settings.rotationIntervalTime);
-    }
-
-    straightenDigits() {
-        nunito_clock.applyZeroRotation();
-    }
-
-    resetRotationSettings() {
-        settings.resetRotationSettings();
-        rotationInterval.setInterval(settings.rotationIntervalTime);
-        rotationInterval.stop();
-        if (settings.randomRotationChangeEnabled) {
-            rotationInterval.start();
-        }
-        nunito_clock.applyZeroRotation();
-    }
-
-}
-
-class TimeoutSubMenu extends SubMenu {
-    constructor(element) {
-        super(element);
-        this.element = element;
-        this.timeoutDarkenCheckbox = $id("darken-screen-timeout-checkbox");
-        this.timeoutIntervalSelect = $id("darken-screen-timeout-interval-select");
-        this.resetTimeoutSettingsButton = $id("reset-timeout-settings-button");
-
-        this.timeoutDarkenCheckbox.addEventListener("change", this.toggleTimeoutDarken.bind(this));
-        this.timeoutIntervalSelect.addEventListener("change", this.setTimeoutDuration.bind(this));
-        this.resetTimeoutSettingsButton.addEventListener("click", this.resetTimeoutSettings.bind(this));
-    }
-
-    toggleTimeoutDarken() {
-        if (!settings.appliedInDOM) return;
-        settings.setTimeoutDarkenEnabled(this.timeoutDarkenCheckbox.checked);
-        timeout_overlay.setEnabled(settings.timeoutDarkenEnabled);
-    }
-
-    setTimeoutDuration() {
-        if (!settings.appliedInDOM) return;
-        settings.setTimeoutDuration(Number(this.timeoutIntervalSelect.value));
-        timeout_overlay.setDuration(settings.timeoutDuration);
-    }
-
-    resetTimeoutSettings() {
-        settings.resetTimeoutSettings();
-        timeout_overlay.setDuration(settings.timeoutDuration);
-        timeout_overlay.setEnabled(settings.timeoutDarkenEnabled);
-    }
-}
-
-
+// Brücke zur nativen App (fehlt im Browser und in alten App-Versionen)
+const nativeBridge = window.StandbyNative || null;
+if (nativeBridge) document.documentElement.classList.add("has-native");
 
 // settings instance
 const settings = new Settings();
@@ -942,36 +675,8 @@ const badeen_clock = new BadeenClock();
 const timeout_overlay = new TimeoutOverlay();
 timeout_overlay.setDuration(settings.timeoutDuration);
 
-// main menu instance
-const main_menu = new MainMenu(document.getElementsByClassName("main-menu")[0]);
-
-// sub menu instances
-const color_sub_menu = new ColorSubMenu($id("color-sub-menu"));
-const rotation_sub_menu = new RotationSubMenu($id("rotation-sub-menu"));
-const timeout_sub_menu = new TimeoutSubMenu($id("timeout-sub-menu"));
-const credits_sub_menu = new SubMenu($id("credits-sub-menu"));
-
-// sub menu button instances
-const color_sub_menu_button = new SubMenuButton(
-    $id("main-menu-color-button"),
-    main_menu,
-    color_sub_menu
-);
-const rotation_sub_menu_button = new SubMenuButton(
-    $id("main-menu-rotatio-button"),
-    main_menu,
-    rotation_sub_menu
-);
-const timeout_sub_menu_button = new SubMenuButton(
-    $id("main-menu-timeout-button"),
-    main_menu,
-    timeout_sub_menu
-);
-const credits_sub_menu_button = new SubMenuButton(
-    $id("main-menu-credits-button"),
-    main_menu,
-    credits_sub_menu
-);
+// close button instance
+const close_button = new CloseButton($id("close-standby"));
 
 // Application instance
 const app = new App();
@@ -992,21 +697,6 @@ const rotationInterval = new SyncedInterval(
     nunito_clock.applyRandomRotation.bind(nunito_clock),
     "Rotation"
 );
-
-main_menu.setSubMenus([
-    color_sub_menu,
-    rotation_sub_menu,
-    timeout_sub_menu,
-    credits_sub_menu]);
-
-main_menu.setSubMenuButtons([
-    color_sub_menu_button,
-    rotation_sub_menu_button,
-    timeout_sub_menu_button,
-    credits_sub_menu_button
-]);
-
-
 
 // utility functions
 function $id(id) { return document.getElementById(id) };
