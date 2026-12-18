@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         val missing = Permissions.missing(this)
 
         // Kopf
-        content.addView(ui.text("StandBy", 28f, bold = true).apply { setPadding(ui.dp(8), 0, ui.dp(8), 0) })
+        content.addView(ui.text("Lumo", 28f, bold = true).apply { setPadding(ui.dp(8), 0, ui.dp(8), 0) })
         content.addView(ui.text("Dein Handy als Uhr auf dem Nachttisch.", 14f, Ui.TEXT_DIM).apply {
             setPadding(ui.dp(8), ui.dp(2), ui.dp(8), 0)
         })

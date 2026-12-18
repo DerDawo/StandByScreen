@@ -211,7 +211,7 @@ class StandbyMonitorService : Service() {
         )
         val n = NotificationCompat.Builder(this, CHANNEL_LAUNCH)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("StandBy")
+            .setContentTitle("Lumo")
             .setContentText("Tippen, um den Standby-Bildschirm zu öffnen")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

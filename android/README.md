@@ -1,4 +1,4 @@
-# StandByScreen – native Android-App
+# Lumo – native Android-App
 
 Native Android-Hülle um die bestehende Web-App. Uhren (Nunito, Analog, Kalender, Weltkarte, Ladebalken, Fotos),
 Farbpaletten, Ziffern-Rotation und Timeout-Abdunklung kommen 1:1 aus dem Repo-Root
@@ -76,7 +76,7 @@ Update steigt); Updates werden darüber erkannt, angezeigt wird sie nur in der D
    * Vollbild-Benachrichtigungen (Android 14+, Ersatzweg)
    * Akku-Optimierung aus
 3. One UI: *Einstellungen › Akku › Hintergrundnutzungslimits › Nie in Standby versetzte Apps*
-   → StandByScreen hinzufügen.
+   → Lumo hinzufügen.
 4. Handy aufs Induktions-Pad im Querformat stellen und sperren. Im Bereich **Live-Status**
    der App siehst du, ob Laden/Kabellos/Querformat erkannt werden.
 
