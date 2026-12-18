@@ -65,13 +65,14 @@ class App {
                 analog_clock.roll();
                 calendar_clock.roll();
                 world_clock.roll();
+                loadbar_clock.roll();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
         });
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -99,6 +100,7 @@ class App {
             analog_clock.applyNoPalette();
             calendar_clock.applyNoPalette();
             world_clock.applyNoPalette();
+            loadbar_clock.applyNoPalette();
             return
         }
 
@@ -107,6 +109,7 @@ class App {
         analog_clock.applyColorPalette();
         calendar_clock.applyColorPalette();
         world_clock.applyColorPalette();
+        loadbar_clock.applyColorPalette();
     }
 
 }
@@ -130,7 +133,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Ladebalken"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -221,9 +224,10 @@ class Settings {
         if (Number.isInteger(data.fontIndex) && data.fontIndex >= 0 && data.fontIndex < this.fonts.length) {
             this.fontIndex = data.fontIndex;
         }
-        if (Array.isArray(data.activeFonts) && data.activeFonts.length === this.fonts.length
+        // Ältere Stände kennen neue Uhr-Stile noch nicht: die kommen eingeschaltet dazu
+        if (Array.isArray(data.activeFonts) && data.activeFonts.length <= this.fonts.length
             && data.activeFonts.some(v => v === 1)) {
-            this.activeFonts = data.activeFonts.map(v => v === 1 ? 1 : 0);
+            this.activeFonts = this.fonts.map((_, i) => i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
         }
     }
 
@@ -410,6 +414,7 @@ class FontSlider {
         this.slidesContainer.style.transition = 'none';
         this.setOffstage(false);
         analog_clock.wake();
+        loadbar_clock.wake();
     }
 
     /** Nicht sichtbare Uhr-Stile während des ersten Hochlaufens nicht zeichnen. */
@@ -458,6 +463,7 @@ class FontSlider {
         this.slidesContainer.style.transition = 'transform 0.3s ease';
         this.setSliderPosition();
         analog_clock.wake();
+        loadbar_clock.wake();
     }
 }
 
@@ -1323,6 +1329,261 @@ class CloseButton {
     }
 }
 
+/**
+ * Ladebalken-Uhr (#45, Entwurf „C3“): zwei Balken laden sich am Bildschirmrand auf, gleichmäßig
+ * verteilt wie Variante B der Analoguhr (12 oben Mitte, 3 und 9 an den kurzen Seiten).
+ * Außen die Stunde (Verlauf über die ersten drei Palettenfarben), innen die Minute.
+ * In der Mitte 7-Segment-Ziffern, jede in ihrer Palettenfarbe wie bei Nunito, Sekunden oben rechts.
+ *
+ * Ebenen: Spur und Striche als SVG (einmal gezeichnet), die beiden Balken auf einem Canvas
+ * (pro Frame nur zwei Linien), die Ziffern als SVG, das sich nur ändert, wenn eine Ziffer wechselt.
+ */
+class LoadbarClock {
+    static #ROLL_MS = 1000; // Hochlaufen beim Öffnen, wie die anderen Uhren
+    static #SEGMENTS = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+
+    constructor() {
+        this.element = $id("loadbar");
+        this.face = this.element.querySelector(".lb-face");
+        this.canvas = this.element.querySelector(".lb-bars");
+        this.digitsSvg = this.element.querySelector(".lb-digits");
+        this.ctx = this.canvas.getContext("2d");
+        this.running = false;
+        this.rollStart = null;
+        this.started = false; // bis zum Hochlaufen stehen Balken und Ziffern auf 0
+        this.size = null;
+        this.palette = null;
+        this.shown = [];
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => { this.build(); this.wake(); });
+        document.addEventListener("visibilitychange", () => this.wake());
+        this.build();
+    }
+
+    /**
+     * Abgerundetes Rechteck, um `ins` vom Rand eingerückt. f = Anteil am Umfang
+     * (0 = oben Mitte, im Uhrzeigersinn, gleichmäßig nach Weglänge).
+     * at(f) liefert Punkt und Normale nach innen.
+     */
+    #frame(w, h, ins, radius) {
+        const x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins, r = Math.max(4, radius - ins), cx = w / 2;
+        const segs = [
+            ["L", cx, y0, x1 - r, y0], ["A", x1 - r, y0 + r, -Math.PI / 2],
+            ["L", x1, y0 + r, x1, y1 - r], ["A", x1 - r, y1 - r, 0],
+            ["L", x1 - r, y1, x0 + r, y1], ["A", x0 + r, y1 - r, Math.PI / 2],
+            ["L", x0, y1 - r, x0, y0 + r], ["A", x0 + r, y0 + r, Math.PI],
+            ["L", x0 + r, y0, cx, y0],
+        ];
+        const lens = segs.map(s => s[0] === "L" ? Math.hypot(s[3] - s[1], s[4] - s[2]) : Math.PI * r / 2);
+        const L = lens.reduce((a, b) => a + b, 0);
+        const at = f => {
+            let d = (((f % 1) + 1) % 1) * L;
+            for (let i = 0; i < segs.length; i++) {
+                const s = segs[i];
+                if (d <= lens[i] || i === segs.length - 1) {
+                    const t = lens[i] ? Math.min(1, d / lens[i]) : 0;
+                    if (s[0] === "L") {
+                        const dx = (s[3] - s[1]) / (lens[i] || 1), dy = (s[4] - s[2]) / (lens[i] || 1);
+                        return [s[1] + (s[3] - s[1]) * t, s[2] + (s[4] - s[2]) * t, -dy, dx];
+                    }
+                    const a = s[3] + t * Math.PI / 2, nx = Math.cos(a), ny = Math.sin(a);
+                    return [s[1] + nx * r, s[2] + ny * r, -nx, -ny];
+                }
+                d -= lens[i];
+            }
+        };
+        let d = `M${cx} ${y0}`;
+        const path = new Path2D();
+        path.moveTo(cx, y0);
+        segs.forEach(s => {
+            if (s[0] === "L") { path.lineTo(s[3], s[4]); d += `L${s[3]} ${s[4]}`; }
+            else {
+                path.arc(s[1], s[2], r, s[3], s[3] + Math.PI / 2);
+                const e = s[3] + Math.PI / 2;
+                d += `A${r} ${r} 0 0 1 ${s[1] + Math.cos(e) * r} ${s[2] + Math.sin(e) * r}`;
+            }
+        });
+        return { at, path, d: d + "Z", L };
+    }
+
+    /** 7-Segment-Ziffer als sieben Polygone, links oben bei (x, y) */
+    #digit(x, y, w, h, t, cls) {
+        const g = t * .18, hh = h / 2, pts = a => a.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+        const H = (px, py, len) => pts([[px + g, py], [px + t / 2 + g, py - t / 2], [px + len - t / 2 - g, py - t / 2], [px + len - g, py], [px + len - t / 2 - g, py + t / 2], [px + t / 2 + g, py + t / 2]]);
+        const V = (px, py, len) => pts([[px, py + g], [px + t / 2, py + t / 2 + g], [px + t / 2, py + len - t / 2 - g], [px, py + len - g], [px - t / 2, py + len - t / 2 - g], [px - t / 2, py + t / 2 + g]]);
+        const parts = { a: H(0, 0, w), b: V(w, 0, hh), c: V(w, hh, hh), d: H(0, h, w), e: V(0, hh, hh), f: V(0, 0, hh), g: H(0, hh, w) };
+        const skew = .08; // leichte Schräglage wie bei einem Wecker
+        return `<g class="${cls}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) matrix(1 0 ${-skew} 1 ${(skew * h / 2).toFixed(1)} 0)">`
+            + Object.entries(parts).map(([k, p]) => `<polygon data-s="${k}" points="${p}"/>`).join("") + `</g>`;
+    }
+
+    /** Alles Statische passend zur Bildschirmgröße zeichnen (einmal, und beim Drehen des Geräts) */
+    build() {
+        const w = this.element.clientWidth || window.innerWidth;
+        const h = this.element.clientHeight || window.innerHeight;
+        if (!w || !h || (this.size && this.size.w === w && this.size.h === h)) return;
+        this.size = { w, h };
+        const u = h / 900, R = 110 * u;
+        this.u = u;
+        this.outer = this.#frame(w, h, 30 * u, R);
+        this.inner = this.#frame(w, h, 62 * u, R);
+
+        // Spur der Balken und Striche (Minuten klein, alle 5 Minuten groß)
+        let s = `<path class="lb-track" d="${this.outer.d}" stroke-width="${(18 * u).toFixed(2)}"/>`
+            + `<path class="lb-track inner" d="${this.inner.d}" stroke-width="${(7 * u).toFixed(2)}"/>`;
+        for (let i = 0; i < 60; i++) {
+            const major = i % 5 === 0, [x, y, nx, ny] = this.inner.at(i / 60), a = 18 * u, b = (major ? 52 : 34) * u;
+            s += `<line class="${major ? "major" : "minor"}" x1="${(x + nx * a).toFixed(1)}" y1="${(y + ny * a).toFixed(1)}" x2="${(x + nx * b).toFixed(1)}" y2="${(y + ny * b).toFixed(1)}" stroke-width="${((major ? 7 : 3) * u).toFixed(2)}"/>`;
+        }
+        this.face.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        this.face.innerHTML = s;
+
+        // Ziffern: HH:MM groß, Sekunden klein oben rechts; bei schmalen Bildschirmen kleiner
+        const k = Math.min(1, (w - 260 * u) / (978 * u)) * u;
+        const dh = 290 * k, dw = 145 * k, t = 28 * k, gp = 44 * k, colw = 58 * k, sw = 62 * k, sg = 20 * k, sh = 126 * k;
+        const total = 4 * dw + 3 * gp + colw + 64 * k + 2 * sw + sg;
+        let x = w / 2 - total / 2, y = h / 2 - dh / 2, d = "";
+        for (let i = 0; i < 4; i++) {
+            d += this.#digit(x, y, dw, dh, t, `lb-d lb-d${i}`);
+            x += dw + gp;
+            if (i === 1) {
+                [.3, .7].forEach(f => { d += `<circle class="lb-colon" cx="${(x + colw / 2 - gp / 2 - 6 * k).toFixed(1)}" cy="${(y + dh * f).toFixed(1)}" r="${(t * .55).toFixed(1)}"/>`; });
+                x += colw;
+            }
+        }
+        x += 64 * k - gp;
+        for (let i = 0; i < 2; i++) d += this.#digit(x + i * (sw + sg), y, sw, sh, 13 * k, "lb-d lb-sec");
+        this.digitsSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        this.digitsSvg.innerHTML = d;
+        this.digitGroups = Array.from(this.digitsSvg.querySelectorAll(".lb-d")).map(g => Array.from(g.children));
+        this.shown = [];
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        this.canvas.width = Math.round(w * dpr);
+        this.canvas.height = Math.round(h * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.#makeStyles();
+        this.draw(this.#rolled(performance.now()));
+    }
+
+    /** Farben der Balken (Verlauf außen über die ersten drei Palettenfarben) */
+    #makeStyles() {
+        if (!this.size) return;
+        const p = this.palette || Array(5).fill(settings.noPalette);
+        const { w, h } = this.size;
+        if (typeof this.ctx.createConicGradient === "function") {
+            const g = this.ctx.createConicGradient(-Math.PI / 2, w / 2, h / 2);
+            g.addColorStop(0, p[0]); g.addColorStop(.49, p[1]); g.addColorStop(.98, p[2]); g.addColorStop(1, p[2]);
+            this.outerStyle = g;
+        } else {
+            this.outerStyle = p[1];
+        }
+        this.innerStyle = p[4];
+    }
+
+    /** Uhrzeit: Ziffern und Anteile [Stunde, Minute] einer Runde */
+    #now() {
+        const d = new Date();
+        const s = d.getSeconds() + d.getMilliseconds() / 1000;
+        const m = d.getMinutes() + s / 60;
+        return { H: d.getHours(), M: d.getMinutes(), S: d.getSeconds(), hour: m / 60, minute: s / 60 };
+    }
+
+    #rolled(t) {
+        const n = this.#now();
+        if (!this.started) return { H: 0, M: 0, S: 0, hour: 0, minute: 0 };
+        if (this.rollStart === null) return n;
+        const p = Math.max(0, Math.min(1, (t - this.rollStart) / LoadbarClock.#ROLL_MS));
+        if (p >= 1) { this.rollStart = null; return n; }
+        const e = 1 - (1 - p) ** 3;
+        return { H: Math.floor(n.H * e), M: Math.floor(n.M * e), S: Math.floor(n.S * e), hour: n.hour * e, minute: n.minute * e };
+    }
+
+    #bar(frame, f, width, style) {
+        if (f <= 1e-5) return;
+        const ctx = this.ctx;
+        ctx.lineWidth = width;
+        ctx.strokeStyle = style;
+        ctx.setLineDash([f * frame.L, frame.L * 2]);
+        ctx.stroke(frame.path);
+    }
+
+    draw(n) {
+        if (!this.size) return;
+        const ctx = this.ctx, u = this.u;
+        ctx.clearRect(0, 0, this.size.w, this.size.h);
+        ctx.lineCap = "butt";
+        this.#bar(this.outer, n.hour, 18 * u, this.outerStyle);
+        ctx.lineCap = "round";
+        this.#bar(this.inner, n.minute, 7 * u, this.innerStyle);
+
+        // Ziffern nur anfassen, wenn sich eine ändert
+        const pad = v => String(v).padStart(2, "0");
+        const str = pad(n.H) + pad(n.M) + pad(n.S);
+        for (let i = 0; i < 6; i++) {
+            if (this.shown[i] === str[i]) continue;
+            this.shown[i] = str[i];
+            const on = LoadbarClock.#SEGMENTS[str[i]];
+            this.digitGroups[i].forEach(p => p.classList.toggle("on", on.includes(p.dataset.s)));
+        }
+    }
+
+    /** Läuft nur, solange die Ladebalken-Uhr zu sehen ist (spart Akku bei den anderen Uhren). */
+    isVisible() {
+        if (document.hidden) return false;
+        if (font_slider.isDragging) return font_slider.fontIds.includes(LOADBAR_INDEX);
+        return font_slider.fontIds[font_slider.currentIndex] === LOADBAR_INDEX;
+    }
+
+    wake() {
+        if (this.running || !this.isVisible()) return;
+        this.running = true;
+        const frame = t => {
+            if (!this.isVisible()) { this.running = false; return; }
+            this.draw(this.#rolled(t));
+            requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+    }
+
+    /** Beim Öffnen: Balken laufen von 12 Uhr auf den aktuellen Stand, Ziffern zählen von 0 hoch */
+    roll() {
+        this.started = true;
+        this.rollStart = performance.now();
+        this.draw(this.#rolled(this.rollStart));
+        this.wake();
+    }
+
+    updateTime() { /* läuft selbst per requestAnimationFrame */ }
+
+    applyColorPalette() {
+        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#color(null);
+    }
+
+    #color(palette) {
+        this.palette = palette;
+        for (let i = 0; i < 5; i++) {
+            if (palette) this.element.style.setProperty(`--c${i}`, palette[i]);
+            else this.element.style.removeProperty(`--c${i}`);
+        }
+        this.element.classList.toggle("no-palette", !palette);
+        this.#makeStyles();
+        if (!this.running && this.size) this.draw(this.#rolled(performance.now()));
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        close_button.show();
+    }
+}
+
 class SyncedInterval {
     constructor(interval, callback, name) {
         this.interval = interval;
@@ -1378,6 +1639,7 @@ const settings = new Settings();
 // Position der analogen Uhr unter den Uhr-Stilen (Slide-Reihenfolge in index.html)
 const ANALOG_INDEX = 1;
 const CALENDAR_INDEX = 2;
+const LOADBAR_INDEX = 4;
 
 // font_slider instance
 const font_slider = new FontSlider();
@@ -1390,6 +1652,7 @@ const nunito_clock = new NunitoClock();
 const analog_clock = new AnalogClock();
 const calendar_clock = new CalendarClock();
 const world_clock = new WorldMapClock();
+const loadbar_clock = new LoadbarClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();

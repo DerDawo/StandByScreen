@@ -171,6 +171,7 @@ class SettingsActivity : Activity() {
                             when (i) {
                                 DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
                                 DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
+                                DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
                                 else -> R.drawable.ic_analog_preview
                             }
                         )

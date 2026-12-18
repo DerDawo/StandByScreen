@@ -1,0 +1,62 @@
+/* Ladebalken-Uhr (#45, Entwurf „C3“): Balken am Bildschirmrand, 7-Segment-Ziffern in der Mitte.
+   Spur und Striche sind statisches SVG, die Balken ein Canvas mit zwei Linien pro Frame,
+   die Ziffern ändern sich nur, wenn eine Ziffer wechselt. */
+#loadbar {
+    /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
+    --c0: #ffffffdd;
+    --c1: #ffffffdd;
+    --c2: #ffffffdd;
+    --c3: #ffffffdd;
+    --c4: #ffffffdd;
+    position: relative;
+    width: 100dvw;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+}
+
+#loadbar>svg,
+#loadbar>canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#loadbar .lb-track {
+    fill: none;
+    stroke: #ffffff14;
+}
+
+#loadbar .lb-track.inner {
+    stroke: #ffffff10;
+}
+
+#loadbar .lb-face line {
+    stroke-linecap: round;
+}
+
+#loadbar .lb-face .major {
+    stroke: #d8d8dc;
+}
+
+#loadbar .lb-face .minor {
+    stroke: #55555b;
+}
+
+/* Nicht leuchtende Segmente bleiben schwach sichtbar wie bei einem Wecker */
+#loadbar .lb-d polygon {
+    fill: #ffffff0d;
+}
+
+/* Jede Ziffer in ihrer Palettenfarbe wie bei Nunito: Stunden dunkel, Minuten hell */
+#loadbar .lb-d0 polygon.on { fill: var(--c0); }
+#loadbar .lb-d1 polygon.on { fill: var(--c1); }
+#loadbar .lb-colon { fill: var(--c2); }
+#loadbar .lb-d2 polygon.on { fill: var(--c3); }
+#loadbar .lb-d3 polygon.on { fill: var(--c4); }
+
+#loadbar .lb-sec polygon.on {
+    fill: var(--c4);
+}

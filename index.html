@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./components/ClockNunito.css">
     <link rel="stylesheet" href="./components/ClockCalendar.css">
     <link rel="stylesheet" href="./components/ClockWorldMap.css">
+    <link rel="stylesheet" href="./components/ClockLoadbar.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
@@ -191,6 +192,14 @@
                         <div class="wm-clock"></div>
                         <div class="wm-place"></div>
                     </div>
+                </div>
+            </div>
+            <div class="slide">
+                <!-- Ladebalken-Uhr (#45): Rand, Balken und 7-Segment-Ziffern baut script.js passend zur Bildschirmgröße -->
+                <div class="stand-by-screen-wrapper" id="loadbar">
+                    <svg class="lb-face" aria-hidden="true"></svg>
+                    <canvas class="lb-bars" aria-hidden="true"></canvas>
+                    <svg class="lb-digits" aria-hidden="true"></svg>
                 </div>
             </div>
         </div>
