@@ -44,10 +44,25 @@ jobs:
           # Stand des nativen Teils; die App vergleicht ihn mit update.json
           export NATIVE_TREE=$(git rev-parse HEAD:android)
           echo "NATIVE_TREE=$NATIVE_TREE" >> "$GITHUB_ENV"
-          ./gradlew --no-daemon assembleDebug
+          # Release-Build (nicht debuggable). Signiert mit dem Release-Schlüssel aus den
+          # Secrets, falls vorhanden; sonst (z. B. Pull Requests aus Forks) mit dem Debug-Schlüssel.
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+            echo "Signiere mit Release-Schlüssel"
+          else
+            echo "::warning::Kein Release-Schlüssel in den Secrets, signiere mit dem Debug-Schlüssel"
+          fi
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/release.keystore"
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
 
       - name: APK umbenennen
-        run: cp app/build/outputs/apk/debug/app-debug.apk StandByScreen-${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk StandByScreen-${{ github.run_number }}.apk
 
       - name: APK als Artefakt hochladen
         uses: actions/upload-artifact@v4
