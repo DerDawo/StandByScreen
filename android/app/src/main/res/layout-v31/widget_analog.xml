@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Analog-Widget ab Android 12: Striche als Bild (minütlich), die Zeiger bewegt Android
+     selbst (AnalogClock), flüssig und mit Sekundenzeiger, ohne dass neu gezeichnet wird.
+     Ziffernblatt und Zeiger sind gleich groß (600 dp) und werden auf die kurze Seite verkleinert. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_clock_description"
+        android:scaleType="fitCenter" />
+
+    <AnalogClock
+        android:id="@+id/widget_analog_clock"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:dial="@drawable/widget_dial"
+        android:hand_hour="@drawable/widget_hand_hour"
+        android:hand_minute="@drawable/widget_hand_minute"
+        android:hand_second="@drawable/widget_hand_second" />
+</FrameLayout>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frei skalierbar von 1×1 bis 6×6 (#30). updatePeriodMillis ist nur die Rückfallebene,
+     den Minutentakt liefert WidgetClock. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_clock"
+    android:previewImage="@drawable/ic_loadbar_preview"
+    android:description="@string/widget_loadbar_description"
+    android:configure="de.derdawo.standbyscreen.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

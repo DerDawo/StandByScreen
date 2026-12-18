@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Farbe kommt per Tint aus der Palette (WidgetClock) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="600dp" android:height="600dp"
+    android:viewportWidth="600" android:viewportHeight="600">
+    <path android:pathData="M300,300 L300,90"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" />
+    <path android:pathData="M300,293 a7,7 0 1,1 0,14 a7,7 0 1,1 0,-14 z" android:fillColor="#FFFFFFFF" />
+</vector>

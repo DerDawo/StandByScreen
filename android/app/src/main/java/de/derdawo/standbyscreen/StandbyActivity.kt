@@ -80,6 +80,7 @@ class StandbyActivity : Activity() {
         isShowing = true // gilt bis onDestroy, damit Bildschirm-aus per Taste nicht sofort neu startet
         startedAutomatically = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
         startedAutomaticallyNow = startedAutomatically
+        applyWidgetStyle(intent)
 
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
@@ -229,7 +230,17 @@ class StandbyActivity : Activity() {
         super.onNewIntent(intent)
         startedAutomaticallyNow = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
         if (startedAutomaticallyNow) startedAutomatically = true
+        applyWidgetStyle(intent)
         getSystemService(NotificationManager::class.java).cancel(StandbyMonitorService.NOTIF_LAUNCH)
+    }
+
+    /** Aus einem Widget geöffnet (#30): mit dessen Uhr starten. Lädt in onResume neu. */
+    private fun applyWidgetStyle(intent: Intent) {
+        val style = intent.getIntExtra(WidgetClock.EXTRA_STYLE, -1)
+        if (style !in DisplaySettings.FONTS.indices) return
+        intent.removeExtra(WidgetClock.EXTRA_STYLE)
+        if (!clock.styles[style]) clock.styles = clock.styles.toMutableList().also { it[style] = true }
+        if (clock.fontIndex != style) clock.fontIndex = style
     }
 
     override fun onResume() {
