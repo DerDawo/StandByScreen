@@ -40,6 +40,12 @@
     "src": "images/icons/icon-512x512.png",
     "sizes": "512x512",
     "type": "image/png"
+  },
+  {
+    "src": "images/icons/icon-maskable-512x512.png",
+    "sizes": "512x512",
+    "type": "image/png",
+    "purpose": "maskable"
   }],
   "gcm_sender_id": "",
   "gcm_user_visible_only": true,

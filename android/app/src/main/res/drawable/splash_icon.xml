@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App-Icon für den Splash-Screen. Android schneidet das Splash-Icon kreisförmig zu,
-     der Rand sorgt dafür, dass das quadratische Icon vollständig sichtbar bleibt. -->
+<!-- App-Icon für den Splash-Screen: dieselbe Vordergrund-Ebene wie das Adaptive Icon.
+     Android zeigt sie wie ein Launcher-Icon (108dp mit 66dp-Schutzzone), auf dem
+     schwarzen Splash-Hintergrund. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@mipmap/ic_launcher"
-    android:inset="26%" />
+    android:drawable="@drawable/ic_launcher_foreground"
+    android:inset="0dp" />
