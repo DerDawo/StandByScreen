@@ -155,7 +155,10 @@ class MainActivity : Activity() {
         // Uhr: alles, was die Standby-Anzeige betrifft, jeweils als eigene Seite
         content.addView(ui.groupTitle("Uhr"))
         content.addView(ui.card().apply {
-            addView(ui.navRow(R.drawable.ic_style, "Uhr-Stil", DisplaySettings.FONTS[clock.fontIndex]) {
+            val styles = clock.styles
+            val styleSummary = if (styles.all { it }) "Alle ${styles.size} Stile im Wechsel per Wischen"
+                else DisplaySettings.FONTS.filterIndexed { i, _ -> styles[i] }.joinToString(", ")
+            addView(ui.navRow(R.drawable.ic_style, "Uhr-Stile", styleSummary) {
                 open(SettingsActivity.PAGE_STYLE)
             })
             val nPal = clock.palettes.count { it }

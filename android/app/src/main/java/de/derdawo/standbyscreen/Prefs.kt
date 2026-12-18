@@ -65,6 +65,15 @@ class DisplaySettings(context: Context) {
         get() = obj().optInt("fontIndex", 0).coerceIn(0, FONTS.size - 1)
         set(v) = edit { put("fontIndex", v) }
 
+    /** Uhr-Stile, die im Standby per Wischen erscheinen (mindestens einer), je Eintrag in [FONTS]. */
+    var styles: List<Boolean>
+        get() {
+            val a = obj().optJSONArray("activeFonts")
+            val list = List(FONTS.size) { i -> a == null || a.length() != FONTS.size || a.optInt(i, 1) == 1 }
+            return if (list.any { it }) list else List(FONTS.size) { true }
+        }
+        set(v) = edit { put("activeFonts", JSONArray(v.map { if (it) 1 else 0 })) }
+
     var colorChange: Boolean
         get() = obj().optBoolean("randomColorChangeEnabled", true)
         set(v) = edit { put("randomColorChangeEnabled", v) }

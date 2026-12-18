@@ -113,6 +113,7 @@ class Settings {
         this.noPalette = this.#noPalette;
         this.fonts = this.#fonts; // predefined fonts
         this.fontIndex = 0;
+        this.activeFonts = this.fonts.map(() => 1); // alle Uhr-Stile im Wischen
         this.load();
     }
 
@@ -131,6 +132,7 @@ class Settings {
             activeColorPalettes: this.activeColorPalettes,
             colorPaletteId: this.colorPaletteId,
             fontIndex: this.fontIndex,
+            activeFonts: this.activeFonts,
         };
     }
 
@@ -180,6 +182,10 @@ class Settings {
         }
         if (Number.isInteger(data.fontIndex) && data.fontIndex >= 0 && data.fontIndex < this.fonts.length) {
             this.fontIndex = data.fontIndex;
+        }
+        if (Array.isArray(data.activeFonts) && data.activeFonts.length === this.fonts.length
+            && data.activeFonts.some(v => v === 1)) {
+            this.activeFonts = data.activeFonts.map(v => v === 1 ? 1 : 0);
         }
     }
 
@@ -313,7 +319,13 @@ class FontSlider {
     constructor() {
         this.slider = document.getElementsByClassName("slider")[0];
         this.slidesContainer = document.getElementsByClassName("slides")[0];
-        this.slides = Array.from(this.slidesContainer.children);
+        // Nur die in der App gewählten Uhr-Stile sind per Wischen erreichbar.
+        // Abgewählte Slides bleiben im DOM (die Uhren brauchen sie), werden aber ausgeblendet.
+        const allSlides = Array.from(this.slidesContainer.children);
+        this.fontIds = allSlides.map((_, i) => i).filter(i => settings.activeFonts[i] === 1);
+        if (this.fontIds.length === 0) this.fontIds = allSlides.map((_, i) => i);
+        allSlides.forEach((slide, i) => { if (!this.fontIds.includes(i)) slide.style.display = "none"; });
+        this.slides = this.fontIds.map(i => allSlides[i]);
         this.totalSlides = this.slides.length;
 
         this.currentIndex = 0;
@@ -374,20 +386,21 @@ class FontSlider {
 
         if (movedBy < -50 && this.currentIndex < this.totalSlides - 1) {
             this.currentIndex++;
-            font_snackbar.show(settings.fonts[this.currentIndex])
+            font_snackbar.show(settings.fonts[this.fontIds[this.currentIndex]])
         }
         else if (movedBy > 50 && this.currentIndex > 0){
             this.currentIndex--;
-            font_snackbar.show(settings.fonts[this.currentIndex])
+            font_snackbar.show(settings.fonts[this.fontIds[this.currentIndex]])
         } 
 
-        settings.fontIndex = this.currentIndex;
+        settings.fontIndex = this.fontIds[this.currentIndex];
         settings.save();
         this.setSlidePositionByIndex()
     }
 
+    /** index = Uhr-Stil insgesamt; ist er abgewählt, startet der erste gewählte. */
     restore(index) {
-        this.currentIndex = Math.max(0, Math.min(index, this.totalSlides - 1));
+        this.currentIndex = Math.max(0, this.fontIds.indexOf(index));
         this.slidesContainer.style.transition = 'none';
         this.currentTranslate = -this.currentIndex * this.slider.offsetWidth;
         this.prevTranslate = this.currentTranslate;
