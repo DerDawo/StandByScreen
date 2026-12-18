@@ -86,6 +86,8 @@ class StandbyMonitorService : Service() {
             when (intent.action) {
                 Intent.ACTION_BATTERY_CHANGED -> updateCharging(intent)
                 Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> {
+                    // Aufs Ladepad gelegt: gute Gelegenheit, still nach Updates zu schauen
+                    if (intent.action == Intent.ACTION_POWER_CONNECTED) Updater.checkAsync(context)
                     // ACTION_BATTERY_CHANGED liefert den genauen Ladetyp kurz danach
                     registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { updateCharging(it) }
                 }
