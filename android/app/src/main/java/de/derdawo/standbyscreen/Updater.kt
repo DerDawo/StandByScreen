@@ -298,7 +298,7 @@ object Updater {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_UPDATES, "Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Meldet, wenn ein Update für StandBy bereitsteht."
+                description = "Meldet, wenn ein Update für Lumo bereitsteht."
             }
         )
         val open = PendingIntent.getActivity(
@@ -311,7 +311,7 @@ object Updater {
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle("Update verfügbar")
                 .setContentText(
-                    if (version.isEmpty()) "Tippen, um StandBy zu aktualisieren."
+                    if (version.isEmpty()) "Tippen, um Lumo zu aktualisieren."
                     else "Tippen, um auf Version $version zu aktualisieren."
                 )
                 .setContentIntent(open)

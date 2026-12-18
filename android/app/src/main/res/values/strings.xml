@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">StandByScreen</string>
-    <string name="standby_label">StandBy</string>
+    <string name="app_name">Lumo</string>
+    <string name="standby_label">Lumo</string>
     <string name="widget_nunito_label">Nunito-Uhr</string>
     <string name="widget_analog_label">Analoguhr</string>
     <string name="widget_loadbar_label">Ladebalken-Uhr</string>
