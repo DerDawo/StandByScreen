@@ -118,7 +118,7 @@ class MainActivity : Activity() {
             statusDesc = ui.text("", 13f, Ui.TEXT_DIM).apply { setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(8)) }
             addView(statusDesc)
             addView(ui.divider(), ui.lp().apply { height = 1; leftMargin = ui.dp(16); rightMargin = ui.dp(16) })
-            addView(ui.switchRow("Automatischer Standby", checked = auto) { on ->
+            addView(ui.switchRow("Standby automatisch starten", checked = auto) { on ->
                 prefs.autoStandbyEnabled = on
                 if (on) StandbyMonitorService.start(this@MainActivity) else StandbyMonitorService.stop(this@MainActivity)
                 build()
@@ -183,8 +183,7 @@ class MainActivity : Activity() {
             addView(ui.navRow(
                 R.drawable.ic_bolt, "Automatik",
                 if (!auto) "Aus"
-                else (if (prefs.onlyWhenLocked) "Nur gesperrt" else "Auch entsperrt") + " · " +
-                    (if (prefs.allowWiredCharging) "jedes Laden" else "nur kabellos")
+                else if (prefs.allowWiredCharging) "Beim Laden im Querformat" else "Beim kabellosen Laden im Querformat"
             ) { open(SettingsActivity.PAGE_AUTOMATIC) })
             addView(ui.navRow(R.drawable.ic_download, "Updates", updateSummary()) { open(SettingsActivity.PAGE_UPDATES) })
             addView(ui.navRow(R.drawable.ic_info, "Info", "Version, Credits, Diagnose") { open(SettingsActivity.PAGE_INFO) })
@@ -216,7 +215,7 @@ class MainActivity : Activity() {
 
         val (color, title, desc) = when {
             !auto -> Triple(Ui.TEXT_DIM, "Automatik ist aus",
-                "Schalte sie ein, damit der Standby beim Laden im Querformat von selbst erscheint.")
+                "Schalte sie ein, dann startet der Standby von selbst, wenn das Handy quer steht, lädt und gesperrt ist.")
             missing > 0 -> Triple(Ui.WARN, "Einrichtung unvollständig",
                 "Es fehlt noch etwas, siehe unten. Bis dahin klappt der automatische Start evtl. nicht.")
             !s.serviceRunning -> Triple(Ui.WARN, "Überwachung startet …", "Einen Moment.")
@@ -224,7 +223,7 @@ class MainActivity : Activity() {
                 val todo = buildList {
                     if (!chargingOk) add(if (prefs.allowWiredCharging) "lädst" else "kabellos lädst")
                     if (!s.landscape) add("quer stellst")
-                    if (prefs.onlyWhenLocked && !s.locked) add("sperrst")
+                    if (!s.locked) add("sperrst")
                 }
                 Triple(Ui.OK, "Automatik aktiv",
                     if (todo.isEmpty()) "Alles bereit, der Standby erscheint gleich."

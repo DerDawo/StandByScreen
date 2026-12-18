@@ -278,21 +278,26 @@ class SettingsActivity : Activity() {
 
     private fun buildAutomatic() {
         val auto = prefs.autoStandbyEnabled
-        add(ui.switchRow("Automatischer Standby", "Beim Laden im Querformat von selbst öffnen", auto) { on ->
+        add(ui.hint("Stell dein Handy quer in einen Ladeständer und sperre es. Nach ein, zwei Sekunden erscheint der " +
+            "Standby. Nimmst du das Handy ab oder drehst es hochkant, schließt er sich wieder."))
+        add(ui.switchRow("Standby automatisch starten", "Wenn das Handy quer steht, lädt und gesperrt ist", auto) { on ->
             prefs.autoStandbyEnabled = on
             if (on) StandbyMonitorService.start(this) else StandbyMonitorService.stop(this)
             build()
         })
-        add(ui.category("Wann der Standby erscheint"))
-        add(ui.switchRow("Nur wenn gesperrt", "Nicht, während du das Handy benutzt", prefs.onlyWhenLocked, enabled = auto) {
-            prefs.onlyWhenLocked = it
+        add(ui.category("Starten, wenn …"))
+        add(ui.row("Ladeart", label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto) {
+            ui.choose("Starten beim Laden", CHARGING_OPTIONS, prefs.allowWiredCharging) {
+                prefs.allowWiredCharging = it
+                build()
+            }
         })
-        add(ui.switchRow("Auch beim Laden per Kabel", "Sonst nur beim kabellosen Laden", prefs.allowWiredCharging, enabled = auto) {
-            prefs.allowWiredCharging = it
-        })
-        add(ui.category("Berechtigungen"))
+        add(ui.hint("Gut zu wissen: Flach liegend startet der Standby nicht, das Handy muss quer stehen. " +
+            "Entsperren allein schließt ihn nicht. Hast du ihn selbst geschlossen, erscheint er erst wieder, " +
+            "wenn du das Handy einmal abnimmst oder hochkant drehst."))
+        add(ui.category("Damit es zuverlässig klappt"))
         Permissions.all(this).forEach { p ->
-            if (p.granted) add(ui.row(p.title, "Erteilt"))
+            if (p.granted) add(ui.row(p.title, "Erledigt · ${p.desc}"))
             else add(ui.row(p.title, "Fehlt · ${p.desc} Tippen zum Erlauben.", summaryColor = Ui.WARN, trailingIcon = R.drawable.ic_open) {
                 p.request()
             })
@@ -306,6 +311,10 @@ class SettingsActivity : Activity() {
             ))
         }
     }
+
+    private val CHARGING_OPTIONS = listOf(true to "Kabellos und per Kabel", false to "Nur kabellos")
+
+    private fun label(options: List<Pair<Boolean, String>>, value: Boolean) = options.first { it.first == value }.second
 
     private fun buildUpdates() {
         val last = Updater.lastCheck(this)
