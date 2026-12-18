@@ -9,6 +9,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -21,7 +23,8 @@ import androidx.webkit.WebViewAssetLoader
 import java.lang.ref.WeakReference
 
 /**
- * Zeigt die bestehende Web-App (Uhren, Farbpaletten, Menüs …) aus den APK-Assets an –
+ * Zeigt die bestehende Web-App (Uhren, Farbpaletten, Menüs …) an – aus den APK-Assets oder,
+ * falls neuer, aus dem per [Updater] heruntergeladenen Stand von GitHub –
  * im Vollbild, im Querformat und über dem Sperrbildschirm, ohne dass entsperrt werden muss.
  */
 class StandbyActivity : Activity() {
@@ -29,6 +32,8 @@ class StandbyActivity : Activity() {
     companion object {
         private const val EXTRA_AUTOMATIC = "automatic"
         private const val START_URL = "https://appassets.androidplatform.net/assets/web/index.html"
+        /** Solange der Standby offen ist, stündlich nach Web-Updates schauen. */
+        private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
 
         @Volatile var isShowing = false
             private set
@@ -48,6 +53,15 @@ class StandbyActivity : Activity() {
 
     private lateinit var webView: WebView
     private var closedBySystem = false
+    private var assetLoader: WebViewAssetLoader? = null
+    private var loadedWebBuild = -1
+    private val handler = Handler(Looper.getMainLooper())
+    private val periodicCheck = object : Runnable {
+        override fun run() {
+            Updater.checkAsync(this@StandbyActivity)
+            handler.postDelayed(this, CHECK_INTERVAL_MS)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,10 +86,6 @@ class StandbyActivity : Activity() {
         getSystemService(NotificationManager::class.java)
             .cancel(StandbyMonitorService.NOTIF_LAUNCH)
 
-        val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
-
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -87,7 +97,7 @@ class StandbyActivity : Activity() {
             overScrollMode = WebView.OVER_SCROLL_NEVER
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                    assetLoader.shouldInterceptRequest(request.url)
+                    assetLoader?.shouldInterceptRequest(request.url)
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val url = request.url
@@ -101,6 +111,28 @@ class StandbyActivity : Activity() {
         // target="_blank"-Links ebenfalls extern öffnen
         webView.settings.setSupportMultipleWindows(false)
         setContentView(webView)
+        loadWeb()
+
+        // Neue Web-Dateien sofort anzeigen, auch wenn der Standby gerade offen ist
+        Updater.onWebUpdated = { if (!isDestroyed) loadWeb() }
+        Updater.checkAsync(this)
+        handler.postDelayed(periodicCheck, CHECK_INTERVAL_MS)
+    }
+
+    /**
+     * Lädt die Web-App: die per [Updater] heruntergeladene Version, falls neuer,
+     * sonst die in die APK eingebaute. Lädt nur neu, wenn sich der Stand geändert hat.
+     */
+    private fun loadWeb() {
+        val build = Updater.shownWebBuild(this)
+        if (assetLoader != null && build == loadedWebBuild) return
+        val builder = WebViewAssetLoader.Builder()
+        Updater.activeWebDir(this)?.let {
+            builder.addPathHandler("/assets/web/", WebViewAssetLoader.InternalStoragePathHandler(this, it))
+        }
+        builder.addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+        assetLoader = builder.build()
+        loadedWebBuild = build
         webView.loadUrl(START_URL)
     }
 
@@ -113,6 +145,7 @@ class StandbyActivity : Activity() {
     override fun onResume() {
         super.onResume()
         hideSystemBars()
+        loadWeb()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -132,6 +165,8 @@ class StandbyActivity : Activity() {
         if (!closedBySystem && isFinishing) StandbyMonitorService.suppressedUntilReset = true
         isShowing = false
         if (current?.get() === this) current = null
+        handler.removeCallbacksAndMessages(null)
+        Updater.onWebUpdated = null
         webView.destroy()
         super.onDestroy()
     }

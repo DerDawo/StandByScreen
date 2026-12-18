@@ -41,6 +41,9 @@ jobs:
       - name: APK bauen
         run: |
           chmod +x gradlew
+          # Stand des nativen Teils; die App vergleicht ihn mit update.json
+          export NATIVE_TREE=$(git rev-parse HEAD:android)
+          echo "NATIVE_TREE=$NATIVE_TREE" >> "$GITHUB_ENV"
           ./gradlew --no-daemon assembleDebug
 
       - name: APK umbenennen
@@ -58,9 +61,18 @@ jobs:
         with:
           files: android/StandByScreen-${{ github.run_number }}.apk
 
-      - name: Feste Download-Datei vorbereiten
+      - name: Feste Download-Dateien und Web-Update vorbereiten
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: cp StandByScreen-${{ github.run_number }}.apk StandByScreen.apk
+        run: |
+          cp StandByScreen-${{ github.run_number }}.apk StandByScreen.apk
+          cat > update.json <<EOF
+          {"build": ${{ github.run_number }}, "commit": "${{ github.sha }}", "nativeTree": "$NATIVE_TREE"}
+          EOF
+          cat update.json
+          # Web-App für Updates ohne APK (gleiche Dateien wie copyWebAssets in build.gradle.kts).
+          # update.json liegt mit drin, damit die App prüfen kann, ob das ZIP zum Build passt.
+          (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json components src images)
+          zip -q web.zip update.json
 
       - name: Aktuelle APK als Release "Neueste APK" veröffentlichen (bei jedem Push auf main)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -73,4 +85,7 @@ jobs:
             Direkter Download: https://github.com/${{ github.repository }}/releases/latest/download/StandByScreen.apk
           make_latest: true
           overwrite_files: true
-          files: android/StandByScreen.apk
+          files: |
+            android/StandByScreen.apk
+            android/web.zip
+            android/update.json

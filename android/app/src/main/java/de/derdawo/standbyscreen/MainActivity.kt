@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Button
@@ -31,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var content: LinearLayout
     private lateinit var statusText: TextView
+    private lateinit var updateText: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -61,10 +63,13 @@ class MainActivity : Activity() {
         build()
         if (prefs.autoStandbyEnabled && !StandbyStatus.serviceRunning) StandbyMonitorService.start(this)
         handler.post(ticker)
+        Updater.onStateChanged = { build() }
+        Updater.checkAsync(this)
     }
 
     override fun onPause() {
         handler.removeCallbacks(ticker)
+        Updater.onStateChanged = null
         super.onPause()
     }
 
@@ -131,6 +136,31 @@ class MainActivity : Activity() {
                 "Sonst kann One UI die Überwachung nach einiger Zeit stoppen.", 14f, Color.LTGRAY, top = 4
         ))
 
+        section("Updates")
+        content.addView(text(
+            "Änderungen an der Uhr (HTML/JS/CSS) kommen nach jedem Push auf main automatisch, " +
+                "ohne neue APK. Nur Änderungen am App-Teil brauchen ein App-Update.", 14f, Color.LTGRAY, top = 4
+        ))
+        updateText = text("", 14f, Color.LTGRAY, top = 8).apply { typeface = Typeface.MONOSPACE }
+        content.addView(updateText)
+        content.addView(Button(this).apply {
+            text = "Jetzt nach Updates suchen"
+            setOnClickListener { Updater.checkAsync(this@MainActivity, force = true) }
+        }, lp(top = 8))
+        if (Updater.nativeUpdateAvailable(this)) {
+            content.addView(Button(this).apply {
+                text = "App-Update installieren (Build ${Updater.latestBuild(this@MainActivity)})"
+                setOnClickListener { installNativeUpdate() }
+            }, lp(top = 8))
+        }
+        if (Updater.activeWebDir(this) != null) {
+            content.addView(Button(this).apply {
+                text = "Web-Update verwerfen (eingebaute Version nutzen)"
+                setOnClickListener { Updater.resetWeb(this@MainActivity) }
+            }, lp(top = 8))
+        }
+        updateUpdateText()
+
         section("Live-Status")
         statusText = text("", 14f, Color.LTGRAY, top = 4).apply { typeface = Typeface.MONOSPACE }
         content.addView(statusText)
@@ -150,6 +180,27 @@ class MainActivity : Activity() {
             appendLine("Sensor:            ${s.gravity}")
             append("Letztes Ereignis:  ${s.lastEvent}")
         }
+    }
+
+    private fun updateUpdateText() {
+        val last = Updater.lastCheck(this)
+        updateText.text = buildString {
+            appendLine("App-Build:        ${Updater.installedBuild(this@MainActivity)}")
+            appendLine("Web-App-Build:    ${Updater.shownWebBuild(this@MainActivity)}")
+            appendLine("Neuester Build:   ${Updater.latestBuild(this@MainActivity).takeIf { it > 0 } ?: "–"}")
+            appendLine("Zuletzt geprüft:  " + if (last == 0L) "nie" else
+                DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
+            append("Status:           ${Updater.lastMessage}")
+        }
+    }
+
+    private fun installNativeUpdate() {
+        // Android verlangt einmalig die Erlaubnis "Unbekannte Apps installieren" für diese App
+        if (!packageManager.canRequestPackageInstalls()) {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        Updater.installNativeUpdate(this)
     }
 
     // ---- kleine UI-Helfer ----

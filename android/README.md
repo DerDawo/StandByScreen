@@ -23,6 +23,20 @@ https://github.com/DerDawo/StandByScreen/releases/latest/download/StandByScreen.
 Alle Builds sind mit demselben (öffentlichen) Debug-Schlüssel `app/debug.keystore` signiert,
 damit neue APKs als Update über die alte installiert werden können.
 
+## Updates ohne neue APK
+
+Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
+
+* **Web-App (Uhren, Farben, Menüs, `script.js` …):** Die Action legt `web.zip` und `update.json`
+  ins Release „Neueste APK“. Die App prüft beim Öffnen, beim Auflegen aufs Ladepad und stündlich
+  während der Standby läuft, lädt neue Web-Dateien still herunter und zeigt sie sofort an.
+  Ohne Internet läuft die zuletzt geladene bzw. die in der APK eingebaute Version.
+* **Nativer Teil (`android/`):** Geht nur per neuer APK. Die App erkennt das selbst (Benachrichtigung
+  und Knopf „App-Update installieren“ unter **Updates**) und installiert sie nach einer Bestätigung.
+  Beim ersten Mal fragt Android nach „Unbekannte Apps installieren“ für StandBy.
+* Unter **Updates** siehst du App- und Web-Build, kannst manuell suchen oder ein Web-Update
+  verwerfen, falls mal etwas kaputt ist.
+
 ## Einrichtung auf dem Samsung
 
 1. App öffnen, **Automatischer Standby** einschalten.
@@ -55,3 +69,5 @@ weil Routinen keine Lage-Erkennung (Querformat) als Bedingung haben.
 | `OrientationDetector.kt` | Querformat über den Lagesensor (Display-Rotation ist bei gesperrtem Handy nicht nutzbar) |
 | `MainActivity.kt` | Einrichtung, Berechtigungen, Live-Status |
 | `BootReceiver.kt` | Startet die Überwachung nach Neustart/Update neu |
+| `Updater.kt` | Prüft `update.json`, lädt `web.zip` (Web-Update) bzw. die neue APK (App-Update) |
+| `InstallResultReceiver.kt` | Rückmeldung des System-Installers beim App-Update |
