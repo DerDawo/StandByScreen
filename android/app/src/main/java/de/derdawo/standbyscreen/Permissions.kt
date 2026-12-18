@@ -21,25 +21,25 @@ object Permissions {
         if (Build.VERSION.SDK_INT >= 33) {
             add(Permission(
                 "Benachrichtigungen",
-                "Für die Überwachung im Hintergrund.",
+                "Ohne sie darf die App nicht im Hintergrund aufpassen, ob du das Handy hinstellst.",
                 a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             ) { a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) })
         }
         add(Permission(
             "Über anderen Apps anzeigen",
-            "Damit der Standby aus dem Hintergrund starten darf.",
+            "Damit der Standby von selbst aufgehen darf.",
             Settings.canDrawOverlays(a)
         ) { openSettings(a, Settings.ACTION_MANAGE_OVERLAY_PERMISSION) })
         if (Build.VERSION.SDK_INT >= 34) {
             add(Permission(
                 "Vollbild-Benachrichtigungen",
-                "Ersatzweg, um im Sperrbildschirm zu starten.",
+                "Damit der Standby auch über dem Sperrbildschirm aufgehen darf.",
                 nm.canUseFullScreenIntent()
             ) { openSettings(a, Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT) })
         }
         add(Permission(
             "Akku-Optimierung aus",
-            "Damit das System die Überwachung nicht beendet.",
+            "Damit Android die App nicht zum Stromsparen beendet.",
             pm.isIgnoringBatteryOptimizations(a.packageName)
         ) {
             @Suppress("BatteryLife")

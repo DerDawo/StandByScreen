@@ -13,14 +13,9 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("auto_enabled", false)
         set(v) = sp.edit().putBoolean("auto_enabled", v).apply()
 
-    /** Nur auslösen, wenn das Handy gesperrt ist. */
-    var onlyWhenLocked: Boolean
-        get() = sp.getBoolean("only_locked", true)
-        set(v) = sp.edit().putBoolean("only_locked", v).apply()
-
-    /** Auch bei Kabel-Laden auslösen (Standard: nur kabellos/Induktion). */
+    /** Auch bei Kabel-Laden auslösen (Standard: ja, sonst nur kabellos/Induktion). */
     var allowWiredCharging: Boolean
-        get() = sp.getBoolean("allow_wired", false)
+        get() = sp.getBoolean("allow_wired", true)
         set(v) = sp.edit().putBoolean("allow_wired", v).apply()
 
     /** Samsung-Tipp auf dem Startscreen wurde mit "Erledigt" ausgeblendet. */

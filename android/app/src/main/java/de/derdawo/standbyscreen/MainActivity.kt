@@ -118,28 +118,22 @@ class MainActivity : Activity() {
             statusDesc = ui.text("", 13f, Ui.TEXT_DIM).apply { setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(8)) }
             addView(statusDesc)
             addView(ui.divider(), ui.lp().apply { height = 1; leftMargin = ui.dp(16); rightMargin = ui.dp(16) })
-            addView(ui.switchRow("Automatischer Standby", checked = auto) { on ->
+            addView(ui.switchRow("Standby automatisch starten", checked = auto) { on ->
                 prefs.autoStandbyEnabled = on
                 if (on) StandbyMonitorService.start(this@MainActivity) else StandbyMonitorService.stop(this@MainActivity)
                 build()
             })
+            // Fehlende Berechtigungen nur als Verweis; erteilt werden sie auf der Automatik-Seite
+            if (auto && missing.isNotEmpty()) {
+                val n = missing.size
+                addView(ui.row(
+                    "Einrichtung abschließen",
+                    (if (n == 1) "Noch 1 Schritt" else "Noch $n Schritte") + " · Tippen zum Erledigen",
+                    summaryColor = Ui.WARN
+                ) { open(SettingsActivity.PAGE_AUTOMATIC) })
+            }
         }, ui.lp(top = 12))
 
-        // Fehlende Berechtigungen: nur, wenn die Automatik an ist und wirklich etwas fehlt
-        if (auto && missing.isNotEmpty()) {
-            content.addView(ui.card(highlight = Ui.WARN).apply {
-                val n = missing.size
-                addView(ui.text(if (n == 1) "Noch 1 Schritt" else "Noch $n Schritte", 15f, Ui.WARN, bold = true).apply {
-                    setPadding(ui.dp(16), ui.dp(14), ui.dp(16), 0)
-                })
-                addView(ui.text("Damit der Standby zuverlässig von selbst erscheint:", 13f, Ui.TEXT_DIM).apply {
-                    setPadding(ui.dp(16), ui.dp(2), ui.dp(16), ui.dp(4))
-                })
-                missing.forEach { p ->
-                    addView(ui.row(p.title, "${p.desc} Tippen zum Erlauben.", trailingIcon = R.drawable.ic_open) { p.request() })
-                }
-            }, ui.lp(top = 12))
-        }
 
         // App-Update nur zeigen, wenn eins bereitsteht
         if (Updater.nativeUpdateAvailable(this)) {
@@ -168,7 +162,7 @@ class MainActivity : Activity() {
                 else "Kein Wechsel") + " · $nPal von ${DisplaySettings.PALETTES.size} Paletten"
             ) { open(SettingsActivity.PAGE_COLORS) })
             addView(ui.navRow(
-                R.drawable.ic_rotate, "Rotation",
+                R.drawable.ic_rotate, "Ziffern verdrehen",
                 if (clock.rotation) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) else "Aus"
             ) { open(SettingsActivity.PAGE_ROTATION) })
             addView(ui.navRow(
@@ -183,11 +177,10 @@ class MainActivity : Activity() {
             addView(ui.navRow(
                 R.drawable.ic_bolt, "Automatik",
                 if (!auto) "Aus"
-                else (if (prefs.onlyWhenLocked) "Nur gesperrt" else "Auch entsperrt") + " · " +
-                    (if (prefs.allowWiredCharging) "jedes Laden" else "nur kabellos")
+                else if (prefs.allowWiredCharging) "Beim Laden im Querformat" else "Beim kabellosen Laden im Querformat"
             ) { open(SettingsActivity.PAGE_AUTOMATIC) })
             addView(ui.navRow(R.drawable.ic_download, "Updates", updateSummary()) { open(SettingsActivity.PAGE_UPDATES) })
-            addView(ui.navRow(R.drawable.ic_info, "Info", "Version, Credits, Diagnose") { open(SettingsActivity.PAGE_INFO) })
+            addView(ui.navRow(R.drawable.ic_info, "Info", "Credits, Diagnose") { open(SettingsActivity.PAGE_INFO) })
         })
 
         content.addView(ui.text("Version ${Updater.installedBuild(this)}", 12f, Ui.TEXT_DISABLED).apply {
@@ -216,15 +209,15 @@ class MainActivity : Activity() {
 
         val (color, title, desc) = when {
             !auto -> Triple(Ui.TEXT_DIM, "Automatik ist aus",
-                "Schalte sie ein, damit der Standby beim Laden im Querformat von selbst erscheint.")
+                "Schalte sie ein, dann startet der Standby von selbst, wenn das Handy quer steht, lädt und gesperrt ist.")
             missing > 0 -> Triple(Ui.WARN, "Einrichtung unvollständig",
-                "Es fehlt noch etwas, siehe unten. Bis dahin klappt der automatische Start evtl. nicht.")
+                "Bis dahin startet der Standby evtl. nicht von selbst.")
             !s.serviceRunning -> Triple(Ui.WARN, "Überwachung startet …", "Einen Moment.")
             else -> {
                 val todo = buildList {
                     if (!chargingOk) add(if (prefs.allowWiredCharging) "lädst" else "kabellos lädst")
                     if (!s.landscape) add("quer stellst")
-                    if (prefs.onlyWhenLocked && !s.locked) add("sperrst")
+                    if (!s.locked) add("sperrst")
                 }
                 Triple(Ui.OK, "Automatik aktiv",
                     if (todo.isEmpty()) "Alles bereit, der Standby erscheint gleich."

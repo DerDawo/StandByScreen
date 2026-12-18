@@ -26,7 +26,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * Vordergrund-Dienst, der die drei Bedingungen überwacht:
- *  1. Handy lädt kabellos (Induktion)
+ *  1. Handy lädt (kabellos, oder per Kabel, wenn erlaubt)
  *  2. Handy steht im Querformat (Beschleunigungssensor)
  *  3. Handy ist gesperrt
  * Sind alle erfüllt, wird [StandbyActivity] über dem Sperrbildschirm geöffnet.
@@ -177,8 +177,8 @@ class StandbyMonitorService : Service() {
         StandbyStatus.landscape = landscape
         StandbyStatus.locked = locked
 
-        val shouldShow = prefs.autoStandbyEnabled && qualifiesCharging() && landscape &&
-            (locked || !prefs.onlyWhenLocked)
+        // Nur bei gesperrtem Handy: nie mitten in der Benutzung (z. B. Video im Querformat) öffnen
+        val shouldShow = prefs.autoStandbyEnabled && qualifiesCharging() && landscape && locked
 
         if (!qualifiesCharging() || !landscape) suppressedUntilReset = false
 
@@ -230,7 +230,10 @@ class StandbyMonitorService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_MONITOR)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("Automatischer Standby aktiv")
-            .setContentText("Startet beim kabellosen Laden im Querformat")
+            .setContentText(
+                if (prefs.allowWiredCharging) "Startet, wenn das Handy quer steht und lädt"
+                else "Startet, wenn das Handy quer steht und kabellos lädt"
+            )
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setContentIntent(pi)
