@@ -74,7 +74,8 @@ class DisplaySettings(context: Context) {
     var styles: List<Boolean>
         get() {
             val a = obj().optJSONArray("activeFonts")
-            val list = List(FONTS.size) { i -> a == null || a.length() != FONTS.size || a.optInt(i, 1) == 1 }
+            // Neue Uhr-Stile, die ein älterer Stand noch nicht kennt, sind eingeschaltet
+            val list = List(FONTS.size) { i -> a == null || a.length() > FONTS.size || i >= a.length() || a.optInt(i, 1) == 1 }
             return if (list.any { it }) list else List(FONTS.size) { true }
         }
         set(v) = edit { put("activeFonts", JSONArray(v.map { if (it) 1 else 0 })) }
@@ -139,14 +140,16 @@ class DisplaySettings(context: Context) {
          * Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
-         * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben.
+         * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
+         * kam als fünfter Stil dazu.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Ladebalken")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, null
+            "Nunito-VariableFont_wght.ttf", null, null, null, null
         )
         const val CALENDAR_INDEX = 2
         const val WORLDMAP_INDEX = 3
+        const val LOADBAR_INDEX = 4
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(
