@@ -15,9 +15,10 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.RadioButton
+import android.widget.CheckBox
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 /**
  * Eine Einstellungsseite (Übersicht → Detailseite). Welche, sagt [EXTRA_PAGE].
@@ -98,7 +99,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun title() = when (page) {
-        PAGE_STYLE -> "Uhr-Stil"
+        PAGE_STYLE -> "Uhr-Stile"
         PAGE_COLORS -> "Farben"
         PAGE_ROTATION -> "Rotation"
         PAGE_DIM -> "Abdunkeln"
@@ -126,8 +127,8 @@ class SettingsActivity : Activity() {
     // ---- Uhr ----
 
     private fun buildStyle() {
-        add(ui.hint("Im Standby wechselst du den Stil auch per Wischen nach links oder rechts. Die Auswahl wird hier gespeichert."))
-        val current = clock.fontIndex
+        add(ui.hint("Wähle, welche Uhr-Stile im Standby erscheinen. Zwischen den gewählten wechselst du per Wischen nach links oder rechts."))
+        val active = clock.styles
         DisplaySettings.FONTS.forEachIndexed { i, name ->
             add(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -137,26 +138,29 @@ class SettingsActivity : Activity() {
                 background = ui.rowRipple()
                 isClickable = true
                 isFocusable = true
-                contentDescription = name
-                val radio = RadioButton(this@SettingsActivity).apply {
-                    isChecked = i == current
+                contentDescription = name + if (active[i]) ", aktiv" else ", aus"
+                addView(CheckBox(this@SettingsActivity).apply {
+                    isChecked = active[i]
                     isClickable = false
                     isFocusable = false
                     buttonTintList = android.content.res.ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                         intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
                     )
-                }
-                addView(radio)
+                })
                 addView(ui.text(name, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     leftMargin = ui.dp(8)
                 })
-                addView(ui.text("21:47", 28f, DisplaySettings.PALETTES[0].colors[3]).apply {
+                addView(ui.text("21:47", 28f, if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED).apply {
                     fontPreview(i)?.let { typeface = it }
                 })
                 setOnClickListener {
-                    clock.fontIndex = i
-                    build()
+                    if (active[i] && active.count { it } == 1) {
+                        Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        clock.styles = active.toMutableList().also { it[i] = !it[i] }
+                        build()
+                    }
                 }
             })
         }
