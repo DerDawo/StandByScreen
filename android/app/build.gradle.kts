@@ -31,14 +31,26 @@ android {
         buildConfigField("String", "NATIVE_TREE", "\"${System.getenv("NATIVE_TREE") ?: ""}\"")
     }
 
+    // Release-Schlüssel kommt aus der CI (GitHub-Secrets, siehe android.yml). Fehlt er
+    // (lokal, Pull Requests aus Forks), wird mit dem Debug-Schlüssel aus dem Repo signiert.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
     signingConfigs {
-        // Fester Debug-Schlüssel im Repo, damit jede CI-APK als Update über die
-        // vorherige installiert werden kann (kein Geheimnis, Passwort "android").
+        // Fester Debug-Schlüssel im Repo, damit lokale Builds sich gegenseitig
+        // aktualisieren können (kein Geheimnis, Passwort "android").
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
         }
     }
 
@@ -47,8 +59,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            // Kein R8: die App ist klein, ein Schrumpfen lohnt sich nicht
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
