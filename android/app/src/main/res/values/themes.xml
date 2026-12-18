@@ -10,6 +10,15 @@
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/black</item>
         <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:colorAccent">@color/standby_accent</item>
+    </style>
+
+    <!-- Splash-Screen beim App-Start (androidx core-splashscreen, nutzt ab Android 12 die System-API).
+         Bleibt nur so lange sichtbar, bis der Startscreen gezeichnet ist. -->
+    <style name="Theme.StandBy.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/standby_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.StandBy.Setup</item>
     </style>
 
     <style name="Theme.StandBy.Fullscreen" parent="Theme.StandBy">

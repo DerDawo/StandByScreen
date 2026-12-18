@@ -20,6 +20,11 @@ class Prefs(context: Context) {
     var allowWiredCharging: Boolean
         get() = sp.getBoolean("allow_wired", false)
         set(v) = sp.edit().putBoolean("allow_wired", v).apply()
+
+    /** Samsung-Tipp auf dem Startscreen wurde mit "Erledigt" ausgeblendet. */
+    var samsungTipDismissed: Boolean
+        get() = sp.getBoolean("samsung_tip_dismissed", false)
+        set(v) = sp.edit().putBoolean("samsung_tip_dismissed", v).apply()
 }
 
 /** Live-Status für die Diagnose-Anzeige in der Einrichtungs-Seite. */
