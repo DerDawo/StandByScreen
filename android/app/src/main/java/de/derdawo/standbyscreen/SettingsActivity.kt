@@ -101,7 +101,7 @@ class SettingsActivity : Activity() {
     private fun title() = when (page) {
         PAGE_STYLE -> "Uhr-Stile"
         PAGE_COLORS -> "Farben"
-        PAGE_ROTATION -> "Rotation"
+        PAGE_ROTATION -> "Ziffern verdrehen"
         PAGE_DIM -> "Abdunkeln"
         PAGE_AUTOMATIC -> "Automatik"
         PAGE_UPDATES -> "Updates"
@@ -242,7 +242,7 @@ class SettingsActivity : Activity() {
 
     private fun buildRotation() {
         val on = clock.rotation
-        add(ui.switchRow("Ziffern verdrehen", "Verdreht die Ziffern leicht und spielerisch", on) {
+        add(ui.switchRow("Verdrehen", "Dreht die Ziffern leicht und spielerisch schräg", on) {
             clock.rotation = it
             build()
         })
@@ -252,7 +252,7 @@ class SettingsActivity : Activity() {
                 build()
             }
         })
-        add(ui.hint("Gilt nur für den Uhr-Stil Nunito. Ist die Rotation aus, stehen die Ziffern gerade."))
+        add(ui.hint("Gilt nur für den Uhr-Stil Nunito. Ist es aus, stehen die Ziffern gerade."))
         add(ui.textButton("Auf Standard zurücksetzen") { clock.resetRotation(); build() }, resetLp())
     }
 
@@ -323,9 +323,7 @@ class SettingsActivity : Activity() {
                 summaryColor = Ui.ACCENT_TEXT) { Permissions.installNativeUpdate(this) })
         }
         add(ui.row("Status", Updater.lastMessage))
-        add(ui.row("App-Build", Updater.installedBuild(this).toString()))
-        add(ui.row("Web-App-Build", "${Updater.shownWebBuild(this)} · Uhren und Farben kommen ohne neue APK"))
-        add(ui.row("Neuester Build", Updater.latestBuild(this).takeIf { it > 0 }?.toString() ?: "–"))
+        add(ui.row("Installiert", "App ${Updater.installedBuild(this)} · Uhren ${Updater.shownWebBuild(this)}"))
         add(ui.row("Zuletzt geprüft", if (last == 0L) "Nie" else
             DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)))
         add(ui.tonalButton("Jetzt nach Updates suchen") { Updater.checkAsync(this, force = true) },
@@ -337,7 +335,6 @@ class SettingsActivity : Activity() {
     }
 
     private fun buildInfo() {
-        add(ui.row("Version", "Build ${Updater.installedBuild(this)}"))
         add(ui.category("Credits"))
         add(ui.row("Design-Inspiration", "Apple StandBy", trailingIcon = R.drawable.ic_open) {
             openUrl("https://support.apple.com/de-de/guide/iphone/iph878d77632/ios")
@@ -349,13 +346,7 @@ class SettingsActivity : Activity() {
             openUrl("https://github.com/DerDawo/")
         })
         add(ui.category("Diagnose"))
-        add(ui.text("Berechtigungen", 15f).apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0) })
-        Permissions.all(this).forEach { p ->
-            add(ui.text((if (p.granted) "✓  " else "✗  ") + p.title, 13f, if (p.granted) Ui.TEXT_DIM else Ui.ERROR).apply {
-                setPadding(ui.dp(16), ui.dp(4), ui.dp(16), 0)
-            })
-        }
-        add(ui.text("Live-Status", 15f).apply { setPadding(ui.dp(16), ui.dp(16), ui.dp(16), 0) })
+        add(ui.text("Live-Status der Automatik", 15f).apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0) })
         liveText = ui.text("", 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE
             setPadding(ui.dp(16), ui.dp(4), ui.dp(16), 0)

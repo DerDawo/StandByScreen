@@ -5,7 +5,7 @@ Farbpaletten, Ziffern-Rotation und Timeout-Abdunklung kommen 1:1 aus dem Repo-Ro
 (`index.html`, `script.js`, `components/`, `src/`) und werden beim Build in die APK gepackt.
 Kein Hosting, keine PWA, läuft komplett offline.
 
-Alle Einstellungen liegen gebündelt im Startscreen der App (Uhr: Uhr-Stil, Farben, Rotation,
+Alle Einstellungen liegen gebündelt im Startscreen der App (Uhr: Uhr-Stil, Farben, Ziffern verdrehen,
 Abdunkeln; App: Automatik, Updates, Info), jeweils auf einer eigenen Seite. Der Standby selbst
 ist eine reine Anzeige: Wischen wechselt den Uhr-Stil, Antippen blendet kurz „Schließen“ ein.
 
