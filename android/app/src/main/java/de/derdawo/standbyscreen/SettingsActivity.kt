@@ -39,6 +39,7 @@ class SettingsActivity : Activity() {
         const val PAGE_UPDATES = "updates"
         const val PAGE_INFO = "info"
         private const val REQ_LOCATION = 23
+        private const val REQ_MAP_LOCATION = 44
 
         fun intent(context: Context, page: String) =
             Intent(context, SettingsActivity::class.java).putExtra(EXTRA_PAGE, page)
@@ -103,6 +104,10 @@ class SettingsActivity : Activity() {
             prefs.weatherEnabled = false
             Toast.makeText(this, "Ohne Standort kann der Kalender kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
         }
+        if (requestCode == REQ_MAP_LOCATION && !hasLocation()) {
+            prefs.mapLocationEnabled = false
+            Toast.makeText(this, "Ohne Standort markiert die Weltkarte deine Zeitzone.", Toast.LENGTH_SHORT).show()
+        }
         build()
     }
 
@@ -163,8 +168,11 @@ class SettingsActivity : Activity() {
                 if (DisplaySettings.FONT_FILES[i] == null) {
                     addView(ImageView(this@SettingsActivity).apply {
                         setImageResource(
-                            if (i == DisplaySettings.CALENDAR_INDEX) R.drawable.ic_calendar_preview
-                            else R.drawable.ic_analog_preview
+                            when (i) {
+                                DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
+                                DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
+                                else -> R.drawable.ic_analog_preview
+                            }
                         )
                         imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
                     }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(28)))
@@ -197,6 +205,20 @@ class SettingsActivity : Activity() {
             } else build()
         })
         add(ui.hint("Zeigt im Kalender oben links Temperatur und Wetter. Der Akkustand oben rechts kommt direkt vom Gerät."))
+
+        add(ui.category("Weltkarte"))
+        add(ui.switchRow(
+            "Standort zeigen",
+            if (prefs.mapLocationEnabled && hasLocation()) "Ungefährer Standort · bleibt auf dem Gerät"
+            else "Sonst wird deine Zeitzone markiert",
+            checked = prefs.mapLocationEnabled && hasLocation()
+        ) { on ->
+            prefs.mapLocationEnabled = on
+            if (on && !hasLocation()) {
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_MAP_LOCATION)
+            } else build()
+        })
+        add(ui.hint("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Ohne Standort wird der Streifen deiner Zeitzone hervorgehoben."))
     }
 
     private fun hasLocation() =
@@ -391,11 +413,14 @@ class SettingsActivity : Activity() {
         add(ui.row("Design-Inspiration", "Apple StandBy", trailingIcon = R.drawable.ic_open) {
             openUrl("https://support.apple.com/de-de/guide/iphone/iph878d77632/ios")
         })
-        add(ui.row("Schriften", "Nunito, Badeen Display · Google Fonts", trailingIcon = R.drawable.ic_open) {
+        add(ui.row("Schriften", "Nunito · Google Fonts", trailingIcon = R.drawable.ic_open) {
             openUrl("https://fonts.google.com/")
         })
         add(ui.row("Wetterdaten", "Open-Meteo.com", trailingIcon = R.drawable.ic_open) {
             openUrl("https://open-meteo.com/")
+        })
+        add(ui.row("Kartendaten", "Natural Earth · gemeinfrei", trailingIcon = R.drawable.ic_open) {
+            openUrl("https://www.naturalearthdata.com/")
         })
         add(ui.row("Autor", "DerDawo · GitHub", trailingIcon = R.drawable.ic_open) {
             openUrl("https://github.com/DerDawo/")

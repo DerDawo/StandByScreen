@@ -1,3 +1,5 @@
+import { WORLD_DOTS } from "./src/worldmap.js";
+
 class App {
     constructor() {
         if (App._instance) {
@@ -48,7 +50,7 @@ class App {
      */
     startRoll() {
         const fontsReady = document.fonts
-            ? Promise.all(["Nunito", "NunitoCal", "Badeen"]
+            ? Promise.all(["Nunito", "NunitoCal"]
                 .map(f => document.fonts.load(`900 100px "${f}"`, "0123456789:").catch(() => null)))
             : Promise.resolve();
         // nie ewig warten (z. B. wenn eine Schrift fehlt)
@@ -62,13 +64,14 @@ class App {
                 nunito_clock.updateTime();
                 analog_clock.roll();
                 calendar_clock.roll();
+                world_clock.roll();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
         });
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, badeen_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -95,7 +98,7 @@ class App {
             nunito_clock.applyNoPalette();
             analog_clock.applyNoPalette();
             calendar_clock.applyNoPalette();
-            badeen_clock.applyNoPalette();
+            world_clock.applyNoPalette();
             return
         }
 
@@ -103,7 +106,7 @@ class App {
         nunito_clock.applyColorPalette();
         analog_clock.applyColorPalette();
         calendar_clock.applyColorPalette();
-        badeen_clock.applyColorPalette();
+        world_clock.applyColorPalette();
     }
 
 }
@@ -127,7 +130,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Analog", "Kalender", "Badeen Display"]; // Kalender hat den Platz von Six Caps
+    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -995,9 +998,240 @@ class CalendarClock {
         close_button.show();
     }
 }
-class BadeenClock extends Clock {
+/**
+ * Weltkarte mit Tag-Nacht-Grenze (#44, Entwurf „A“ mit Punktkarte), hat den Platz von Badeen.
+ * Die Landmassen sind ein Punktraster (src/worldmap.js), auf der Tagseite hell, auf der
+ * Nachtseite dunkel, dazwischen ein weicher Übergang über die Dämmerung. Die Grenze kommt aus
+ * dem Sonnenstand (Deklination und Zeitgleichung) und wird einmal pro Minute neu gezeichnet.
+ * Mit Standort (nur ungefähr und nur, wenn in der App erlaubt) sitzt dort ein Punkt in der
+ * Akzentfarbe, sonst wird die Zeitzone als Streifen markiert. Uhr unten links wie beim Kalender.
+ */
+class WorldMapClock {
+    static #DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    static #MONTHS = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
+    static #R = Math.PI / 180;
+
     constructor() {
-        super($id("badeen"));
+        this.element = $id("worldmap");
+        this.canvas = this.element.querySelector(".wm-map");
+        this.clock = this.element.querySelector(".wm-clock");
+        this.place = this.element.querySelector(".wm-place");
+        this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
+        this.palette = null;
+        this.location = null;
+        this.dots = this.#decodeDots();
+
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
+        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => this.draw());
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
+        this.#updateLocation();
+        this.#updatePlace(new Date());
+        this.draw(); // Karte vor dem Hochlaufen fertig zeichnen, danach nur noch einblenden
+    }
+
+    /** Punktraster als Liste [Breite, Länge] der Landpunkte */
+    #decodeDots() {
+        const { step, cols, top, rows } = WORLD_DOTS, dots = [];
+        rows.forEach((row, r) => {
+            for (let c = 0; c < cols; c++) {
+                if (parseInt(row[c >> 2], 16) & (8 >> (c & 3))) {
+                    dots.push([top - step / 2 - r * step, -180 + step / 2 + c * step]);
+                }
+            }
+        });
+        return dots;
+    }
+
+    roll() {
+        this.started = true;
+        this.element.classList.add("shown");
+        this.updateTime();
+    }
+
+    updateTime() {
+        const now = new Date();
+        if (this.started) {
+            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        }
+        this.#updateLocation();
+        this.#updatePlace(now);
+        this.draw(now);
+    }
+
+    /** Ungefährer Standort aus der App ("lat,lon"), sonst null: dann wird die Zeitzone markiert */
+    #updateLocation() {
+        this.location = null;
+        if (!nativeBridge || typeof nativeBridge.getMapLocation !== "function") return;
+        try {
+            const [lat, lon] = String(nativeBridge.getMapLocation() || "").split(",").map(Number);
+            if (Number.isFinite(lat) && Number.isFinite(lon)) this.location = { lat, lon };
+        } catch (e) { /* ältere App-Version */ }
+    }
+
+    /** „Berlin · MEZ · Fr, 18. Dez“: Ort aus der Zeitzone des Geräts */
+    #updatePlace(d) {
+        let city = "";
+        try {
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+            city = zone.includes("/") ? zone.split("/").pop().replace(/_/g, " ") : "";
+        } catch (e) { /* ohne Intl kein Ort */ }
+        let short = "";
+        try {
+            const part = new Intl.DateTimeFormat("de-DE", { timeZoneName: "short" }).formatToParts(d).find(p => p.type === "timeZoneName");
+            short = part ? part.value : "";
+        } catch (e) { /* egal */ }
+        const C = WorldMapClock;
+        const date = `${C.#DAYS[d.getDay()]}, ${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+        const text = [city, short, date].filter(Boolean).join(" · ");
+        if (this.place.dataset.text === text) return;
+        this.place.dataset.text = text;
+        this.place.textContent = "";
+        if (city) {
+            const b = document.createElement("b");
+            b.textContent = city;
+            this.place.append(b, ` · ${[short, date].filter(Boolean).join(" · ")}`);
+        } else {
+            this.place.textContent = text;
+        }
+    }
+
+    // ---- Sonnenstand ----
+
+    /** Deklination und Länge des Punktes, an dem die Sonne im Zenit steht (Grad) */
+    static sun(d) {
+        const R = WorldMapClock.#R;
+        const n = d.getTime() / 864e5 - 10957.5; // Tage seit J2000
+        const L = (280.460 + 0.9856474 * n) % 360;
+        const g = (357.528 + 0.9856003 * n) * R;
+        const lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * R;
+        const eps = (23.439 - 4e-7 * n) * R;
+        const dec = Math.asin(Math.sin(eps) * Math.sin(lam)) / R;
+        const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R;
+        const eot = ((L - ra) % 360 + 540) % 360 - 180; // Zeitgleichung in Grad
+        const utc = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+        const lon = ((-15 * (utc - 12) - eot) % 360 + 540) % 360 - 180;
+        return { dec, lon };
+    }
+
+    /** 0 = Tag, 1 = Nacht, weicher Übergang bis zur Sonne 9° unter dem Horizont */
+    static night(sun, lat, lon) {
+        const R = WorldMapClock.#R;
+        const alt = Math.asin(Math.sin(lat * R) * Math.sin(sun.dec * R)
+            + Math.cos(lat * R) * Math.cos(sun.dec * R) * Math.cos((lon - sun.lon) * R)) / R;
+        if (alt >= 0.5) return 0;
+        if (alt <= -9) return 1;
+        const t = (0.5 - alt) / 9.5;
+        return t * t * (3 - 2 * t);
+    }
+
+    // ---- Zeichnen ----
+
+    #color(i, alpha = 1) {
+        const hex = (this.palette ? this.palette[i] : "#ffffff").slice(1, 7);
+        const [r, g, b] = [0, 2, 4].map(k => parseInt(hex.slice(k, k + 2), 16));
+        return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    draw(now = new Date()) {
+        const w = this.element.clientWidth, h = this.element.clientHeight;
+        if (!w || !h) return; // Uhr-Stil abgewählt
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.round(w * dpr), H = Math.round(h * dpr);
+        if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+        const c = this.canvas.getContext("2d");
+        c.clearRect(0, 0, W, H);
+
+        const sun = WorldMapClock.sun(now);
+        const offset = -now.getTimezoneOffset() / 60;
+        const loc = this.location;
+        // Ganze Erde in der Breite, um den eigenen Längengrad zentriert; Kartenmitte bei 12° N
+        const centre = loc ? loc.lon : offset * 15;
+        const sc = W / 360, lon0 = centre - 180, top = 12 + H / sc / 2;
+        const X = lon => ((((lon - lon0) % 360) + 360) % 360) * sc;
+        const Y = lat => (top - lat) * sc;
+        const unit = h * dpr / 100; // 1 dvh in Gerätepixeln
+        const step = WORLD_DOTS.step, r = step * sc * 0.33;
+
+        // Zeitzone (ohne Standort): Punkte im Streifen der eigenen Zeitzone in der Akzentfarbe
+        const accent = this.#color(2).match(/\d+/g).slice(0, 3).map(Number);
+        const inZone = lon => !loc && Math.abs(((lon - offset * 15) % 360 + 540) % 360 - 180) <= 7.5;
+
+        for (const [lat, lon] of this.dots) {
+            const n = WorldMapClock.night(sun, lat, lon);
+            let rgb = [155 - 110 * n, 155 - 110 * n, 165 - 112 * n];
+            if (inZone(lon)) rgb = rgb.map((v, i) => v * 0.35 + accent[i] * 0.65 * (1 - n * 0.5));
+            c.fillStyle = `rgb(${rgb.map(Math.round).join(",")})`;
+            c.beginPath();
+            c.arc(X(lon), Y(lat), r * (1 - 0.15 * n), 0, 2 * Math.PI);
+            c.fill();
+        }
+
+        // Tag-Nacht-Grenze als feine Punktspur in der Palette
+        const R = WorldMapClock.#R;
+        c.fillStyle = this.#color(3, 0.65);
+        const tanDec = Math.tan((Math.abs(sun.dec) < 0.01 ? 0.01 : sun.dec) * R);
+        for (let lon = lon0; lon < lon0 + 360; lon += 0.7) {
+            const lat = Math.atan(-Math.cos((lon - sun.lon) * R) / tanDec) / R;
+            c.beginPath();
+            c.arc(X(lon), Y(lat), r * 0.5, 0, 2 * Math.PI);
+            c.fill();
+        }
+
+        // Sonne im Zenit
+        const sx = X(sun.lon), sy = Y(sun.dec), sr = unit * 0.9;
+        const glow = c.createRadialGradient(sx, sy, 0, sx, sy, sr * 6);
+        glow.addColorStop(0, "rgba(255,246,216,.8)");
+        glow.addColorStop(0.25, "rgba(255,229,154,.33)");
+        glow.addColorStop(1, "rgba(255,229,154,0)");
+        c.fillStyle = glow;
+        c.beginPath(); c.arc(sx, sy, sr * 6, 0, 2 * Math.PI); c.fill();
+        c.fillStyle = "#fffbe8";
+        c.beginPath(); c.arc(sx, sy, sr, 0, 2 * Math.PI); c.fill();
+
+        // Standort
+        if (loc) {
+            const x = X(loc.lon), y = Y(loc.lat), mr = unit * 1.6;
+            const halo = c.createRadialGradient(x, y, 0, x, y, mr * 4);
+            halo.addColorStop(0, this.#color(2, 0.67));
+            halo.addColorStop(1, this.#color(2, 0));
+            c.fillStyle = halo;
+            c.beginPath(); c.arc(x, y, mr * 4, 0, 2 * Math.PI); c.fill();
+            c.fillStyle = "#000";
+            c.beginPath(); c.arc(x, y, mr * 1.35, 0, 2 * Math.PI); c.fill();
+            c.fillStyle = this.#color(2);
+            c.beginPath(); c.arc(x, y, mr, 0, 2 * Math.PI); c.fill();
+        }
+    }
+
+    // ---- Farben: Ziffern je eine Palettenfarbe, Standort und Zeitzone in der Akzentfarbe ----
+
+    applyColorPalette() {
+        this.#setPalette(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#setPalette(null);
+    }
+
+    #setPalette(palette) {
+        this.palette = palette;
+        for (let i = 0; i < 5; i++) {
+            if (palette) this.element.style.setProperty(`--c${i}`, palette[i]);
+            else this.element.style.removeProperty(`--c${i}`);
+        }
+        this.draw();
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        close_button.show();
     }
 }
 
@@ -1155,7 +1389,7 @@ const font_snackbar = new FontSnackBar();
 const nunito_clock = new NunitoClock();
 const analog_clock = new AnalogClock();
 const calendar_clock = new CalendarClock();
-const badeen_clock = new BadeenClock();
+const world_clock = new WorldMapClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();
@@ -1172,7 +1406,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(
