@@ -15,7 +15,11 @@
     line-height: 0;
     padding: 0;
     font-family: 'Nunito', 'Arial', sans-serif;
-    font-size: 100dvh;
+    /* Bildschirmhoch, aber nie breiter als der Bildschirm (#48): fünf Zeichen sind
+       zusammen 2,672em breit (Nunito hat gleich breite Ziffern, je 0,6em, Doppelpunkt 0,272em),
+       abzüglich der negativen Ränder (10 × 2,75rem). Auf 20:9-Handys bleibt es bei 100dvh,
+       auf Tablets (16:10, 4:3) wird die Uhr so weit verkleinert, dass sie mit etwas Luft passt. */
+    font-size: min(100dvh, calc((96dvw + 27.5rem) / 2.672));
     /* Nur transform animieren: läuft auf der GPU ohne Neuzeichnen und hält so 60/120 Hz.
        Ein Farbübergang müsste die riesigen Ziffern jeden Frame neu zeichnen, darum wechselt
        die Farbe direkt. */
@@ -27,4 +31,7 @@
 .time>p {
     transition: transform 1s;
     margin-top: 50dvh;
+    /* Abstand der Ziffern in der Spalte fest 100dvh, damit die Verschiebung um -n × 100dvh
+       auch dann passt, wenn die Schrift kleiner als 100dvh ist (sonst wäre er 1em). */
+    margin-bottom: 100dvh;
 }

@@ -14,7 +14,11 @@
 }
 
 .slide {
+  /* Jede Uhr genau einen Bildschirm breit (#48): der Slider verschiebt um index × Breite,
+     ein breiterer Slide würde alle folgenden Uhren versetzen. */
+  width: 100%;
   min-width: 100%;
+  overflow: hidden;
   height: 100%;
   flex-shrink: 0;
   display: flex;
