@@ -15,7 +15,9 @@ on:
       - "images/**"
       - ".github/workflows/android.yml"
     tags:
-      - "v*"
+      # Versions-Tags, mit oder ohne "v" davor (v1.2.0 oder 1.2.0)
+      - "v[0-9]*"
+      - "[0-9]*"
   pull_request:
   workflow_dispatch:
 
@@ -37,14 +39,14 @@ jobs:
       - name: Versionsnummer bestimmen
         run: |
           # Sichtbare Version (SemVer) kommt aus Git-Tags:
-          #  - Commit trägt selbst einen Tag v1.2.0  -> "1.2.0"
+          #  - Commit trägt selbst einen Tag v1.2.0  -> "1.2.0" (Tag 1.2.0 ohne "v" geht auch)
           #  - sonst letzter Tag + Vorschau-Zusatz   -> "1.2.0-dev.<Run-Nummer>"
           #  - noch gar kein Tag                     -> "1.0.0-dev.<Run-Nummer>"
           # versionCode bleibt intern die Run-Nummer (muss bei jedem Update steigen).
-          if TAG=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null); then
+          if TAG=$(git describe --tags --exact-match --match 'v[0-9]*' --match '[0-9]*' HEAD 2>/dev/null); then
             VERSION="${TAG#v}"
           else
-            LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || echo v1.0.0)
+            LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --match '[0-9]*' HEAD 2>/dev/null || echo v1.0.0)
             VERSION="${LAST#v}-dev.${{ github.run_number }}"
           fi
           echo "APP_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
@@ -89,17 +91,17 @@ jobs:
           name: StandByScreen-${{ env.APP_VERSION_NAME }}
           path: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
 
-      - name: Release mit APK (nur bei Tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Release mit APK (nur bei Versions-Tag)
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: Version ${{ env.APP_VERSION_NAME }}
           files: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
 
-      # Update-Kanal: jeder Push auf main und jeder Versions-Tag v* landet im Release "Neueste APK"
+      # Update-Kanal: jeder Push auf main und jeder Versions-Tag landet im Release "Neueste APK"
       - name: Feste Download-Dateien und Web-Update vorbereiten
         id: channel
-        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.event_name != 'pull_request'
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && github.event_name != 'pull_request'
         run: |
           # Laufen Tag- und main-Build gleichzeitig, darf der ältere den neueren nicht überschreiben
           CURRENT=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/apk-latest/update.json" 2>/dev/null \
@@ -120,7 +122,7 @@ jobs:
           (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json components src images)
           zip -q web.zip update.json
 
-      - name: Aktuelle APK als Release "Neueste APK" veröffentlichen (Push auf main oder Tag v*)
+      - name: Aktuelle APK als Release "Neueste APK" veröffentlichen (Push auf main oder Versions-Tag)
         if: steps.channel.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:

@@ -48,7 +48,7 @@ Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
 Sichtbar ist nur eine Version nach [SemVer](https://semver.org/lang/de/), z. B. **Version 1.2.0**.
 Sie kommt aus Git-Tags:
 
-* Commit mit Tag `v1.2.0` → Version `1.2.0` (plus GitHub-Release „Version 1.2.0“ mit der APK).
+* Commit mit Tag `v1.2.0` (oder `1.2.0`) → Version `1.2.0` (plus GitHub-Release „Version 1.2.0“ mit der APK).
 * Jeder andere Push auf `main` → Vorschau `1.2.0-dev.<Run-Nummer>` (letzter Tag + Zusatz).
 * Noch kein Tag vorhanden → `1.0.0-dev.<Run-Nummer>`.
 
