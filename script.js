@@ -66,13 +66,14 @@ class App {
                 calendar_clock.roll();
                 world_clock.roll();
                 loadbar_clock.roll();
+                photo_clock.roll();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
         });
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -101,6 +102,7 @@ class App {
             calendar_clock.applyNoPalette();
             world_clock.applyNoPalette();
             loadbar_clock.applyNoPalette();
+            photo_clock.applyNoPalette();
             return
         }
 
@@ -110,6 +112,7 @@ class App {
         calendar_clock.applyColorPalette();
         world_clock.applyColorPalette();
         loadbar_clock.applyColorPalette();
+        photo_clock.applyColorPalette();
     }
 
 }
@@ -133,7 +136,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Ladebalken"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Ladebalken", "Fotos"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -415,6 +418,7 @@ class FontSlider {
         this.setOffstage(false);
         analog_clock.wake();
         loadbar_clock.wake();
+        photo_clock.wake();
     }
 
     /** Nicht sichtbare Uhr-Stile während des ersten Hochlaufens nicht zeichnen. */
@@ -464,6 +468,7 @@ class FontSlider {
         this.setSliderPosition();
         analog_clock.wake();
         loadbar_clock.wake();
+        photo_clock.wake();
     }
 }
 
@@ -1584,6 +1589,230 @@ class LoadbarClock {
     }
 }
 
+/**
+ * Foto-Ansicht (#49, Entwurf A). Links eine Diashow der Fotos, die in der App ausgewählt wurden
+ * (die App liefert sie verkleinert unter /photos/), rechts Datum, Uhr in den Palettenfarben und
+ * bis zu drei Benachrichtigungen. Was von einer Benachrichtigung zu sehen ist (nur Anzahl,
+ * Absender, mit Text), entscheidet schon die App; hier wird nur angezeigt.
+ * Jedes Bild wird vor dem Wechsel fertig dekodiert, das Überblenden selbst ist reines CSS
+ * (opacity), so ruckelt nichts und das Display behält seine volle Bildrate.
+ */
+class PhotoClock {
+    static #HOLD_MS = 10000; // so lange bleibt ein Bild stehen
+    static #MAX_NOTES = 3;
+    static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+    constructor() {
+        this.element = $id("photos");
+        this.frame = this.element.querySelector(".ph-frame");
+        this.imgs = Array.from(this.element.querySelectorAll(".ph-img"));
+        this.empty = this.element.querySelector(".ph-empty");
+        this.date = this.element.querySelector(".ph-date");
+        this.clock = this.element.querySelector(".ph-clock");
+        this.notes = this.element.querySelector(".ph-notes");
+        this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
+        this.front = 0;       // welches der beiden <img> gerade zu sehen ist
+        this.queue = [];      // noch nicht gezeigte Fotos dieser Runde (zufällige Reihenfolge)
+        this.current = null;
+        this.timer = null;
+        this.notesData = [];
+
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
+        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.updateTime(); this.wake(); } });
+        // Die App meldet neue oder weggewischte Benachrichtigungen sofort
+        window.onNotificationsChanged = () => this.updateNotes();
+        this.updateDate(new Date());
+        this.updateNotes();
+        this.next(true); // erstes Foto schon vor dem Hochlaufen bereitlegen
+    }
+
+    /** Beim Öffnen: Ziffern laufen von 0 hoch, Datum und Benachrichtigungen blenden ein */
+    roll() {
+        this.started = true;
+        this.element.classList.add("shown");
+        this.updateTime();
+        this.wake();
+    }
+
+    updateTime() {
+        const now = new Date();
+        this.updateDate(now);
+        if (this.started) {
+            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        }
+        this.updateNotes();
+    }
+
+    updateDate(d) {
+        const C = PhotoClock;
+        this.date.textContent = `${C.#DAY_NAMES[d.getDay()]}, ${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+    }
+
+    // ---- Diashow ----
+
+    /** Nur wechseln, solange die Foto-Ansicht zu sehen ist (spart Akku bei den anderen Uhren). */
+    isVisible() {
+        if (document.hidden) return false;
+        if (font_slider.isDragging) return font_slider.fontIds.includes(PHOTOS_INDEX);
+        return font_slider.fontIds[font_slider.currentIndex] === PHOTOS_INDEX;
+    }
+
+    wake() {
+        if (this.timer || !this.isVisible()) return;
+        this.timer = setTimeout(() => { this.timer = null; this.next(false); }, PhotoClock.#HOLD_MS);
+    }
+
+    #photos() {
+        if (!nativeBridge || typeof nativeBridge.getPhotos !== "function") return [];
+        try {
+            const list = JSON.parse(nativeBridge.getPhotos() || "[]");
+            return Array.isArray(list) ? list.filter(u => typeof u === "string" && u.startsWith("/photos/")) : [];
+        } catch (e) { return []; }
+    }
+
+    /** Nächstes Foto: jede Runde in neuer zufälliger Reihenfolge, ohne direkte Wiederholung. */
+    #pick(list) {
+        this.queue = this.queue.filter(u => list.includes(u));
+        if (this.queue.length === 0) {
+            this.queue = list.slice();
+            for (let i = this.queue.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]];
+            }
+            if (this.queue.length > 1 && this.queue[0] === this.current) this.queue.push(this.queue.shift());
+        }
+        return this.queue.shift();
+    }
+
+    next(first) {
+        // Die Liste jedes Mal neu holen: neue Fotos aus der App erscheinen ohne Neuladen
+        const list = this.#photos();
+        this.empty.hidden = list.length > 0;
+        if (list.length === 0) {
+            this.imgs.forEach(img => { img.classList.remove("on"); img.removeAttribute("src"); });
+            this.current = null;
+            this.wake();
+            return;
+        }
+        if (!this.isVisible() && !first) return; // weiter geht es beim nächsten wake()
+        const url = this.#pick(list);
+        if (url === this.current && this.imgs[this.front].classList.contains("on")) { this.wake(); return; }
+        const back = this.imgs[1 - this.front];
+        back.src = url;
+        const show = () => {
+            this.imgs[this.front].classList.remove("on");
+            back.classList.add("on");
+            this.front = 1 - this.front;
+            this.current = url;
+            this.wake();
+        };
+        // Erst fertig dekodieren, dann überblenden: kein Ruckeln während des Wechsels
+        (back.decode ? back.decode() : Promise.resolve()).then(show).catch(() => {
+            // Bild kaputt oder gelöscht: beim nächsten Mal ein anderes
+            this.queue = this.queue.filter(u => u !== url);
+            this.wake();
+        });
+    }
+
+    // ---- Benachrichtigungen ----
+
+    updateNotes() {
+        let data = null;
+        if (nativeBridge && typeof nativeBridge.getNotifications === "function") {
+            try { data = JSON.parse(nativeBridge.getNotifications() || "null"); } catch (e) { data = null; }
+        }
+        this.notes.replaceChildren();
+        if (!data || data.mode === 0) return; // Browser, alte App oder in der App ausgeschaltet
+        if (!data.access) {
+            this.notes.append(this.#quiet("Benachrichtigungszugriff in der App erlauben"));
+            return;
+        }
+        const items = Array.isArray(data.items) ? data.items.slice(0, PhotoClock.#MAX_NOTES) : [];
+        if (items.length === 0) {
+            this.notes.append(this.#quiet("Keine neuen Benachrichtigungen"));
+            return;
+        }
+        items.forEach(n => this.notes.append(this.#card(n)));
+    }
+
+    #quiet(text) {
+        const p = document.createElement("div");
+        p.className = "ph-quiet";
+        p.textContent = text;
+        return p;
+    }
+
+    /** Karte: App-Symbol, Titel, Zeit und (falls erlaubt) Text. Alles als Text, nie als HTML. */
+    #card(n) {
+        const card = document.createElement("div");
+        card.className = "ph-note";
+        if (typeof n.icon === "string" && n.icon.startsWith("data:image/")) {
+            const img = document.createElement("img");
+            img.src = n.icon;
+            img.alt = "";
+            card.append(img);
+        } else {
+            const i = document.createElement("i");
+            i.className = "ph-icon";
+            card.append(i);
+        }
+        const txt = document.createElement("div");
+        txt.className = "ph-txt";
+        const b = document.createElement("b");
+        b.textContent = String(n.title || "");
+        const em = document.createElement("em");
+        em.textContent = PhotoClock.#ago(n.when);
+        const span = document.createElement("span");
+        span.textContent = String(n.text || "");
+        txt.append(b, em, span);
+        card.append(txt);
+        return card;
+    }
+
+    static #ago(when) {
+        if (!Number.isFinite(when)) return "";
+        const min = Math.floor((Date.now() - when) / 60000);
+        if (min < 1) return "jetzt";
+        if (min < 60) return `vor ${min} Min.`;
+        const d = new Date(when), now = new Date();
+        if (min < 6 * 60 || d.toDateString() === now.toDateString()) {
+            const h = Math.floor(min / 60);
+            return min < 6 * 60 ? `vor ${h} Std.` : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+        }
+        return `${d.getDate()}.${d.getMonth() + 1}.`;
+    }
+
+    // ---- Farben: Ziffern je eine Palettenfarbe, Doppelpunkt und Datum in der Akzentfarbe ----
+
+    applyColorPalette() {
+        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#color(null);
+    }
+
+    #color(palette) {
+        for (let i = 0; i < 5; i++) {
+            if (palette) this.element.style.setProperty(`--c${i}`, palette[i]);
+            else this.element.style.removeProperty(`--c${i}`);
+        }
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        close_button.show();
+    }
+}
+
 class SyncedInterval {
     constructor(interval, callback, name) {
         this.interval = interval;
@@ -1640,6 +1869,7 @@ const settings = new Settings();
 const ANALOG_INDEX = 1;
 const CALENDAR_INDEX = 2;
 const LOADBAR_INDEX = 4;
+const PHOTOS_INDEX = 5;
 
 // font_slider instance
 const font_slider = new FontSlider();
@@ -1653,6 +1883,7 @@ const analog_clock = new AnalogClock();
 const calendar_clock = new CalendarClock();
 const world_clock = new WorldMapClock();
 const loadbar_clock = new LoadbarClock();
+const photo_clock = new PhotoClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();
@@ -1669,7 +1900,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

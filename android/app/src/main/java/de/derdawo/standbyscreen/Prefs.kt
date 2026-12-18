@@ -28,6 +28,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("map_location_enabled", false)
         set(v) = sp.edit().putBoolean("map_location_enabled", v).apply()
 
+    /**
+     * Was die Foto-Ansicht von Benachrichtigungen zeigt (#49): aus, nur Anzahl je App,
+     * Absender ohne Text (Standard) oder mit Text. Siehe [NotificationListener].
+     */
+    var notificationMode: Int
+        get() = sp.getInt("notification_mode", NotificationListener.MODE_SENDER)
+        set(v) = sp.edit().putInt("notification_mode", v).apply()
+
     /** Samsung-Tipp auf dem Startscreen wurde mit "Erledigt" ausgeblendet. */
     var samsungTipDismissed: Boolean
         get() = sp.getBoolean("samsung_tip_dismissed", false)
@@ -141,15 +149,16 @@ class DisplaySettings(context: Context) {
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu.
+         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Ladebalken")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Ladebalken", "Fotos")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, null, null
+            "Nunito-VariableFont_wght.ttf", null, null, null, null, null
         )
         const val CALENDAR_INDEX = 2
         const val WORLDMAP_INDEX = 3
         const val LOADBAR_INDEX = 4
+        const val PHOTOS_INDEX = 5
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

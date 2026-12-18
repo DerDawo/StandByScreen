@@ -16,6 +16,14 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- Name und Symbol der Apps, deren Benachrichtigungen die Foto-Ansicht zeigt (#49) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -64,6 +72,17 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Erkennt kabelloses Laden und Querformat, um einen Standby-Uhr-Bildschirm über dem Sperrbildschirm anzuzeigen." />
+        </service>
+
+        <!-- Benachrichtigungen für die Foto-Ansicht (#49); läuft nur, wenn der Zugriff erlaubt ist -->
+        <service
+            android:name=".NotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
         </service>
 
         <receiver

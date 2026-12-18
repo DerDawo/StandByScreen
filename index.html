@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./components/ClockCalendar.css">
     <link rel="stylesheet" href="./components/ClockWorldMap.css">
     <link rel="stylesheet" href="./components/ClockLoadbar.css">
+    <link rel="stylesheet" href="./components/ClockPhotos.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
@@ -200,6 +201,25 @@
                     <svg class="lb-face" aria-hidden="true"></svg>
                     <canvas class="lb-bars" aria-hidden="true"></canvas>
                     <svg class="lb-digits" aria-hidden="true"></svg>
+                </div>
+            </div>
+            <div class="slide">
+                <!-- Foto-Ansicht (#49, Entwurf A): links Diashow, rechts Datum, Uhr und Benachrichtigungen -->
+                <div class="stand-by-screen-wrapper" id="photos">
+                    <div class="ph-frame">
+                        <img class="ph-img" alt="" decoding="async">
+                        <img class="ph-img" alt="" decoding="async">
+                        <div class="ph-empty" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5z"/><path fill="currentColor" d="M3.5 17l5-6 3.5 4 2.5-2.5 5.5 4.5z"/><circle fill="currentColor" cx="16.5" cy="9.5" r="1.6"/></svg>
+                            <p>Noch keine Fotos</p>
+                            <small>In der App unter Uhr-Stile › Fotos hinzufügen</small>
+                        </div>
+                    </div>
+                    <div class="ph-side">
+                        <div class="ph-date ph-fade"></div>
+                        <div class="ph-clock"></div>
+                        <div class="ph-notes ph-fade"></div>
+                    </div>
                 </div>
             </div>
         </div>
