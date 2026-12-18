@@ -40,7 +40,7 @@ class SettingsActivity : Activity() {
     }
 
     private lateinit var prefs: Prefs
-    private lateinit var display: DisplaySettings
+    private lateinit var clock: DisplaySettings
     private lateinit var ui: Ui
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -58,7 +58,7 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        display = DisplaySettings(this)
+        clock = DisplaySettings(this)
         ui = Ui(this)
         page = intent.getStringExtra(EXTRA_PAGE) ?: PAGE_INFO
 
@@ -127,7 +127,7 @@ class SettingsActivity : Activity() {
 
     private fun buildStyle() {
         add(ui.hint("Im Standby wechselst du den Stil auch per Wischen nach links oder rechts. Die Auswahl wird hier gespeichert."))
-        val current = display.fontIndex
+        val current = clock.fontIndex
         DisplaySettings.FONTS.forEachIndexed { i, name ->
             add(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -155,7 +155,7 @@ class SettingsActivity : Activity() {
                     fontPreview(i)?.let { typeface = it }
                 })
                 setOnClickListener {
-                    display.fontIndex = i
+                    clock.fontIndex = i
                     build()
                 }
             })
@@ -170,21 +170,21 @@ class SettingsActivity : Activity() {
     }.getOrNull()
 
     private fun buildColors() {
-        val on = display.colorChange
+        val on = clock.colorChange
         add(ui.switchRow("Farbwechsel", "Wechselt die Farbpalette automatisch", on) {
-            display.colorChange = it
+            clock.colorChange = it
             build()
         })
-        add(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, display.colorInterval), enabled = on) {
-            ui.choose("Farbwechsel alle", DisplaySettings.CHANGE_INTERVALS, display.colorInterval) {
-                display.colorInterval = it
+        add(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.colorInterval), enabled = on) {
+            ui.choose("Farbwechsel alle", DisplaySettings.CHANGE_INTERVALS, clock.colorInterval) {
+                clock.colorInterval = it
                 build()
             }
         })
         add(ui.category("Farbpaletten"))
         add(ui.hint("Aktive Paletten wechseln sich ab. Antippen zum An- und Abwählen. Ist keine aktiv, bleibt die Uhr weiß."))
 
-        val active = display.palettes
+        val active = clock.palettes
         val gap = ui.dp(16)
         val grid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -195,7 +195,7 @@ class SettingsActivity : Activity() {
             pair.forEachIndexed { c, palette ->
                 val i = r * 2 + c
                 line.addView(paletteTile(palette, active[i]) {
-                    display.palettes = active.toMutableList().also { it[i] = !it[i] }
+                    clock.palettes = active.toMutableList().also { it[i] = !it[i] }
                     build()
                 }, LinearLayout.LayoutParams(0, ui.dp(56), 1f).apply {
                     leftMargin = gap / 2; rightMargin = gap / 2; bottomMargin = gap
@@ -207,7 +207,7 @@ class SettingsActivity : Activity() {
             grid.addView(line)
         }
         add(grid)
-        add(ui.textButton("Auf Standard zurücksetzen") { display.resetColors(); build() }, resetLp())
+        add(ui.textButton("Auf Standard zurücksetzen") { clock.resetColors(); build() }, resetLp())
     }
 
     private fun paletteTile(p: DisplaySettings.Palette, on: Boolean, onClick: () -> Unit) = FrameLayout(this).apply {
@@ -237,35 +237,35 @@ class SettingsActivity : Activity() {
     }
 
     private fun buildRotation() {
-        val on = display.rotation
+        val on = clock.rotation
         add(ui.switchRow("Ziffern verdrehen", "Verdreht die Ziffern leicht und spielerisch", on) {
-            display.rotation = it
+            clock.rotation = it
             build()
         })
-        add(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, display.rotationInterval), enabled = on) {
-            ui.choose("Neu verdrehen alle", DisplaySettings.CHANGE_INTERVALS, display.rotationInterval) {
-                display.rotationInterval = it
+        add(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval), enabled = on) {
+            ui.choose("Neu verdrehen alle", DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) {
+                clock.rotationInterval = it
                 build()
             }
         })
         add(ui.hint("Gilt nur für den Uhr-Stil Nunito. Ist die Rotation aus, stehen die Ziffern gerade."))
-        add(ui.textButton("Auf Standard zurücksetzen") { display.resetRotation(); build() }, resetLp())
+        add(ui.textButton("Auf Standard zurücksetzen") { clock.resetRotation(); build() }, resetLp())
     }
 
     private fun buildDim() {
-        val on = display.dim
+        val on = clock.dim
         add(ui.switchRow("Bildschirm abdunkeln", "Nach einer Weile ohne Berührung", on) {
-            display.dim = it
+            clock.dim = it
             build()
         })
-        add(ui.row("Abdunkeln nach", DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, display.dimTimeout), enabled = on) {
-            ui.choose("Abdunkeln nach", DisplaySettings.DIM_TIMEOUTS, display.dimTimeout) {
-                display.dimTimeout = it
+        add(ui.row("Abdunkeln nach", DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout), enabled = on) {
+            ui.choose("Abdunkeln nach", DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout) {
+                clock.dimTimeout = it
                 build()
             }
         })
         add(ui.hint("Antippen hellt die Uhr wieder auf."))
-        add(ui.textButton("Auf Standard zurücksetzen") { display.resetDim(); build() }, resetLp())
+        add(ui.textButton("Auf Standard zurücksetzen") { clock.resetDim(); build() }, resetLp())
     }
 
     private fun resetLp() = ui.lp(top = 12, wrap = true).apply { leftMargin = ui.dp(8) }

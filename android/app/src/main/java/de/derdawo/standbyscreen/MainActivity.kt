@@ -22,7 +22,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 class MainActivity : Activity() {
 
     private lateinit var prefs: Prefs
-    private lateinit var display: DisplaySettings
+    private lateinit var clock: DisplaySettings
     private lateinit var ui: Ui
     private lateinit var content: LinearLayout
 
@@ -45,7 +45,7 @@ class MainActivity : Activity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        display = DisplaySettings(this)
+        clock = DisplaySettings(this)
         ui = Ui(this)
         StandbyMonitorService.ensureChannels(this)
 
@@ -155,22 +155,22 @@ class MainActivity : Activity() {
         // Uhr: alles, was die Standby-Anzeige betrifft, jeweils als eigene Seite
         content.addView(ui.groupTitle("Uhr"))
         content.addView(ui.card().apply {
-            addView(ui.navRow(R.drawable.ic_style, "Uhr-Stil", DisplaySettings.FONTS[display.fontIndex]) {
+            addView(ui.navRow(R.drawable.ic_style, "Uhr-Stil", DisplaySettings.FONTS[clock.fontIndex]) {
                 open(SettingsActivity.PAGE_STYLE)
             })
-            val nPal = display.palettes.count { it }
+            val nPal = clock.palettes.count { it }
             addView(ui.navRow(
                 R.drawable.ic_palette, "Farben",
-                (if (display.colorChange) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, display.colorInterval)
+                (if (clock.colorChange) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.colorInterval)
                 else "Kein Wechsel") + " · $nPal von ${DisplaySettings.PALETTES.size} Paletten"
             ) { open(SettingsActivity.PAGE_COLORS) })
             addView(ui.navRow(
                 R.drawable.ic_rotate, "Rotation",
-                if (display.rotation) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, display.rotationInterval) else "Aus"
+                if (clock.rotation) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) else "Aus"
             ) { open(SettingsActivity.PAGE_ROTATION) })
             addView(ui.navRow(
                 R.drawable.ic_moon, "Abdunkeln",
-                if (display.dim) "Nach " + DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, display.dimTimeout) else "Aus"
+                if (clock.dim) "Nach " + DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout) else "Aus"
             ) { open(SettingsActivity.PAGE_DIM) })
         })
 

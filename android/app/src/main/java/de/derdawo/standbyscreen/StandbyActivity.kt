@@ -57,7 +57,7 @@ class StandbyActivity : Activity() {
     private var assetLoader: WebViewAssetLoader? = null
     private var loadedWebBuild = -1
     private var loadedSettingsVersion = -1
-    private lateinit var display: DisplaySettings
+    private lateinit var clock: DisplaySettings
     private val handler = Handler(Looper.getMainLooper())
     private val periodicCheck = object : Runnable {
         override fun run() {
@@ -70,7 +70,7 @@ class StandbyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         current = WeakReference(this)
-        display = DisplaySettings(this)
+        clock = DisplaySettings(this)
         isShowing = true // gilt bis onDestroy, damit Bildschirm-aus per Taste nicht sofort neu startet
         startedAutomatically = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
 
@@ -132,10 +132,10 @@ class StandbyActivity : Activity() {
      */
     private inner class Bridge {
         @JavascriptInterface
-        fun getSettings(): String = display.json ?: ""
+        fun getSettings(): String = clock.json ?: ""
 
         @JavascriptInterface
-        fun saveSettings(json: String) = display.saveFromWeb(json)
+        fun saveSettings(json: String) = clock.saveFromWeb(json)
 
         /** Schließen-Button: wie die Zurück-Geste. */
         @JavascriptInterface
@@ -157,7 +157,7 @@ class StandbyActivity : Activity() {
      */
     private fun loadWeb() {
         val build = Updater.shownWebBuild(this)
-        val settingsVersion = display.version
+        val settingsVersion = clock.version
         if (assetLoader != null && build == loadedWebBuild && settingsVersion == loadedSettingsVersion) return
         loadedSettingsVersion = settingsVersion
         val builder = WebViewAssetLoader.Builder()
