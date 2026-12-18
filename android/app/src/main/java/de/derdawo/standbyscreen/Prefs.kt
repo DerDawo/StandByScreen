@@ -18,6 +18,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("allow_wired", true)
         set(v) = sp.edit().putBoolean("allow_wired", v).apply()
 
+    /** Wetter im Kalender anzeigen (braucht den ungefähren Standort). */
+    var weatherEnabled: Boolean
+        get() = sp.getBoolean("weather_enabled", false)
+        set(v) = sp.edit().putBoolean("weather_enabled", v).apply()
+
     /** Samsung-Tipp auf dem Startscreen wurde mit "Erledigt" ausgeblendet. */
     var samsungTipDismissed: Boolean
         get() = sp.getBoolean("samsung_tip_dismissed", false)
@@ -127,13 +132,15 @@ class DisplaySettings(context: Context) {
 
         /**
          * Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/
-         * (null = ohne Schrift, z. B. die analoge Uhr). Die analoge Uhr hat den Platz von Kenia
-         * übernommen, damit gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben.
+         * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
+         * übernommen, der Kalender den von Six Caps, damit gespeicherte Auswahl und zuletzt
+         * gewählter Stil gültig bleiben.
          */
-        val FONTS = listOf("Nunito", "Analog", "Six Caps", "Badeen Display")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Badeen Display")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, "SixCaps-Regular.ttf", "BadeenDisplay-Regular.ttf"
+            "Nunito-VariableFont_wght.ttf", null, null, "BadeenDisplay-Regular.ttf"
         )
+        const val CALENDAR_INDEX = 2
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

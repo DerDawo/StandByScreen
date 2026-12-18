@@ -1,8 +1,10 @@
 package de.derdawo.standbyscreen
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -36,6 +38,7 @@ class SettingsActivity : Activity() {
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
         const val PAGE_INFO = "info"
+        private const val REQ_LOCATION = 23
 
         fun intent(context: Context, page: String) =
             Intent(context, SettingsActivity::class.java).putExtra(EXTRA_PAGE, page)
@@ -96,6 +99,10 @@ class SettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_LOCATION && !hasLocation()) {
+            prefs.weatherEnabled = false
+            Toast.makeText(this, "Ohne Standort kann der Kalender kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+        }
         build()
     }
 
@@ -155,7 +162,10 @@ class SettingsActivity : Activity() {
                 val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
                 if (DisplaySettings.FONT_FILES[i] == null) {
                     addView(ImageView(this@SettingsActivity).apply {
-                        setImageResource(R.drawable.ic_analog_preview)
+                        setImageResource(
+                            if (i == DisplaySettings.CALENDAR_INDEX) R.drawable.ic_calendar_preview
+                            else R.drawable.ic_analog_preview
+                        )
                         imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
                     }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(28)))
                 } else {
@@ -173,7 +183,24 @@ class SettingsActivity : Activity() {
                 }
             })
         }
+
+        add(ui.category("Kalender"))
+        add(ui.switchRow(
+            "Wetter anzeigen",
+            if (prefs.weatherEnabled && hasLocation()) "Ungefährer Standort · Daten von Open-Meteo"
+            else "Braucht den ungefähren Standort",
+            checked = prefs.weatherEnabled && hasLocation()
+        ) { on ->
+            prefs.weatherEnabled = on
+            if (on && !hasLocation()) {
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
+            } else build()
+        })
+        add(ui.hint("Zeigt im Kalender oben links Temperatur und Wetter. Der Akkustand oben rechts kommt direkt vom Gerät."))
     }
+
+    private fun hasLocation() =
+        checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** Die Schriften der Uhren liegen in den Web-Assets (src/). */
     private fun fontPreview(i: Int): Typeface? = runCatching {
@@ -364,8 +391,11 @@ class SettingsActivity : Activity() {
         add(ui.row("Design-Inspiration", "Apple StandBy", trailingIcon = R.drawable.ic_open) {
             openUrl("https://support.apple.com/de-de/guide/iphone/iph878d77632/ios")
         })
-        add(ui.row("Schriften", "Nunito, Six Caps, Badeen Display · Google Fonts", trailingIcon = R.drawable.ic_open) {
+        add(ui.row("Schriften", "Nunito, Badeen Display · Google Fonts", trailingIcon = R.drawable.ic_open) {
             openUrl("https://fonts.google.com/")
+        })
+        add(ui.row("Wetterdaten", "Open-Meteo.com", trailingIcon = R.drawable.ic_open) {
+            openUrl("https://open-meteo.com/")
         })
         add(ui.row("Autor", "DerDawo · GitHub", trailingIcon = R.drawable.ic_open) {
             openUrl("https://github.com/DerDawo/")

@@ -12,14 +12,13 @@
     <link rel="stylesheet" href="./components/ClockBadeen.css">
     <link rel="stylesheet" href="./components/ClockAnalog.css">
     <link rel="stylesheet" href="./components/ClockNunito.css">
-    <link rel="stylesheet" href="./components/ClockSixCaps.css">
+    <link rel="stylesheet" href="./components/ClockCalendar.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
     <link rel="stylesheet" href="./components/CloseButton.css">
     <!-- Schriften sofort laden, damit sie vor dem Hochlaufen der Ziffern bereit sind -->
     <link rel="preload" href="./src/Nunito-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="./src/SixCaps-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="preload" href="./src/BadeenDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <script src="script.js" type="module" defer></script>
 
@@ -164,50 +163,25 @@
                 </div>
             </div>
             <div class="slide">
-                <div class="stand-by-screen-wrapper" id="sixcaps">
-                    <div class="time-wrapper">
-                        <div class="time hour-tens">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
+                <!-- Kalender mit Uhr (#23): Ziffern, Monatsraster, Wetter und Akku füllt script.js -->
+                <div class="stand-by-screen-wrapper" id="calendar">
+                    <div class="cal-left">
+                        <div class="cal-status cal-fade">
+                            <span class="cal-weather" hidden></span>
+                            <span class="cal-battery" hidden>
+                                <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>
+                                <span class="tube"><i></i></span>
+                                <span class="level"></span>
+                            </span>
                         </div>
-                        <div class="time hour-ones">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                            <p>6</p>
-                            <p>7</p>
-                            <p>8</p>
-                            <p>9</p>
-                        </div>
-                        <div class="time dots">
-                            <p>:</p>
-                        </div>
-                        <div class="time minute-tens">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                        </div>
-                        <div class="time minute-ones">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                            <p>6</p>
-                            <p>7</p>
-                            <p>8</p>
-                            <p>9</p>
-                        </div>
+                        <div class="cal-clock"></div>
+                        <div class="cal-date cal-fade"></div>
                     </div>
-                </div> 
+                    <div class="cal-card cal-fade">
+                        <div class="cal-top"><div class="cal-month"></div><em class="cal-year"></em></div>
+                        <div class="cal-grid"></div>
+                    </div>
+                </div>
             </div>
             <div class="slide">
                 <div class="stand-by-screen-wrapper" id="badeen">
