@@ -7,7 +7,9 @@ class App {
     }
 
     initialize() {
-        nunito_clock.updateTime()
+        // Farbe und Drehung sofort (ohne Übergang) setzen. Das Hochlaufen der Ziffern
+        // startet erst in startRoll(), wenn Schriften und erster Frame bereit sind.
+        document.documentElement.classList.add("no-anim");
 
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
@@ -17,6 +19,9 @@ class App {
         if (settings.randomRotationChangeEnabled) {
             nunito_clock.applyRandomRotation()
         }
+
+        void document.documentElement.offsetWidth; // Stil ohne Übergang übernehmen
+        document.documentElement.classList.remove("no-anim");
 
         timeInterval.start();
 
@@ -30,6 +35,34 @@ class App {
 
         timeout_overlay.setDuration(settings.timeoutDuration);
         timeout_overlay.setEnabled(settings.timeoutDarkenEnabled);
+
+        close_button.showOnOpen();
+        this.startRoll();
+    }
+
+    /**
+     * Startet das Hochlaufen der Ziffern von 0 auf die aktuelle Uhrzeit erst, wenn alles
+     * bereit ist: Schriften geladen, Ebenen gezeichnet, zwei Frames ohne Arbeit vergangen.
+     * Ab dann bewegt die GPU nur noch fertige Ebenen (transform), ohne Neuzeichnen,
+     * und hält so die Bildrate des Displays (60/90/120 Hz).
+     */
+    startRoll() {
+        const fontsReady = document.fonts
+            ? Promise.all(["Nunito", "Kenia", "SixCaps", "Badeen"]
+                .map(f => document.fonts.load(`900 100px "${f}"`, "0123456789:").catch(() => null)))
+            : Promise.resolve();
+        // nie ewig warten (z. B. wenn eine Schrift fehlt)
+        const timeout = new Promise(resolve => setTimeout(resolve, 1500));
+
+        // Andere Uhr-Stile sind beim Start nicht zu sehen: nicht mitzeichnen
+        font_slider.setOffstage(true);
+
+        Promise.race([fontsReady, timeout]).then(() => {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                nunito_clock.updateTime();
+                setTimeout(() => font_slider.setOffstage(false), 1100);
+            }));
+        });
     }
 
     applyCurrentColorPalette() {
@@ -370,6 +403,12 @@ class FontSlider {
         this.startX = this.getPositionX(e);
         this.animationID = requestAnimationFrame(this.animation.bind(this));
         this.slidesContainer.style.transition = 'none';
+        this.setOffstage(false);
+    }
+
+    /** Nicht sichtbare Uhr-Stile während des ersten Hochlaufens nicht zeichnen. */
+    setOffstage(on) {
+        this.slides.forEach((slide, i) => slide.classList.toggle("offstage", on && i !== this.currentIndex));
     }
 
     touchMove(e) {
@@ -479,7 +518,6 @@ class Clock {
         this.minutesOnes = this.element.getElementsByClassName("time")[4];
 
         this.element.addEventListener("click", this.clockClicked.bind(this));
-        this.updateTime();
     }
 
     updateTime() {
@@ -601,22 +639,59 @@ class NunitoClock extends Clock {
     }
 }
 
-/** Dezenter Schließen-Button: erscheint nach Antippen der Uhr für ein paar Sekunden. */
+/**
+ * Dezenter Schließen-Button oben links. Beim Öffnen des Standby sofort sichtbar und nach
+ * ca. 3 Sekunden mit einem Tipp-Puls ausgeblendet, danach erscheint er nach Antippen der Uhr.
+ */
 class CloseButton {
-    constructor(element) {
+    static #HINT_KEY = "standbyscreen-close-hint-seen";
+
+    constructor(element, hint) {
         this.element = element;
+        this.hint = hint;
         this.timeout = null;
         this.element.addEventListener("click", (e) => {
             e.stopPropagation();
             if (nativeBridge) nativeBridge.close();
         });
+        this.element.addEventListener("animationend", () => this.element.classList.remove("pulse"));
     }
 
-    show() {
+    /**
+     * Beim Öffnen des Standby. Startet der Standby automatisch (nachts beim Laden),
+     * bleibt er aus, damit im Dunkeln nichts unnötig aufleuchtet.
+     */
+    showOnOpen() {
         if (!nativeBridge) return;
+        let automatic = false;
+        try {
+            automatic = typeof nativeBridge.startedAutomatically === "function" && nativeBridge.startedAutomatically();
+        } catch (e) { /* ältere App-Version */ }
+        if (automatic) return;
+
+        let firstTime = false;
+        try {
+            firstTime = !localStorage.getItem(CloseButton.#HINT_KEY);
+            if (firstTime) localStorage.setItem(CloseButton.#HINT_KEY, "1");
+        } catch (e) { /* Speicher nicht verfügbar */ }
+        this.show(firstTime ? 5000 : 3000, firstTime);
+    }
+
+    show(duration = 4000, withHint = false) {
+        if (!nativeBridge) return;
+        this.element.classList.remove("pulse");
         this.element.classList.add("show");
+        if (withHint) this.hint.classList.add("show");
         clearTimeout(this.timeout);
-        this.timeout = setTimeout(() => this.element.classList.remove("show"), 4000);
+        this.timeout = setTimeout(() => this.hide(), duration);
+    }
+
+    hide() {
+        // Puls läuft bei voller Deckkraft, das Ausblenden startet per CSS leicht verzögert
+        void this.element.offsetWidth;
+        this.element.classList.add("pulse");
+        this.element.classList.remove("show");
+        this.hint.classList.remove("show");
     }
 }
 
@@ -689,7 +764,9 @@ const timeout_overlay = new TimeoutOverlay();
 timeout_overlay.setDuration(settings.timeoutDuration);
 
 // close button instance
-const close_button = new CloseButton($id("close-standby"));
+const close_button = new CloseButton($id("close-standby"), $id("close-hint"));
+// Die App ruft das auf, wenn der schon geladene Standby erneut geöffnet wird
+window.onStandbyShown = () => close_button.showOnOpen();;
 
 // Application instance
 const app = new App();
@@ -718,8 +795,8 @@ function getRandomItem(list) { return list[Math.floor(Math.random() * list.lengt
 
 // EventListeners
 document.addEventListener('DOMContentLoaded', function () {
-    app.initialize();
     font_slider.restore(settings.fontIndex);
+    app.initialize();
 });
 
 document.body.addEventListener("click", function () {
