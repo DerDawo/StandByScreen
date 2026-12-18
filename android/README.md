@@ -19,9 +19,9 @@ Wird das Laden beendet oder das Handy hochkant gedreht, schließt er sich wieder
 https://github.com/DerDawo/StandByScreen/releases/latest/download/StandByScreen.apk
 (wird bei jedem Push auf `main` automatisch neu gebaut und ersetzt).
 
-* GitHub → **Actions** → „Android APK“ → letzter Lauf → Artefakt **StandByScreen-apk** herunterladen
+* GitHub → **Actions** → „Android APK“ → letzter Lauf → Artefakt **StandByScreen-<Version>** herunterladen
   (ZIP entpacken, `.apk` aufs Handy, installieren, „Unbekannte Apps installieren“ erlauben).
-* Oder ein Tag `v1.0.0` pushen: dann hängt die APK zusätzlich an einem GitHub-Release.
+* Oder ein Versions-Tag pushen (siehe unten): dann hängt die APK zusätzlich an einem GitHub-Release.
 * Lokal: `cd android && ./gradlew assembleDebug` (Android SDK nötig, z. B. über Android Studio).
 
 Alle Builds sind mit demselben (öffentlichen) Debug-Schlüssel `app/debug.keystore` signiert,
@@ -38,8 +38,34 @@ Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
 * **Nativer Teil (`android/`):** Geht nur per neuer APK. Die App erkennt das selbst (Benachrichtigung
   und Knopf „App-Update installieren“ unter **Updates**) und installiert sie nach einer Bestätigung.
   Beim ersten Mal fragt Android nach „Unbekannte Apps installieren“ für StandBy.
-* Unter **Updates** siehst du App- und Web-Build, kannst manuell suchen oder ein Web-Update
-  verwerfen, falls mal etwas kaputt ist.
+* In der App gibt es dafür nur ein Konzept: **Updates** zeigt „auf dem neuesten Stand“ oder
+  „Update verfügbar“ mit dem Knopf **Jetzt aktualisieren**. Ob dahinter Web-Update oder APK steckt,
+  entscheidet die App. Technische Details (App-Build, Web-Build, „Web-Update verwerfen“) stehen
+  unter **Info › Diagnose**.
+
+## Versionsnummern
+
+Sichtbar ist nur eine Version nach [SemVer](https://semver.org/lang/de/), z. B. **Version 1.2.0**.
+Sie kommt aus Git-Tags:
+
+* Commit mit Tag `v1.2.0` → Version `1.2.0` (plus GitHub-Release „Version 1.2.0“ mit der APK).
+* Jeder andere Push auf `main` → Vorschau `1.2.0-dev.<Run-Nummer>` (letzter Tag + Zusatz).
+* Noch kein Tag vorhanden → `1.0.0-dev.<Run-Nummer>`.
+
+Neue Version setzen: auf dem aktuellen `main` taggen und pushen, z. B.
+
+```sh
+git checkout main && git pull
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+(oder auf GitHub unter **Releases › Draft a new release** einen neuen Tag `v1.1.0` auf `main` anlegen).
+Hochzählen: **Major** (2.0.0) für große Umbauten, **Minor** (1.1.0) für neue Features,
+**Patch** (1.0.1) für Bugfixes und kleine Anpassungen.
+
+Intern läuft `versionCode` weiter als GitHub-Run-Nummer (Android verlangt, dass sie bei jedem
+Update steigt); Updates werden darüber erkannt, angezeigt wird sie nur in der Diagnose.
 
 ## Einrichtung auf dem Samsung
 
