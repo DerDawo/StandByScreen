@@ -25,7 +25,8 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.0.0"
+        // Sichtbare Version (SemVer) aus dem Git-Tag, gesetzt von der CI (android.yml)
+        versionName = System.getenv("APP_VERSION_NAME") ?: "1.0.0-dev"
         // Git-Tree-Hash von android/ (aus der CI). Daran erkennt die App, ob eine neuere
         // APK wirklich nativen Code ändert oder nur die Web-App (die kommt ohne APK).
         buildConfigField("String", "NATIVE_TREE", "\"${System.getenv("NATIVE_TREE") ?: ""}\"")

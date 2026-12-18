@@ -6,7 +6,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -135,14 +134,17 @@ class MainActivity : Activity() {
         }, ui.lp(top = 12))
 
 
-        // App-Update nur zeigen, wenn eins bereitsteht
+        // Update nur zeigen, wenn eins bereitsteht, das der Nutzer anstoßen muss
+        // (reine Web-Updates laufen still im Hintergrund)
         if (Updater.nativeUpdateAvailable(this)) {
             content.addView(ui.card(highlight = Ui.ACCENT).apply {
                 addView(ui.row(
-                    "App-Update verfügbar",
-                    "Build ${Updater.latestBuild(this@MainActivity)} ist bereit. Tippen zum Installieren.",
+                    "Update verfügbar",
+                    Updater.latestVersion(this@MainActivity).let {
+                        if (it.isEmpty()) "Tippen zum Aktualisieren." else "Version $it ist bereit. Tippen zum Aktualisieren."
+                    },
                     summaryColor = Ui.ACCENT_TEXT
-                ) { Permissions.installNativeUpdate(this@MainActivity) })
+                ) { Updater.updateNow(this@MainActivity) })
             }, ui.lp(top = 12))
         }
 
@@ -183,7 +185,7 @@ class MainActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_info, "Info", "Credits, Diagnose") { open(SettingsActivity.PAGE_INFO) })
         })
 
-        content.addView(ui.text("Version ${Updater.installedBuild(this)}", 12f, Ui.TEXT_DISABLED).apply {
+        content.addView(ui.text("Version ${Updater.shownVersion(this)}", 12f, Ui.TEXT_DISABLED).apply {
             gravity = Gravity.CENTER
         }, ui.lp(top = 20))
 
@@ -193,10 +195,9 @@ class MainActivity : Activity() {
     private fun open(page: String) = startActivity(SettingsActivity.intent(this, page))
 
     private fun updateSummary(): String {
-        if (Updater.nativeUpdateAvailable(this)) return "App-Update verfügbar"
-        val last = Updater.lastCheck(this)
-        return if (last == 0L) "Noch nicht geprüft"
-        else "Zuletzt geprüft " + DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        if (Updater.updateAvailable(this)) return "Update verfügbar"
+        if (Updater.lastCheck(this) == 0L) return "Version ${Updater.shownVersion(this)}"
+        return "Auf dem neuesten Stand · Version ${Updater.shownVersion(this)}"
     }
 
     // ---- Status ----

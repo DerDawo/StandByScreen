@@ -24,7 +24,7 @@ import java.util.zip.ZipInputStream
  * Updates ohne manuelles APK-Installieren.
  *
  * Bei jedem Push auf `main` veröffentlicht die GitHub Action im Release "Neueste APK":
- *  - `update.json`  { build, commit, nativeTree }
+ *  - `update.json`  { build, version, commit, nativeTree }
  *  - `web.zip`      die Web-App (index.html, script.js, components/ …)
  *  - `StandByScreen.apk`
  *
@@ -35,6 +35,11 @@ import java.util.zip.ZipInputStream
  * **App-Update:** Hat sich der native Teil (`android/`) geändert, erkennbar an `nativeTree`,
  * reicht ein Web-Update nicht. Dann bietet die App die neue APK an und installiert sie über
  * den [PackageInstaller] nach einer Bestätigung durch den Nutzer.
+ *
+ * **Für den Nutzer** gibt es nur ein Konzept: „aktuell“ oder „Update verfügbar“ plus
+ * [updateNow]. Web-Updates laufen still, ob dahinter Web-Update oder APK steckt, entscheidet
+ * die App. Angezeigt wird nur die Version (x.y.z aus dem Git-Tag, siehe android.yml); die
+ * Build-Nummern (`versionCode` = GitHub-Run-Nummer) bleiben intern und stehen in der Diagnose.
  */
 object Updater {
 
@@ -54,9 +59,21 @@ object Updater {
     /** Wird auf dem Main-Thread aufgerufen, wenn sich der Update-Status geändert hat. */
     @Volatile var onStateChanged: (() -> Unit)? = null
 
-    /** Letzte Meldung für die Anzeige in der Einrichtungs-Seite. */
-    @Volatile var lastMessage: String = "–"
+    /** Verständliche Meldung zur letzten Aktion für die Update-Seite (`null` = nichts Besonderes). */
+    @Volatile var userMessage: String? = null
         private set
+    /** Technische Meldung für die Diagnose. */
+    @Volatile var lastDetail: String = "–"
+        private set
+
+    /** Läuft gerade eine Prüfung oder Installation? */
+    val busy: Boolean get() = checking.get() || installing.get()
+
+    private fun report(user: String?, detail: String) {
+        userMessage = user
+        lastDetail = detail
+        main.post { onStateChanged?.invoke() }
+    }
 
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences("updater", Context.MODE_PRIVATE)
@@ -67,6 +84,25 @@ object Updater {
             context.packageManager.getPackageInfo(context.packageName, 0)
         ).toInt()
     }.getOrDefault(0)
+
+    /** Version (x.y.z) der installierten APK. */
+    fun installedVersion(context: Context): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull() ?: "?"
+
+    /**
+     * Version des ganzen Pakets, die der Nutzer sieht: die der heruntergeladenen Web-App, falls
+     * aktiv (ältere Web-Updates ohne Versionsangabe zählen als installierte Version). Steht ein
+     * App-Update aus, gilt noch die installierte Version, denn erst damit ist alles auf Stand.
+     */
+    fun shownVersion(context: Context): String {
+        val installed = installedVersion(context)
+        if (activeWebDir(context) == null || nativeUpdateAvailable(context)) return installed
+        return sp(context).getString("web_version", null)?.takeIf { it.isNotEmpty() } ?: installed
+    }
+
+    /** Neueste veröffentlichte Version laut `update.json` (leer = unbekannt). */
+    fun latestVersion(context: Context): String = sp(context).getString("latest_version", "") ?: ""
 
     /** Build-Nummer der heruntergeladenen Web-App (0 = keine). */
     fun webBuild(context: Context): Int = sp(context).getInt("web_build", 0)
@@ -89,9 +125,10 @@ object Updater {
 
     /** Heruntergeladene Web-App verwerfen, zurück zur Version aus der APK. */
     fun resetWeb(context: Context) {
-        sp(context).edit().putInt("web_build", 0).apply()
+        sp(context).edit().putInt("web_build", 0).remove("web_version").apply()
         executor.execute { webRoot(context).deleteRecursively() }
-        lastMessage = "Web-App auf die eingebaute Version zurückgesetzt"
+        userMessage = null
+        lastDetail = "Web-App auf die eingebaute Version zurückgesetzt"
         main.post { onWebUpdated?.invoke(); onStateChanged?.invoke() }
     }
 
@@ -108,6 +145,19 @@ object Updater {
         return BuildConfig.NATIVE_TREE.isEmpty() || tree != BuildConfig.NATIVE_TREE
     }
 
+    /** Gibt es irgendetwas Neueres, als gerade läuft (Web oder APK)? */
+    fun updateAvailable(context: Context): Boolean =
+        nativeUpdateAvailable(context) || latestBuild(context) > shownWebBuild(context)
+
+    /**
+     * „Jetzt aktualisieren“: braucht es eine neue APK, wird sie installiert, sonst wird die
+     * Web-App sofort neu geladen (falls das stille Update im Hintergrund nicht geklappt hat).
+     */
+    fun updateNow(activity: android.app.Activity) {
+        if (nativeUpdateAvailable(activity)) Permissions.installNativeUpdate(activity)
+        else checkAsync(activity, force = true)
+    }
+
     /**
      * Fragt `update.json` ab und lädt bei Bedarf die neue Web-App. Läuft im Hintergrund,
      * höchstens alle 10 Minuten (außer [force]).
@@ -116,14 +166,14 @@ object Updater {
         val app = context.applicationContext
         if (!force && System.currentTimeMillis() - lastCheck(app) < MIN_CHECK_INTERVAL_MS) return
         if (!checking.compareAndSet(false, true)) return
-        lastMessage = "Suche nach Updates …"
-        main.post { onStateChanged?.invoke() }
+        report(null, "Suche nach Updates …")
         executor.execute {
             try {
                 runCheck(app)
             } catch (e: Exception) {
                 Log.w(TAG, "Update-Prüfung fehlgeschlagen", e)
-                lastMessage = "Keine Verbindung zu GitHub (${e.javaClass.simpleName})"
+                userMessage = "Gerade keine Verbindung. StandBy versucht es später noch einmal."
+                lastDetail = "Prüfung fehlgeschlagen: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
             } finally {
                 checking.set(false)
                 main.post { onStateChanged?.invoke() }
@@ -134,10 +184,12 @@ object Updater {
     private fun runCheck(context: Context) {
         val json = JSONObject(String(download(BASE + "update.json"), Charsets.UTF_8))
         val build = json.getInt("build")
+        val version = json.optString("version", "")
         val nativeTree = json.optString("nativeTree", "")
         sp(context).edit()
             .putLong("last_check", System.currentTimeMillis())
             .putInt("latest_build", build)
+            .putString("latest_version", version)
             .putString("latest_native_tree", nativeTree)
             .apply()
 
@@ -151,14 +203,18 @@ object Updater {
                 sp(context).edit().putLong("last_check", 0).apply()
                 throw e
             }
-            lastMessage = "Web-App auf Build $build aktualisiert"
+            lastDetail = "Web-App auf Build $build aktualisiert"
+            // Still im Hintergrund; nur melden, wenn damit wirklich alles auf Stand ist
+            userMessage = if (nativeUpdateAvailable(context) || version.isEmpty()) null
+                else "Aktualisiert auf Version $version"
             main.post { onWebUpdated?.invoke() }
         } else {
-            lastMessage = "Web-App ist aktuell (Build $current)"
+            lastDetail = "Web-App ist aktuell (Build $current)"
+            userMessage = null
         }
         cleanupOldWebDirs(context)
 
-        if (nativeUpdateAvailable(context)) notifyNativeUpdate(context, build)
+        if (nativeUpdateAvailable(context)) notifyNativeUpdate(context, build, version)
     }
 
     private fun installWeb(context: Context, build: Int) {
@@ -170,7 +226,8 @@ object Updater {
         zip.delete()
         check(File(tmp, "index.html").isFile) { "web.zip enthält keine index.html" }
         // Während GitHub die Release-Dateien austauscht, kann kurz noch das alte ZIP kommen
-        val zipBuild = runCatching { JSONObject(File(tmp, "update.json").readText()).getInt("build") }.getOrDefault(-1)
+        val zipInfo = runCatching { JSONObject(File(tmp, "update.json").readText()) }.getOrNull()
+        val zipBuild = zipInfo?.optInt("build", -1) ?: -1
         if (zipBuild != build) {
             tmp.deleteRecursively()
             throw java.io.IOException("web.zip passt nicht zu Build $build (enthält $zipBuild)")
@@ -178,7 +235,10 @@ object Updater {
         val target = File(root, build.toString())
         target.deleteRecursively()
         check(tmp.renameTo(target)) { "Konnte Web-Ordner nicht verschieben" }
-        sp(context).edit().putInt("web_build", build).commit()
+        sp(context).edit()
+            .putInt("web_build", build)
+            .putString("web_version", zipInfo?.optString("version", "") ?: "")
+            .commit()
     }
 
     private fun cleanupOldWebDirs(context: Context) {
@@ -231,14 +291,14 @@ object Updater {
 
     // ---- App-Update (neue APK) ----
 
-    private fun notifyNativeUpdate(context: Context, build: Int) {
+    private fun notifyNativeUpdate(context: Context, build: Int, version: String) {
         val s = sp(context)
         if (s.getInt("notified_build", 0) >= build) return
         s.edit().putInt("notified_build", build).apply()
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_UPDATES, "App-Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Meldet, wenn eine neue App-Version installiert werden kann."
+            NotificationChannel(CHANNEL_UPDATES, "Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Meldet, wenn ein Update für StandBy bereitsteht."
             }
         )
         val open = PendingIntent.getActivity(
@@ -249,8 +309,11 @@ object Updater {
             NOTIF_UPDATE,
             NotificationCompat.Builder(context, CHANNEL_UPDATES)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("Neue App-Version verfügbar")
-                .setContentText("Tippen, um Build $build zu installieren.")
+                .setContentTitle("Update verfügbar")
+                .setContentText(
+                    if (version.isEmpty()) "Tippen, um StandBy zu aktualisieren."
+                    else "Tippen, um auf Version $version zu aktualisieren."
+                )
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
@@ -265,8 +328,7 @@ object Updater {
     fun installNativeUpdate(context: Context) {
         val app = context.applicationContext
         if (!installing.compareAndSet(false, true)) return
-        lastMessage = "Lade App-Update herunter …"
-        main.post { onStateChanged?.invoke() }
+        report(null, "Lade APK herunter …")
         executor.execute {
             try {
                 val apk = download(BASE + "StandByScreen.apk")
@@ -287,10 +349,11 @@ object Updater {
                     )
                     session.commit(result.intentSender)
                 }
-                lastMessage = "App-Update wird installiert …"
+                lastDetail = "APK an den Installer übergeben"
             } catch (e: Exception) {
                 Log.w(TAG, "App-Update fehlgeschlagen", e)
-                lastMessage = "App-Update fehlgeschlagen (${e.javaClass.simpleName})"
+                userMessage = "Update hat nicht geklappt. Bitte später noch einmal versuchen."
+                lastDetail = "APK-Installation fehlgeschlagen: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
             } finally {
                 installing.set(false)
                 main.post { onStateChanged?.invoke() }
@@ -298,8 +361,5 @@ object Updater {
         }
     }
 
-    internal fun reportInstallResult(message: String) {
-        lastMessage = message
-        main.post { onStateChanged?.invoke() }
-    }
+    internal fun reportInstallResult(user: String?, detail: String) = report(user, detail)
 }

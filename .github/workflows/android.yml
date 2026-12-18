@@ -30,6 +30,25 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Ganze Historie samt Tags, damit die Versionsnummer aus dem letzten v*-Tag kommt
+          fetch-depth: 0
+
+      - name: Versionsnummer bestimmen
+        run: |
+          # Sichtbare Version (SemVer) kommt aus Git-Tags:
+          #  - Commit trägt selbst einen Tag v1.2.0  -> "1.2.0"
+          #  - sonst letzter Tag + Vorschau-Zusatz   -> "1.2.0-dev.<Run-Nummer>"
+          #  - noch gar kein Tag                     -> "1.0.0-dev.<Run-Nummer>"
+          # versionCode bleibt intern die Run-Nummer (muss bei jedem Update steigen).
+          if TAG=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null); then
+            VERSION="${TAG#v}"
+          else
+            LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || echo v1.0.0)
+            VERSION="${LAST#v}-dev.${{ github.run_number }}"
+          fi
+          echo "APP_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
+          echo "Version $VERSION (versionCode ${{ github.run_number }})"
 
       - uses: actions/setup-java@v4
         with:
@@ -62,26 +81,38 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
 
       - name: APK umbenennen
-        run: cp app/build/outputs/apk/release/app-release.apk StandByScreen-${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk "StandByScreen-$APP_VERSION_NAME.apk"
 
       - name: APK als Artefakt hochladen
         uses: actions/upload-artifact@v4
         with:
-          name: StandByScreen-apk
-          path: android/StandByScreen-${{ github.run_number }}.apk
+          name: StandByScreen-${{ env.APP_VERSION_NAME }}
+          path: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
 
       - name: Release mit APK (nur bei Tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/StandByScreen-${{ github.run_number }}.apk
+          name: Version ${{ env.APP_VERSION_NAME }}
+          files: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
 
+      # Update-Kanal: jeder Push auf main und jeder Versions-Tag v* landet im Release "Neueste APK"
       - name: Feste Download-Dateien und Web-Update vorbereiten
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        id: channel
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.event_name != 'pull_request'
         run: |
-          cp StandByScreen-${{ github.run_number }}.apk StandByScreen.apk
+          # Laufen Tag- und main-Build gleichzeitig, darf der ältere den neueren nicht überschreiben
+          CURRENT=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/apk-latest/update.json" 2>/dev/null \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["build"])' 2>/dev/null || echo 0)
+          if [ "$CURRENT" -gt "${{ github.run_number }}" ]; then
+            echo "::notice::Update-Kanal hat schon Build $CURRENT, überspringe Veröffentlichung"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          cp "StandByScreen-$APP_VERSION_NAME.apk" StandByScreen.apk
           cat > update.json <<EOF
-          {"build": ${{ github.run_number }}, "commit": "${{ github.sha }}", "nativeTree": "$NATIVE_TREE"}
+          {"build": ${{ github.run_number }}, "version": "$APP_VERSION_NAME", "commit": "${{ github.sha }}", "nativeTree": "$NATIVE_TREE"}
           EOF
           cat update.json
           # Web-App für Updates ohne APK (gleiche Dateien wie copyWebAssets in build.gradle.kts).
@@ -89,14 +120,14 @@ jobs:
           (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json components src images)
           zip -q web.zip update.json
 
-      - name: Aktuelle APK als Release "Neueste APK" veröffentlichen (bei jedem Push auf main)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - name: Aktuelle APK als Release "Neueste APK" veröffentlichen (Push auf main oder Tag v*)
+        if: steps.channel.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
           name: Neueste APK
           body: |
-            Automatisch gebaut aus `main` (Commit ${{ github.sha }}, Build ${{ github.run_number }}).
+            Version ${{ env.APP_VERSION_NAME }}, automatisch gebaut aus Commit ${{ github.sha }}.
             Direkter Download: https://github.com/${{ github.repository }}/releases/latest/download/StandByScreen.apk
           make_latest: true
           overwrite_files: true

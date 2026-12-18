@@ -84,7 +84,7 @@ class SettingsActivity : Activity() {
         super.onResume()
         build()
         handler.post(ticker)
-        if (page == PAGE_UPDATES) Updater.onStateChanged = { build() }
+        if (page == PAGE_UPDATES || page == PAGE_INFO) Updater.onStateChanged = { build() }
     }
 
     override fun onPause() {
@@ -316,22 +316,38 @@ class SettingsActivity : Activity() {
 
     private fun label(options: List<Pair<Boolean, String>>, value: Boolean) = options.first { it.first == value }.second
 
+    /**
+     * Für Nutzer nur „aktuell“ oder „Update verfügbar“ plus ein Knopf. Ob dahinter ein stilles
+     * Web-Update oder eine neue APK steckt, entscheidet [Updater]; Technik steht unter Info › Diagnose.
+     */
     private fun buildUpdates() {
         val last = Updater.lastCheck(this)
-        if (Updater.nativeUpdateAvailable(this)) {
-            add(ui.row("App-Update verfügbar", "Build ${Updater.latestBuild(this)} ist bereit. Tippen zum Installieren.",
-                summaryColor = Ui.ACCENT_TEXT) { Permissions.installNativeUpdate(this) })
+        val available = Updater.updateAvailable(this)
+        val latest = Updater.latestVersion(this)
+        val (title, summary, color) = when {
+            Updater.busy -> Triple(
+                if (available) "Wird aktualisiert …" else "Suche nach Updates …",
+                "Einen Moment.", Ui.TEXT_DIM
+            )
+            available -> Triple(
+                "Update verfügbar",
+                if (latest.isEmpty()) "Eine neue Version ist bereit." else "Version $latest ist bereit.",
+                Ui.ACCENT_TEXT
+            )
+            last == 0L -> Triple("Noch nicht geprüft", "Version ${Updater.shownVersion(this)}", Ui.TEXT_DIM)
+            else -> Triple("StandBy ist auf dem neuesten Stand", "Version ${Updater.shownVersion(this)}", Ui.OK)
         }
-        add(ui.row("Status", Updater.lastMessage))
-        add(ui.row("Installiert", "App ${Updater.installedBuild(this)} · Uhren ${Updater.shownWebBuild(this)}"))
+        add(ui.row(title, summary, summaryColor = color))
+        Updater.userMessage?.let { if (!Updater.busy) add(ui.hint(it)) }
         add(ui.row("Zuletzt geprüft", if (last == 0L) "Nie" else
             DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)))
-        add(ui.tonalButton("Jetzt nach Updates suchen") { Updater.checkAsync(this, force = true) },
-            ui.lp(top = 16, wrap = true).apply { leftMargin = ui.dp(16) })
-        if (Updater.activeWebDir(this) != null) {
-            add(ui.textButton("Web-Update verwerfen") { Updater.resetWeb(this); build() },
-                ui.lp(top = 4, wrap = true).apply { leftMargin = ui.dp(8) })
+        val buttonLp = ui.lp(top = 16, wrap = true).apply { leftMargin = ui.dp(16) }
+        if (!Updater.busy) {
+            if (available) add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this) }, buttonLp)
+            else add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true) }, buttonLp)
         }
+        add(ui.hint("StandBy sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."),
+            ui.lp(top = 12))
     }
 
     private fun buildInfo() {
@@ -346,6 +362,24 @@ class SettingsActivity : Activity() {
             openUrl("https://github.com/DerDawo/")
         })
         add(ui.category("Diagnose"))
+        add(ui.text("Updates", 15f).apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0) })
+        add(ui.text(buildString {
+            appendLine("Version:           ${Updater.shownVersion(this@SettingsActivity)}")
+            appendLine("App-Build:         ${Updater.installedBuild(this@SettingsActivity)} (${Updater.installedVersion(this@SettingsActivity)})")
+            appendLine("Web-App-Build:     ${Updater.shownWebBuild(this@SettingsActivity)}" +
+                if (Updater.activeWebDir(this@SettingsActivity) != null) " (heruntergeladen)" else " (eingebaut)")
+            appendLine("Neuester Build:    ${Updater.latestBuild(this@SettingsActivity).takeIf { it > 0 } ?: "–"}" +
+                Updater.latestVersion(this@SettingsActivity).let { if (it.isEmpty()) "" else " ($it)" })
+            appendLine("APK nötig:         ${if (Updater.nativeUpdateAvailable(this@SettingsActivity)) "ja" else "nein"}")
+            append("Letzte Meldung:    ${Updater.lastDetail}")
+        }, 13f, Ui.TEXT_DIM).apply {
+            typeface = Typeface.MONOSPACE
+            setPadding(ui.dp(16), ui.dp(4), ui.dp(16), 0)
+        })
+        if (Updater.activeWebDir(this) != null) {
+            add(ui.textButton("Web-Update verwerfen") { Updater.resetWeb(this); build() },
+                ui.lp(top = 4, wrap = true).apply { leftMargin = ui.dp(8) })
+        }
         add(ui.text("Live-Status der Automatik", 15f).apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0) })
         liveText = ui.text("", 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE
