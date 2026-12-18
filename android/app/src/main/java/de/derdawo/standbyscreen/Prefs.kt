@@ -125,10 +125,14 @@ class DisplaySettings(context: Context) {
         private const val DEFAULT_INTERVAL = 60_000L
         private const val DEFAULT_DIM = 900_000L
 
-        /** Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/. */
-        val FONTS = listOf("Nunito", "Kenia", "Six Caps", "Badeen Display")
+        /**
+         * Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/
+         * (null = ohne Schrift, z. B. die analoge Uhr). Die analoge Uhr hat den Platz von Kenia
+         * übernommen, damit gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben.
+         */
+        val FONTS = listOf("Nunito", "Analog", "Six Caps", "Badeen Display")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", "Kenia-Regular.ttf", "SixCaps-Regular.ttf", "BadeenDisplay-Regular.ttf"
+            "Nunito-VariableFont_wght.ttf", null, "SixCaps-Regular.ttf", "BadeenDisplay-Regular.ttf"
         )
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */

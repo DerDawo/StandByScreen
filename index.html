@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="./components/Clock.css">
     <link rel="stylesheet" href="./components/ClockBadeen.css">
-    <link rel="stylesheet" href="./components/ClockKenia.css">
+    <link rel="stylesheet" href="./components/ClockAnalog.css">
     <link rel="stylesheet" href="./components/ClockNunito.css">
     <link rel="stylesheet" href="./components/ClockSixCaps.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
@@ -19,7 +19,6 @@
     <link rel="stylesheet" href="./components/CloseButton.css">
     <!-- Schriften sofort laden, damit sie vor dem Hochlaufen der Ziffern bereit sind -->
     <link rel="preload" href="./src/Nunito-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="./src/Kenia-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="preload" href="./src/SixCaps-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="preload" href="./src/BadeenDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <script src="script.js" type="module" defer></script>
@@ -154,50 +153,15 @@
                 </div> 
             </div>
             <div class="slide">
-                <div class="stand-by-screen-wrapper" id="kenia">
-                    <div class="time-wrapper">
-                        <div class="time hour-tens">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                        </div>
-                        <div class="time hour-ones">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                            <p>6</p>
-                            <p>7</p>
-                            <p>8</p>
-                            <p>9</p>
-                        </div>
-                        <div class="time dots">
-                            <p>:</p>
-                        </div>
-                        <div class="time minute-tens">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                        </div>
-                        <div class="time minute-ones">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                            <p>6</p>
-                            <p>7</p>
-                            <p>8</p>
-                            <p>9</p>
-                        </div>
-                    </div>
-                </div> 
+                <!-- Analoge Uhr über den ganzen Bildschirm: Striche und Zeiger baut script.js passend zur Bildschirmgröße -->
+                <div class="stand-by-screen-wrapper" id="analog">
+                    <svg class="analog-face" aria-hidden="true"></svg>
+                    <div class="analog-hand hour"><i class="body"></i><i class="tip"></i></div>
+                    <div class="analog-hand minute"><i class="body"></i><i class="tip"></i></div>
+                    <i class="analog-pin minute-pin"></i>
+                    <div class="analog-hand second"><i class="body"></i><i class="tip"></i></div>
+                    <i class="analog-pin second-pin"></i>
+                </div>
             </div>
             <div class="slide">
                 <div class="stand-by-screen-wrapper" id="sixcaps">
