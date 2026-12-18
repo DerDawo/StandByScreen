@@ -1,0 +1,222 @@
+package de.derdawo.standbyscreen
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.Switch
+import android.widget.TextView
+
+/**
+ * Gemeinsame Bausteine für Startscreen und Einstellungsseiten, damit alle Menüs gleich
+ * aussehen: Gruppen-Karten, Listenzeilen (Icon, Titel, aktueller Wert), System-Schalter,
+ * System-Auswahldialoge. Material-3-Maße, dunkel, Akzent = Grün aus dem App-Icon.
+ */
+class Ui(private val a: Activity) {
+
+    fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
+
+    fun text(s: CharSequence, sp: Float, color: Int = TEXT, bold: Boolean = false) = TextView(a).apply {
+        text = s
+        setTextColor(color)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+
+    fun lp(top: Int = 0, wrap: Boolean = false) = LinearLayout.LayoutParams(
+        if (wrap) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { topMargin = dp(top) }
+
+    fun rounded(color: Int, radiusDp: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radiusDp).toFloat()
+    }
+
+    /** Ripple für Zeilen; die Karte schneidet ihn an den runden Ecken ab. */
+    fun rowRipple() = RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null, ColorDrawable(Color.WHITE))
+
+    /** Gruppen-Karte, die Listenzeilen ohne eigenen Innenabstand aufnimmt. */
+    fun card(highlight: Int? = null) = LinearLayout(a).apply {
+        orientation = LinearLayout.VERTICAL
+        background = rounded(CARD, 20).apply { if (highlight != null) setStroke(dp(1), highlight) }
+        clipToOutline = true
+    }
+
+    /** Überschrift über einer Karte auf dem Startscreen. */
+    fun groupTitle(title: String) = text(title, 13f, TEXT_DIM, bold = true).apply {
+        setPadding(dp(8), dp(20), dp(8), dp(8))
+    }
+
+    /** Kategorie-Überschrift innerhalb einer Einstellungsseite (wie in den Android-Einstellungen). */
+    fun category(title: String) = text(title, 13f, ACCENT_TEXT, bold = true).apply {
+        setPadding(dp(20), dp(18), dp(20), dp(4))
+    }
+
+    fun hint(s: String) = text(s, 13f, TEXT_DIM).apply { setPadding(dp(20), dp(4), dp(20), dp(8)) }
+
+    private fun icon(res: Int, color: Int = TEXT_DIM) = ImageView(a).apply {
+        setImageResource(res)
+        imageTintList = ColorStateList.valueOf(color)
+    }
+
+    private fun baseRow(minHeight: Int = 56) = LinearLayout(a).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(minHeight)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
+    }
+
+    private fun texts(title: String, summary: CharSequence?, enabled: Boolean, summaryColor: Int) =
+        LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(title, 15f, if (enabled) TEXT else TEXT_DISABLED))
+            if (!summary.isNullOrEmpty()) {
+                addView(text(summary, 13f, if (enabled) summaryColor else TEXT_DISABLED), lp(top = 2))
+            }
+        }
+
+    private fun LinearLayout.clickable(onClick: () -> Unit) {
+        background = rowRipple()
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** Zeile, die eine Unterseite öffnet: Icon, Titel, aktueller Wert, Pfeil. */
+    fun navRow(iconRes: Int, title: String, summary: CharSequence, onClick: () -> Unit) = baseRow(60).apply {
+        addView(icon(iconRes), LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(16) })
+        addView(texts(title, summary, true, TEXT_DIM), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(icon(R.drawable.ic_chevron), LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
+        clickable(onClick)
+    }
+
+    /** Einfache Zeile: Titel und Wert, optional antippbar (z. B. Auswahl per Dialog). */
+    fun row(
+        title: String,
+        summary: CharSequence? = null,
+        enabled: Boolean = true,
+        summaryColor: Int = TEXT_DIM,
+        trailingIcon: Int? = null,
+        onClick: (() -> Unit)? = null,
+    ) = baseRow().apply {
+        addView(texts(title, summary, enabled, summaryColor), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (trailingIcon != null) addView(icon(trailingIcon), LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
+        if (onClick != null && enabled) clickable(onClick)
+    }
+
+    /** Zeile mit System-Schalter; die ganze Zeile schaltet um. */
+    fun switchRow(
+        title: String,
+        summary: String? = null,
+        checked: Boolean,
+        enabled: Boolean = true,
+        onChange: (Boolean) -> Unit,
+    ) = baseRow().apply {
+        val sw = Switch(a).apply {
+            isChecked = checked
+            isEnabled = enabled
+            // Bedienung über die Zeile, damit das Touch-Ziel groß ist
+            isClickable = false
+            isFocusable = false
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = ColorStateList(states, intArrayOf(Color.WHITE, Color.rgb(150, 156, 152)))
+            trackTintList = ColorStateList(states, intArrayOf(ACCENT, Color.rgb(62, 66, 64)))
+        }
+        addView(texts(title, summary, enabled, TEXT_DIM), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(12) })
+        addView(sw)
+        isEnabled = enabled
+        if (enabled) clickable {
+            sw.isChecked = !sw.isChecked
+            onChange(sw.isChecked)
+        }
+        contentDescription = title
+    }
+
+    /** Kopfzeile einer Unterseite mit Zurück-Pfeil (die System-Zurück-Geste macht dasselbe). */
+    fun pageHeader(title: String, onBack: () -> Unit) = LinearLayout(a).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(64)
+        setPadding(dp(4), 0, dp(16), 0)
+        addView(ImageView(a).apply {
+            setImageResource(R.drawable.ic_back)
+            imageTintList = ColorStateList.valueOf(TEXT)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = "Zurück"
+            background = RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null, null)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onBack() }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        addView(text(title, 20f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(8) })
+    }
+
+    fun primaryButton(label: String, onClick: () -> Unit) = button(label, ACCENT, Color.BLACK, 16f, onClick)
+
+    fun tonalButton(label: String, onClick: () -> Unit) = button(label, TONAL, TONAL_TEXT, 14f, onClick).apply {
+        setPadding(dp(20), dp(10), dp(20), dp(10))
+    }
+
+    fun textButton(label: String, onClick: () -> Unit) = button(label, Color.TRANSPARENT, ACCENT_TEXT, 14f, onClick).apply {
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+    }
+
+    private fun button(label: String, bg: Int, fg: Int, sp: Float, onClick: () -> Unit) = TextView(a).apply {
+        text = label
+        gravity = Gravity.CENTER
+        setTextColor(fg)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        minHeight = dp(40)
+        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), rounded(bg, 24), rounded(Color.WHITE, 24))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    fun divider() = View(a).apply { setBackgroundColor(DIVIDER) }
+
+    fun dot(color: Int) = View(a).apply {
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
+    }
+
+    /** System-Auswahldialog mit Radio-Buttons; schließt sich beim Antippen. */
+    fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, onPick: (T) -> Unit) {
+        AlertDialog.Builder(a)
+            .setTitle(title)
+            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { d, which ->
+                onPick(options[which].first)
+                d.dismiss()
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
+    companion object {
+        // Grün aus dem App-Icon
+        val ACCENT = Color.rgb(71, 158, 117)
+        /** Hellere Variante für Text auf dunklem Grund (Kontrast). */
+        val ACCENT_TEXT = Color.rgb(127, 211, 166)
+        val OK = ACCENT
+        val WARN = Color.rgb(240, 180, 80)
+        val ERROR = Color.rgb(255, 120, 120)
+        val CARD = Color.rgb(26, 28, 27)
+        val TONAL = Color.rgb(46, 74, 60)
+        val TONAL_TEXT = Color.rgb(205, 239, 219)
+        val DIVIDER = Color.rgb(44, 48, 45)
+        val TEXT = Color.rgb(227, 227, 224)
+        val TEXT_DIM = Color.rgb(185, 194, 187)
+        val TEXT_DISABLED = Color.rgb(100, 104, 101)
+    }
+}

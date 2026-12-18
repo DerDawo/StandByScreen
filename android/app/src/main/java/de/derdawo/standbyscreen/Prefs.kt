@@ -1,8 +1,10 @@
 package de.derdawo.standbyscreen
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** Native Einstellungen der App (die Uhr-Einstellungen selbst liegen in der Web-App). */
+/** Native Einstellungen der App (Automatik usw.). Die Uhr-Einstellungen stehen in [DisplaySettings]. */
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("standby_prefs", Context.MODE_PRIVATE)
 
@@ -25,6 +27,134 @@ class Prefs(context: Context) {
     var samsungTipDismissed: Boolean
         get() = sp.getBoolean("samsung_tip_dismissed", false)
         set(v) = sp.edit().putBoolean("samsung_tip_dismissed", v).apply()
+}
+
+/**
+ * Einstellungen der Standby-Anzeige (Uhr-Stil, Farben, Rotation, Abdunkeln).
+ *
+ * Gespeichert als JSON im selben Format, das die Web-App früher in localStorage abgelegt hat.
+ * Die Web-App liest es über die Brücke in [StandbyActivity] und schreibt ihren Stand zurück
+ * (z. B. den per Wischen gewählten Uhr-Stil). Beim ersten Start übernimmt sie dabei die alten
+ * localStorage-Werte, bearbeitet wird alles nur noch in der App.
+ */
+class DisplaySettings(context: Context) {
+    private val sp = context.getSharedPreferences("standby_prefs", Context.MODE_PRIVATE)
+
+    private fun obj(): JSONObject =
+        runCatching { JSONObject(sp.getString(KEY_JSON, null) ?: "{}") }.getOrElse { JSONObject() }
+
+    /** Kompletter Stand als JSON, oder null, solange noch nichts gespeichert ist. */
+    val json: String? get() = sp.getString(KEY_JSON, null)
+
+    /** Zählt jede Änderung in der App hoch. Der Standby lädt neu, wenn sie sich geändert hat. */
+    val version: Int get() = sp.getInt(KEY_VERSION, 0)
+
+    /** Stand, den die Web-App meldet. Ändert [version] nicht, damit der Standby nicht neu lädt. */
+    fun saveFromWeb(value: String) {
+        val o = runCatching { JSONObject(value) }.getOrNull() ?: return
+        sp.edit().putString(KEY_JSON, o.toString()).apply()
+    }
+
+    private fun edit(block: JSONObject.() -> Unit) {
+        val o = obj()
+        o.block()
+        sp.edit().putString(KEY_JSON, o.toString()).putInt(KEY_VERSION, version + 1).apply()
+    }
+
+    var fontIndex: Int
+        get() = obj().optInt("fontIndex", 0).coerceIn(0, FONTS.size - 1)
+        set(v) = edit { put("fontIndex", v) }
+
+    var colorChange: Boolean
+        get() = obj().optBoolean("randomColorChangeEnabled", true)
+        set(v) = edit { put("randomColorChangeEnabled", v) }
+
+    var colorInterval: Long
+        get() = obj().optLong("colorIntervalTime", DEFAULT_INTERVAL)
+        set(v) = edit { put("colorIntervalTime", v) }
+
+    var rotation: Boolean
+        get() = obj().optBoolean("randomRotationChangeEnabled", true)
+        set(v) = edit { put("randomRotationChangeEnabled", v) }
+
+    var rotationInterval: Long
+        get() = obj().optLong("rotationIntervalTime", DEFAULT_INTERVAL)
+        set(v) = edit { put("rotationIntervalTime", v) }
+
+    var dim: Boolean
+        get() = obj().optBoolean("timeoutDarkenEnabled", true)
+        set(v) = edit { put("timeoutDarkenEnabled", v) }
+
+    var dimTimeout: Long
+        get() = obj().optLong("timeoutDuration", DEFAULT_DIM)
+        set(v) = edit { put("timeoutDuration", v) }
+
+    /** Aktive Farbpaletten, eine Angabe je Eintrag in [PALETTES]. */
+    var palettes: List<Boolean>
+        get() {
+            val a = obj().optJSONArray("activeColorPalettes")
+            return List(PALETTES.size) { i -> a == null || a.length() != PALETTES.size || a.optInt(i, 1) == 1 }
+        }
+        set(v) = edit { put("activeColorPalettes", JSONArray(v.map { if (it) 1 else 0 })) }
+
+    fun resetColors() = edit {
+        put("randomColorChangeEnabled", true)
+        put("colorIntervalTime", DEFAULT_INTERVAL)
+        put("activeColorPalettes", JSONArray(PALETTES.map { 1 }))
+    }
+
+    fun resetRotation() = edit {
+        put("randomRotationChangeEnabled", true)
+        put("rotationIntervalTime", DEFAULT_INTERVAL)
+    }
+
+    fun resetDim() = edit {
+        put("timeoutDarkenEnabled", true)
+        put("timeoutDuration", DEFAULT_DIM)
+    }
+
+    class Palette(val name: String, val colors: IntArray)
+
+    companion object {
+        private const val KEY_JSON = "display_json"
+        private const val KEY_VERSION = "display_version"
+        private const val DEFAULT_INTERVAL = 60_000L
+        private const val DEFAULT_DIM = 900_000L
+
+        /** Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/. */
+        val FONTS = listOf("Nunito", "Kenia", "Six Caps", "Badeen Display")
+        val FONT_FILES = listOf(
+            "Nunito-VariableFont_wght.ttf", "Kenia-Regular.ttf", "SixCaps-Regular.ttf", "BadeenDisplay-Regular.ttf"
+        )
+
+        /** Gleiche Reihenfolge und Farben wie in script.js. */
+        val PALETTES = listOf(
+            Palette("Orange", colors(0xcc5803, 0xe2711d, 0xff9505, 0xffb627, 0xffc971)),
+            Palette("Lila", colors(0xffd6ff, 0xe7c6ff, 0xc8b6ff, 0xb8c0ff, 0xbbd0ff)),
+            Palette("Koralle", colors(0xf08080, 0xf4978e, 0xf8ad9d, 0xfbc4ab, 0xffdab9)),
+            Palette("Grün", colors(0xd8f3dc, 0xb7e4c7, 0x95d5b2, 0x74c69d, 0x52b788)),
+            Palette("Blau", colors(0xd7e3fc, 0xccdbfd, 0xc1d3fe, 0xb6ccfe, 0xabc4ff)),
+            Palette("Pink", colors(0xff0a54, 0xff477e, 0xff5c8a, 0xff7096, 0xff85a1)),
+            Palette("Gelb", colors(0xffee70, 0xffec5c, 0xffe747, 0xffe433, 0xffdd1f)),
+        )
+
+        val CHANGE_INTERVALS = listOf(
+            5_000L to "5 Sekunden", 30_000L to "30 Sekunden", 60_000L to "1 Minute",
+            300_000L to "5 Minuten", 600_000L to "10 Minuten", 900_000L to "15 Minuten",
+            1_200_000L to "20 Minuten", 1_800_000L to "30 Minuten", 3_600_000L to "60 Minuten",
+        )
+
+        val DIM_TIMEOUTS = listOf(
+            5_000L to "5 Sekunden", 10_000L to "10 Sekunden", 30_000L to "30 Sekunden",
+            60_000L to "1 Minute", 120_000L to "2 Minuten", 300_000L to "5 Minuten",
+            600_000L to "10 Minuten", 900_000L to "15 Minuten",
+        )
+
+        fun label(options: List<Pair<Long, String>>, value: Long) =
+            options.firstOrNull { it.first == value }?.second ?: "${value / 1000} Sekunden"
+
+        private fun colors(vararg rgb: Int) = IntArray(rgb.size) { (0xFF shl 24) or rgb[it] }
+    }
 }
 
 /** Live-Status für die Diagnose-Anzeige in der Einrichtungs-Seite. */

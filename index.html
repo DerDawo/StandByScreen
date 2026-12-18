@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 
 <head>
     <meta charset="UTF-8">
@@ -9,25 +9,14 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="./components/Clock.css">
-    <link rel="stylesheet" href="./components/Checkbox.css">
     <link rel="stylesheet" href="./components/ClockBadeen.css">
     <link rel="stylesheet" href="./components/ClockKenia.css">
     <link rel="stylesheet" href="./components/ClockNunito.css">
     <link rel="stylesheet" href="./components/ClockSixCaps.css">
-    <link rel="stylesheet" href="./components/Divider.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
-    <link rel="stylesheet" href="./components/MainMenu.css">
-    <link rel="stylesheet" href="./components/MainMenuBackButton.css">
-    <link rel="stylesheet" href="./components/MainMenuButton.css">
-    <link rel="stylesheet" href="./components/MainMenuToggleButton.css">
-    <link rel="stylesheet" href="./components/Select.css">
     <link rel="stylesheet" href="./components/Slider.css">
-    <link rel="stylesheet" href="./components/SubMenuColor.css">
-    <link rel="stylesheet" href="./components/SubMenuCredits.css">
-    <link rel="stylesheet" href="./components/SubMenuRotation.css">
-    <link rel="stylesheet" href="./components/SubMenuTimeout.css">
-    <link rel="stylesheet" href="./components/SubMenuWrapper.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
+    <link rel="stylesheet" href="./components/CloseButton.css">
     <script src="script.js" type="module" defer></script>
 
     <meta name="application-name" content="StandByScreen">
@@ -102,208 +91,13 @@
 
 <body>
     <div id="timeout-overlay" class="hide hidden">
-        <p>Touch to Activate</p>
+        <p>Zum Aktivieren tippen</p>
     </div>
-    <div class="overlay" id="menu">
-        <div class="toggle">
-            <input type="checkbox" id="toggle-menu">
-            <label for="toggle-menu">
-                <i id="open-menu">&#8801;</i>
-                <i id="close-menu"> &times;</i>
-            </label>
-        </div>
-        <div class="back">
-            <label>
-                <i>
-                    <div class="chevron"></div>
-                </i>
-            </label>
-        </div>
-        <div class="main-menu">
-            <div class="divider"></div>
-            <button class="main-menu-button main-menu-sub-menu-button" value="color" id="main-menu-color-button">
-                Color
-            </button>
-            <div class="divider"></div>
-            <button class="main-menu-button main-menu-sub-menu-button" value="rotation" id="main-menu-rotatio-button">
-                Rotation
-            </button>
-            <div class="divider"></div>
-            <button class="main-menu-button main-menu-sub-menu-button" value="timeout" id="main-menu-timeout-button">
-                Timeout
-            </button>
-            <div class="divider"></div>
-            <button class="main-menu-button main-menu-sub-menu-button" value="credits" id="main-menu-credits-button">
-                Credits
-            </button>
-            <div class="divider"></div>
-        </div>
-        <div class="sub-menu">
-            <div class="sub-menu-category" id="color-sub-menu">
-                <div class="divider"></div>
-                <div class="sub-menu-container checkbox-container">
-                    <label for="random-color-rotation-checkbox">Random Color Rotation Enabled</label>
-                    <label class="container">
-                        <input type="checkbox" id="random-color-rotation-checkbox"
-                            name="random-color-rotation-checkbox">
-                        <span class="checkmark"></span>
-                    </label>
-                </div>
-                <div class="divider"></div>
-                <div class="sub-menu-container select-container">
-                    <label for="random-color-rotation-interval-select">Color Rotation Interval</label>
-                    <select id="random-color-rotation-interval-select" name="random-color-rotation-interval-select">
-                        <option value="5000">5 s</option>
-                        <option value="30000">30 s</option>
-                        <option value="60000">1 m</option>
-                        <option value="300000">5 m</option>
-                        <option value="600000">10 m</option>
-                        <option value="900000">15 m</option>
-                        <option value="1200000">20 m</option>
-                        <option value="1800000">30 m</option>
-                        <option value="3600000">60 m</option>
-                    </select>
-                </div>
-                <div class="divider"></div>
-                <div class="sub-menu-container sub-menu-container-color-palettes">
-                    <label>Color Palettes</label>
-                    <div class="color-palette-container">
-                        <input type="checkbox" id="color-palette-orange" class="palette-checkbox">
-                        <label class="palette" for="color-palette-orange">
-                            <div style="background-color: #cc5803dd;"></div>
-                            <div style="background-color: #e2711ddd;"></div>
-                            <div style="background-color: #ff9505dd;"></div>
-                            <div style="background-color: #ffb627dd;"></div>
-                            <div style="background-color: #ffc971dd;"></div>
-                        </label>
-                        <input type="checkbox" id="color-palette-purple" class="palette-checkbox">
-                        <label class="palette" for="color-palette-purple">
-                            <div style="background-color: #ffd6ffdd;"></div>
-                            <div style="background-color: #e7c6ffdd;"></div>
-                            <div style="background-color: #c8b6ffdd;"></div>
-                            <div style="background-color: #b8c0ffdd;"></div>
-                            <div style="background-color: #bbd0ffdd;"></div>
-                        </label>
-                        <input type="checkbox" id="color-palette-coral" class="palette-checkbox">
-                        <label class="palette" for="color-palette-coral">
-                            <div style="background-color: #f08080dd;"></div>
-                            <div style="background-color: #f4978edd;"></div>
-                            <div style="background-color: #f8ad9ddd;"></div>
-                            <div style="background-color: #fbc4abdd;"></div>
-                            <div style="background-color: #ffdab9dd;"></div>
-                        </label>
-                        <input type="checkbox" id="color-palette-green" class="palette-checkbox">
-                        <label class="palette" for="color-palette-green">
-                            <div style="background-color: #d8f3dcdd;"></div>
-                            <div style="background-color: #b7e4c7dd;"></div>
-                            <div style="background-color: #95d5b2dd;"></div>
-                            <div style="background-color: #74c69ddd;"></div>
-                            <div style="background-color: #52b788dd;"></div>
-                        </label>
-                        <input type="checkbox" id="color-palette-blue" class="palette-checkbox">
-                        <label class="palette" for="color-palette-blue">
-                            <div style="background-color: #d7e3fcdd;"></div>
-                            <div style="background-color: #ccdbfddd;"></div>
-                            <div style="background-color: #c1d3fedd;"></div>
-                            <div style="background-color: #b6ccfedd;"></div>
-                            <div style="background-color: #abc4ffdd;"></div>
-                        </label>
-                        <input type="checkbox" id="color-palette-pink" class="palette-checkbox">
-                        <label class="palette" for="color-palette-pink">
-                            <div style="background-color: #ff0a54dd;"></div>
-                            <div style="background-color: #ff477edd;"></div>
-                            <div style="background-color: #ff5c8add;"></div>
-                            <div style="background-color: #ff7096dd;"></div>
-                            <div style="background-color: #ff85a1dd;"></div>
-                        </label>
-                        <input type="checkbox" id="color-palette-yellow" class="palette-checkbox">
-                        <label class="palette" for="color-palette-yellow">
-                            <div style="background-color: #ffee70dd;"></div>
-                            <div style="background-color: #ffec5cdd;"></div>
-                            <div style="background-color: #ffe747dd;"></div>
-                            <div style="background-color: #ffe433dd;"></div>
-                            <div style="background-color: #ffdd1fdd;"></div>
-                        </label>
-                    </div>
-                </div>
-                <div class="divider"></div>
-                <button class="sub-menu-button" id="reset-color-settings-button">Reset</button>
-                <div class="divider"></div>
-            </div>
-            <div class="sub-menu-category" id="rotation-sub-menu">
-                <div class="divider"></div>
-                <div class="sub-menu-container checkbox-container">
-                    <label for="random-digit-rotation-checkbox">Random Digit Rotation Enabled</label>
-                    <label class="container">
-                        <input type="checkbox" id="random-digit-rotation-checkbox"
-                            name="random-digit-rotation-checkbox">
-                        <span class="checkmark"></span>
-                    </label>
-                </div>
-                <div class="divider"></div>
-                <div class="sub-menu-container select-container">
-                    <label for="random-digit-rotation-interval-select">Digit Rotation Interval</label>
-                    <select id="random-digit-rotation-interval-select" name="random-digit-rotation-interval-select">
-                        <option value="5000">5 s</option>
-                        <option value="30000">30 s</option>
-                        <option value="60000">1 m</option>
-                        <option value="300000">5 m</option>
-                        <option value="600000">10 m</option>
-                        <option value="900000">15 m</option>
-                        <option value="1200000">20 m</option>
-                        <option value="1800000">30 m</option>
-                        <option value="3600000">60 m</option>
-                    </select>
-                </div>
-                <div class="divider"></div>
-                <button class="sub-menu-button" id="straighten-digits-button">Straigthen Digits</button>
-                <div class="divider"></div>
-                <button class="sub-menu-button" id="reset-rotation-settings-button">Reset</button>
-                <div class="divider"></div>
-            </div>
-            <div class="sub-menu-category" id="timeout-sub-menu">
-                <div class="divider"></div>
-                <div class="sub-menu-container checkbox-container">
-                    <label for="darken-screen-timeout-checkbox">Darken Screen on Timeout Enabled</label>
-                    <label class="container">
-                        <input type="checkbox" id="darken-screen-timeout-checkbox"
-                            name="darken-screen-timeout-checkbox">
-                        <span class="checkmark"></span>
-                    </label>
-                </div>
-                <div class="divider"></div>
-                <div class="sub-menu-container select-container">
-                    <label for="darken-screen-timeout-interval-select">Timeout Interval</label>
-                    <select id="darken-screen-timeout-interval-select" name="darken-screen-timeout-interval-select">
-                        <option value="5000">5 s</option>
-                        <option value="10000">10 s</option>
-                        <option value="30000">30 s</option>
-                        <option value="60000">1 m</option>
-                        <option value="120000">2 m</option>
-                        <option value="300000">5 m</option>
-                        <option value="600000">10 m</option>
-                        <option value="900000">15 m</option>
-                    </select>
-                </div>
-                <div class="divider"></div>
-                <button class="sub-menu-button" id="reset-timeout-settings-button">Reset</button>
-                <div class="divider"></div>
-            </div>
-            <div class="sub-menu-category" id="credits-sub-menu">
-                Design Inspiration: <a href="https://support.apple.com/de-de/guide/iphone/iph878d77632/ios"
-                    target="_blank">Apple StandBy</a>
-                <br>
-                <br>
-                Fonts: <a href="https://fonts.google.com/specimen/Nunito" target="_blank">Nunito</a>, <a href="https://fonts.google.com/specimen/Kenia" target="_blank">Kenia</a>, <a href="https://fonts.google.com/specimen/Six+Caps" target="_blank">SixCaps</a>, <a href="https://fonts.google.com/specimen/Badeen+Display" target="_blank">BadeenDisplay</a> by <a href="https://fonts.google.com/" target="_blank">Google Fonts</a>
-                <br>
-                <br>
-                Author: <a href="https://github.com/DerDawo/" target="_blank">DerDawo</a> &copy; 2025
-                <br>
-                <br>
-                Version: 1.0.0
-            </div>
-        </div>
-    </div>
+    <!-- Schließen-Button: erscheint nach Antippen kurz oben links (nur in der App). -->
+    <button id="close-standby" class="close-standby" type="button" aria-label="Standby schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+        <span>Schließen</span>
+    </button>
     <div class="slider">
         <div class="slides">
             <div class="slide">

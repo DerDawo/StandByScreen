@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -23,7 +24,7 @@ import androidx.webkit.WebViewAssetLoader
 import java.lang.ref.WeakReference
 
 /**
- * Zeigt die bestehende Web-App (Uhren, Farbpaletten, Menüs …) an – aus den APK-Assets oder,
+ * Zeigt die bestehende Web-App (Uhren, Farbpaletten …) an – aus den APK-Assets oder,
  * falls neuer, aus dem per [Updater] heruntergeladenen Stand von GitHub –
  * im Vollbild, im Querformat und über dem Sperrbildschirm, ohne dass entsperrt werden muss.
  */
@@ -55,6 +56,8 @@ class StandbyActivity : Activity() {
     private var closedBySystem = false
     private var assetLoader: WebViewAssetLoader? = null
     private var loadedWebBuild = -1
+    private var loadedSettingsVersion = -1
+    private lateinit var display: DisplaySettings
     private val handler = Handler(Looper.getMainLooper())
     private val periodicCheck = object : Runnable {
         override fun run() {
@@ -67,6 +70,7 @@ class StandbyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         current = WeakReference(this)
+        display = DisplaySettings(this)
         isShowing = true // gilt bis onDestroy, damit Bildschirm-aus per Taste nicht sofort neu startet
         startedAutomatically = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
 
@@ -110,6 +114,8 @@ class StandbyActivity : Activity() {
         }
         // target="_blank"-Links ebenfalls extern öffnen
         webView.settings.setSupportMultipleWindows(false)
+        // Einstellungen und Schließen-Button der Web-App (siehe Bridge)
+        webView.addJavascriptInterface(Bridge(), "StandbyNative")
         setContentView(webView)
         loadWeb()
 
@@ -120,12 +126,40 @@ class StandbyActivity : Activity() {
     }
 
     /**
+     * Brücke für die Web-App. Die Einstellungen der Anzeige werden in der App bearbeitet
+     * ([DisplaySettings]), die Web-App liest sie hier und meldet ihren Stand zurück
+     * (z. B. den per Wischen gewählten Uhr-Stil). Läuft auf einem WebView-Thread.
+     */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun getSettings(): String = display.json ?: ""
+
+        @JavascriptInterface
+        fun saveSettings(json: String) = display.saveFromWeb(json)
+
+        /** Schließen-Button: wie die Zurück-Geste. */
+        @JavascriptInterface
+        fun close() {
+            runOnUiThread { if (!isFinishing) closeByUser() }
+        }
+    }
+
+    private fun closeByUser() {
+        // Nutzer schließt den Standby bewusst -> nicht sofort wieder öffnen
+        StandbyMonitorService.suppressedUntilReset = true
+        finish()
+    }
+
+    /**
      * Lädt die Web-App: die per [Updater] heruntergeladene Version, falls neuer,
-     * sonst die in die APK eingebaute. Lädt nur neu, wenn sich der Stand geändert hat.
+     * sonst die in die APK eingebaute. Lädt nur neu, wenn sich der Stand oder die
+     * Einstellungen in der App geändert haben.
      */
     private fun loadWeb() {
         val build = Updater.shownWebBuild(this)
-        if (assetLoader != null && build == loadedWebBuild) return
+        val settingsVersion = display.version
+        if (assetLoader != null && build == loadedWebBuild && settingsVersion == loadedSettingsVersion) return
+        loadedSettingsVersion = settingsVersion
         val builder = WebViewAssetLoader.Builder()
         Updater.activeWebDir(this)?.let {
             builder.addPathHandler("/assets/web/", WebViewAssetLoader.InternalStoragePathHandler(this, it))
