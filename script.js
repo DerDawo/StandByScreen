@@ -1330,10 +1330,10 @@ class CloseButton {
 }
 
 /**
- * Ladebalken-Uhr (#45, Entwurf „C1“): zwei Balken laden sich am Bildschirmrand auf, gleichmäßig
+ * Ladebalken-Uhr (#45, Entwurf „C3“): zwei Balken laden sich am Bildschirmrand auf, gleichmäßig
  * verteilt wie Variante B der Analoguhr (12 oben Mitte, 3 und 9 an den kurzen Seiten).
  * Außen die Stunde (Verlauf über die ersten drei Palettenfarben), innen die Minute.
- * In der Mitte 7-Segment-Ziffern mit Sekunden oben rechts.
+ * In der Mitte 7-Segment-Ziffern, jede in ihrer Palettenfarbe wie bei Nunito, Sekunden oben rechts.
  *
  * Ebenen: Spur und Striche als SVG (einmal gezeichnet), die beiden Balken auf einem Canvas
  * (pro Frame nur zwei Linien), die Ziffern als SVG, das sich nur ändert, wenn eine Ziffer wechselt.
@@ -1445,7 +1445,7 @@ class LoadbarClock {
         const total = 4 * dw + 3 * gp + colw + 64 * k + 2 * sw + sg;
         let x = w / 2 - total / 2, y = h / 2 - dh / 2, d = "";
         for (let i = 0; i < 4; i++) {
-            d += this.#digit(x, y, dw, dh, t, "lb-d");
+            d += this.#digit(x, y, dw, dh, t, `lb-d lb-d${i}`);
             x += dw + gp;
             if (i === 1) {
                 [.3, .7].forEach(f => { d += `<circle class="lb-colon" cx="${(x + colw / 2 - gp / 2 - 6 * k).toFixed(1)}" cy="${(y + dh * f).toFixed(1)}" r="${(t * .55).toFixed(1)}"/>`; });

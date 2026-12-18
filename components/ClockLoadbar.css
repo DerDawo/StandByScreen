@@ -1,4 +1,4 @@
-/* Ladebalken-Uhr (#45, Entwurf „C1“): Balken am Bildschirmrand, 7-Segment-Ziffern in der Mitte.
+/* Ladebalken-Uhr (#45, Entwurf „C3“): Balken am Bildschirmrand, 7-Segment-Ziffern in der Mitte.
    Spur und Striche sind statisches SVG, die Balken ein Canvas mit zwei Linien pro Frame,
    die Ziffern ändern sich nur, wenn eine Ziffer wechselt. */
 #loadbar {
@@ -50,10 +50,12 @@
     fill: #ffffff0d;
 }
 
-#loadbar .lb-d polygon.on,
-#loadbar .lb-colon {
-    fill: var(--c2);
-}
+/* Jede Ziffer in ihrer Palettenfarbe wie bei Nunito: Stunden dunkel, Minuten hell */
+#loadbar .lb-d0 polygon.on { fill: var(--c0); }
+#loadbar .lb-d1 polygon.on { fill: var(--c1); }
+#loadbar .lb-colon { fill: var(--c2); }
+#loadbar .lb-d2 polygon.on { fill: var(--c3); }
+#loadbar .lb-d3 polygon.on { fill: var(--c4); }
 
 #loadbar .lb-sec polygon.on {
     fill: var(--c4);
