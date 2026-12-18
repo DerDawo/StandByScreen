@@ -9,17 +9,16 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="./components/Clock.css">
-    <link rel="stylesheet" href="./components/ClockBadeen.css">
     <link rel="stylesheet" href="./components/ClockAnalog.css">
     <link rel="stylesheet" href="./components/ClockNunito.css">
     <link rel="stylesheet" href="./components/ClockCalendar.css">
+    <link rel="stylesheet" href="./components/ClockWorldMap.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
     <link rel="stylesheet" href="./components/CloseButton.css">
     <!-- Schriften sofort laden, damit sie vor dem Hochlaufen der Ziffern bereit sind -->
     <link rel="preload" href="./src/Nunito-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="./src/BadeenDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <script src="script.js" type="module" defer></script>
 
     <meta name="application-name" content="StandByScreen">
@@ -184,50 +183,15 @@
                 </div>
             </div>
             <div class="slide">
-                <div class="stand-by-screen-wrapper" id="badeen">
-                    <div class="time-wrapper">
-                        <div class="time hour-tens">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                        </div>
-                        <div class="time hour-ones">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                            <p>6</p>
-                            <p>7</p>
-                            <p>8</p>
-                            <p>9</p>
-                        </div>
-                        <div class="time dots">
-                            <p>:</p>
-                        </div>
-                        <div class="time minute-tens">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                        </div>
-                        <div class="time minute-ones">
-                            <p>0</p>
-                            <p>1</p>
-                            <p>2</p>
-                            <p>3</p>
-                            <p>4</p>
-                            <p>5</p>
-                            <p>6</p>
-                            <p>7</p>
-                            <p>8</p>
-                            <p>9</p>
-                        </div>
+                <!-- Weltkarte mit Tag-Nacht-Grenze (#44): Punktkarte zeichnet script.js, Uhr unten links -->
+                <div class="stand-by-screen-wrapper" id="worldmap">
+                    <canvas class="wm-map" aria-hidden="true"></canvas>
+                    <div class="wm-shade"></div>
+                    <div class="wm-text">
+                        <div class="wm-clock"></div>
+                        <div class="wm-place"></div>
                     </div>
-                </div> 
+                </div>
             </div>
         </div>
     </div>

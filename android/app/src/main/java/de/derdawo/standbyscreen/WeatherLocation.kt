@@ -11,10 +11,11 @@ import android.os.Looper
 import java.util.Locale
 
 /**
- * Ungefährer Standort fürs Wetter im Kalender (#23). Nimmt den letzten bekannten Standort
+ * Ungefährer Standort fürs Wetter im Kalender (#23) und für die Weltkarte (#44), beides nur,
+ * wenn in der App eingeschaltet. Nimmt den letzten bekannten Standort
  * (kostet keinen Akku). Kennt Android noch keinen, wird einmalig einer angefragt; die Web-App
- * fragt beim nächsten Wetter-Abruf erneut nach. Auf zwei Nachkommastellen gerundet (~1 km),
- * mehr braucht das Wetter nicht.
+ * fragt beim nächsten Abruf erneut nach. Fürs Wetter auf zwei Nachkommastellen gerundet (~1 km),
+ * für die Karte auf eine (~10 km). Der Standort verlässt das Gerät nur für die Wetterabfrage.
  */
 object WeatherLocation {
     @Volatile private var fresh: Location? = null
@@ -23,19 +24,28 @@ object WeatherLocation {
 
     fun get(context: Context): String {
         if (!Prefs(context).weatherEnabled) return ""
-        if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return ""
-        val lm = context.getSystemService(LocationManager::class.java) ?: return ""
+        val best = locate(context) ?: return ""
+        return String.format(Locale.US, "%.2f,%.2f", best.latitude, best.longitude)
+    }
+
+    /** Für die Weltkarte reicht eine Nachkommastelle. */
+    fun forMap(context: Context): String {
+        if (!Prefs(context).mapLocationEnabled) return ""
+        val best = locate(context) ?: return ""
+        return String.format(Locale.US, "%.1f,%.1f", best.latitude, best.longitude)
+    }
+
+    private fun locate(context: Context): Location? {
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
         val last = runCatching {
             lm.getProviders(true)
                 .mapNotNull { lm.getLastKnownLocation(it) }
                 .maxByOrNull { it.time }
         }.getOrNull()
         val best = listOfNotNull(last, fresh).maxByOrNull { it.time }
-        if (best == null) {
-            requestOnce(lm)
-            return ""
-        }
-        return String.format(Locale.US, "%.2f,%.2f", best.latitude, best.longitude)
+        if (best == null) requestOnce(lm)
+        return best
     }
 
     @Suppress("DEPRECATION", "MissingPermission")

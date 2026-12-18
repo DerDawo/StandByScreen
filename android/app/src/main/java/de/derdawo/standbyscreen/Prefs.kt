@@ -23,6 +23,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("weather_enabled", false)
         set(v) = sp.edit().putBoolean("weather_enabled", v).apply()
 
+    /** Standort als Punkt auf der Weltkarte zeigen (braucht den ungefähren Standort, sonst Zeitzone). */
+    var mapLocationEnabled: Boolean
+        get() = sp.getBoolean("map_location_enabled", false)
+        set(v) = sp.edit().putBoolean("map_location_enabled", v).apply()
+
     /** Samsung-Tipp auf dem Startscreen wurde mit "Erledigt" ausgeblendet. */
     var samsungTipDismissed: Boolean
         get() = sp.getBoolean("samsung_tip_dismissed", false)
@@ -133,14 +138,15 @@ class DisplaySettings(context: Context) {
         /**
          * Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
-         * übernommen, der Kalender den von Six Caps, damit gespeicherte Auswahl und zuletzt
-         * gewählter Stil gültig bleiben.
+         * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
+         * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Badeen Display")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, "BadeenDisplay-Regular.ttf"
+            "Nunito-VariableFont_wght.ttf", null, null, null
         )
         const val CALENDAR_INDEX = 2
+        const val WORLDMAP_INDEX = 3
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

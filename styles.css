@@ -5,13 +5,6 @@
     font-style: normal;
 }
 
-@font-face {
-    font-family: 'Badeen';
-    src: url('./src/BadeenDisplay-Regular.ttf') format('opentype');
-    font-weight: 900;
-    font-style: normal;
-}
-
 :root {
     /* Abstand zur Kamera-Aussparung im Querformat (Android/iOS) */
     --safe-right: env(safe-area-inset-right, 0px);
