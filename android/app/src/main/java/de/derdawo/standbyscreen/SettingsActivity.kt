@@ -269,7 +269,7 @@ class SettingsActivity : Activity() {
             }
         })
         if (count > 0 && !PhotoStore.importing) {
-            add(ui.row("Alle Fotos entfernen", "Löscht nur die Kopien in StandBy, nicht die Galerie") {
+            add(ui.row("Alle Fotos entfernen", "Löscht nur die Kopien in Lumo, nicht die Galerie") {
                 android.app.AlertDialog.Builder(this)
                     .setTitle("Alle Fotos entfernen?")
                     .setMessage("Die Diashow ist danach leer. Deine Galerie bleibt unverändert.")
@@ -279,7 +279,7 @@ class SettingsActivity : Activity() {
             })
         }
         add(ui.hint("Die Foto-Ansicht zeigt deine Fotos als Diashow, rechts daneben Uhrzeit und Benachrichtigungen. " +
-            "StandBy sieht nur die Fotos, die du hier auswählst, und speichert sie verkleinert."))
+            "Lumo sieht nur die Fotos, die du hier auswählst, und speichert sie verkleinert."))
 
         add(ui.category("Benachrichtigungen"))
         val mode = prefs.notificationMode
@@ -301,7 +301,7 @@ class SettingsActivity : Activity() {
             }
         }
         add(ui.hint("Stumme und laufende Benachrichtigungen wie Musik oder Downloads erscheinen nicht. " +
-            "Blendet dein Sperrbildschirm Inhalte aus, zeigt StandBy im gesperrten Zustand nie den Text."))
+            "Blendet dein Sperrbildschirm Inhalte aus, zeigt Lumo im gesperrten Zustand nie den Text."))
     }
 
     private val NOTIFICATION_MODES = listOf(
@@ -455,7 +455,7 @@ class SettingsActivity : Activity() {
             add(ui.row(
                 "Nie in Standby versetzte Apps",
                 "Einstellungen › Akku › Hintergrundnutzungslimits › \"Nie in Standby versetzte Apps\" › " +
-                    "StandByScreen hinzufügen. Sonst kann One UI die Überwachung nach einiger Zeit stoppen."
+                    "Lumo hinzufügen. Sonst kann One UI die Überwachung nach einiger Zeit stoppen."
             ))
         }
     }
@@ -483,7 +483,7 @@ class SettingsActivity : Activity() {
                 Ui.ACCENT_TEXT
             )
             last == 0L -> Triple("Noch nicht geprüft", "Version ${Updater.shownVersion(this)}", Ui.TEXT_DIM)
-            else -> Triple("StandBy ist auf dem neuesten Stand", "Version ${Updater.shownVersion(this)}", Ui.OK)
+            else -> Triple("Lumo ist auf dem neuesten Stand", "Version ${Updater.shownVersion(this)}", Ui.OK)
         }
         add(ui.row(title, summary, summaryColor = color))
         Updater.userMessage?.let { if (!Updater.busy) add(ui.hint(it)) }
@@ -494,7 +494,7 @@ class SettingsActivity : Activity() {
             if (available) add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this) }, buttonLp)
             else add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true) }, buttonLp)
         }
-        add(ui.hint("StandBy sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."),
+        add(ui.hint("Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."),
             ui.lp(top = 12))
     }
 
