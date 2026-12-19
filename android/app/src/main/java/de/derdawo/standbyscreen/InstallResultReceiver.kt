@@ -19,12 +19,12 @@ class InstallResultReceiver : BroadcastReceiver() {
                 }
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { context.startActivity(confirm) }
-                Updater.reportInstallResult("Bitte das Update bestätigen", "Warte auf Bestätigung im System-Dialog")
+                Updater.onConfirmationNeeded(confirm)
             }
-            PackageInstaller.STATUS_SUCCESS -> Updater.reportInstallResult("Update installiert", "APK installiert")
+            PackageInstaller.STATUS_SUCCESS -> Updater.onInstallFinished("Update installiert", "APK installiert")
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Status $status"
-                Updater.reportInstallResult("Update abgebrochen", "APK-Installation abgebrochen: $msg")
+                Updater.onInstallFinished("Update abgebrochen", "APK-Installation abgebrochen: $msg")
             }
         }
     }

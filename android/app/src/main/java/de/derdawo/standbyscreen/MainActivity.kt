@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -29,6 +30,8 @@ class MainActivity : Activity() {
     private var statusDot: View? = null
     private var statusTitle: TextView? = null
     private var statusDesc: TextView? = null
+    private var updateBar: ProgressBar? = null
+    private var updateText: TextView? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -68,12 +71,17 @@ class MainActivity : Activity() {
         if (prefs.autoStandbyEnabled && !StandbyStatus.serviceRunning) StandbyMonitorService.start(this)
         handler.post(ticker)
         Updater.onStateChanged = { build() }
+        Updater.onProgress = {
+            updateBar?.let { bar -> with(ui) { bar.setFraction(Updater.downloadFraction) } }
+            updateText?.text = Updater.progressText()
+        }
         Updater.checkAsync(this)
     }
 
     override fun onPause() {
         handler.removeCallbacks(ticker)
         Updater.onStateChanged = null
+        Updater.onProgress = null
         super.onPause()
     }
 
@@ -87,6 +95,7 @@ class MainActivity : Activity() {
     private fun build() {
         content.removeAllViews()
         statusDot = null; statusTitle = null; statusDesc = null
+        updateBar = null; updateText = null
 
         val auto = prefs.autoStandbyEnabled
         val missing = Permissions.missing(this)
@@ -136,7 +145,28 @@ class MainActivity : Activity() {
 
         // Update nur zeigen, wenn eins bereitsteht, das der Nutzer anstoßen muss
         // (reine Web-Updates laufen still im Hintergrund)
-        if (Updater.nativeUpdateAvailable(this)) {
+        val phase = Updater.phase
+        if (phase != Updater.Phase.IDLE) {
+            // Update läuft: Fortschritt zeigen, Karte nicht mehr antippbar (außer Bestätigung erneut öffnen)
+            content.addView(ui.card(highlight = Ui.ACCENT).apply {
+                val title = when (phase) {
+                    Updater.Phase.DOWNLOADING -> "Update wird heruntergeladen"
+                    Updater.Phase.INSTALLING -> "Update wird installiert"
+                    else -> "Bitte das Update bestätigen"
+                }
+                if (phase == Updater.Phase.CONFIRMING) {
+                    addView(ui.row(title, Updater.progressText() + " Tippen, um den Dialog erneut zu öffnen.",
+                        summaryColor = Ui.WARN) { Updater.reopenConfirmation(this@MainActivity) })
+                } else {
+                    val row = ui.row(title, Updater.progressText(), summaryColor = Ui.ACCENT_TEXT)
+                    addView(row)
+                    val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
+                    addView(bar, ui.lp().apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16); bottomMargin = ui.dp(12) })
+                    updateBar = bar
+                    updateText = (row.getChildAt(0) as? LinearLayout)?.getChildAt(1) as? TextView
+                }
+            }, ui.lp(top = 12))
+        } else if (Updater.nativeUpdateAvailable(this)) {
             content.addView(ui.card(highlight = Ui.ACCENT).apply {
                 addView(ui.row(
                     "Update verfügbar",
@@ -144,7 +174,11 @@ class MainActivity : Activity() {
                         if (it.isEmpty()) "Tippen zum Aktualisieren." else "Version $it ist bereit. Tippen zum Aktualisieren."
                     },
                     summaryColor = Ui.ACCENT_TEXT
-                ) { Updater.updateNow(this@MainActivity) })
+                ) {
+                    Updater.updateNow(this@MainActivity)
+                    // Sofort sperren und Fortschritt zeigen, nicht erst nach der ersten Rückmeldung
+                    build()
+                })
             }, ui.lp(top = 12))
         }
 

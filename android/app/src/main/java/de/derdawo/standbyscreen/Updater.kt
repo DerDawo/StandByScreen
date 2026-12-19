@@ -48,6 +48,8 @@ object Updater {
     private const val CHANNEL_UPDATES = "updates"
     private const val NOTIF_UPDATE = 3
     private const val MIN_CHECK_INTERVAL_MS = 10 * 60 * 1000L
+    private const val STUCK_TIMEOUT_MS = 3 * 60 * 1000L
+    private const val PROGRESS_INTERVAL_MS = 150L
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -68,6 +70,67 @@ object Updater {
 
     /** Läuft gerade eine Prüfung oder Installation? */
     val busy: Boolean get() = checking.get() || installing.get()
+
+    /** Schritt des App-Updates (neue APK), damit die Oberfläche genau sagen kann, was passiert. */
+    enum class Phase { IDLE, DOWNLOADING, INSTALLING, CONFIRMING }
+
+    @Volatile var phase: Phase = Phase.IDLE
+        private set
+    /** Bisher heruntergeladene Bytes der APK. */
+    @Volatile var downloadedBytes: Long = 0
+        private set
+    /** Größe der APK laut Server (-1 = unbekannt). */
+    @Volatile var totalBytes: Long = -1
+        private set
+    /** Läuft gerade ein App-Update (vom Antippen bis zum Ergebnis des System-Installers)? */
+    val nativeUpdateRunning: Boolean get() = phase != Phase.IDLE
+
+    /** Wird auf dem Main-Thread aufgerufen, wenn der Download vorankommt (ohne Statuswechsel). */
+    @Volatile var onProgress: (() -> Unit)? = null
+
+    /** Bestätigungsdialog des Systems, falls der Nutzer ihn weggewischt hat und erneut öffnen will. */
+    @Volatile private var confirmIntent: Intent? = null
+
+    /** Download-Fortschritt 0..1, oder `null`, wenn die Größe unbekannt ist. */
+    val downloadFraction: Float?
+        get() = totalBytes.takeIf { it > 0 }?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
+
+    /** Fortschritt in Worten, z. B. „12,3 von 25,0 MB · 49 %“. */
+    fun progressText(): String = when (phase) {
+        Phase.DOWNLOADING -> {
+            val f = downloadFraction
+            when {
+                downloadedBytes == 0L -> "Download startet …"
+                f == null -> "${mb(downloadedBytes)} MB"
+                else -> "${mb(downloadedBytes)} von ${mb(totalBytes)} MB · ${(f * 100).toInt()} %"
+            }
+        }
+        Phase.INSTALLING -> "Wird an Android übergeben …"
+        Phase.CONFIRMING -> "Android fragt nach, ob Lumo aktualisiert werden darf."
+        Phase.IDLE -> ""
+    }
+
+    private fun mb(bytes: Long) = String.format(java.util.Locale.GERMANY, "%.1f", bytes / 1_000_000.0)
+
+    /** Hängt das Update fest (z. B. Dialog ohne Rückmeldung geschlossen), Knopf wieder freigeben. */
+    private val stuckReset = Runnable {
+        if (phase != Phase.IDLE) {
+            endNativeUpdate()
+            report(null, "Keine Rückmeldung vom Installer, Update zurückgesetzt")
+        }
+    }
+
+    private fun enterPhase(p: Phase) {
+        phase = p
+        main.removeCallbacks(stuckReset)
+        if (p == Phase.INSTALLING || p == Phase.CONFIRMING) main.postDelayed(stuckReset, STUCK_TIMEOUT_MS)
+    }
+
+    private fun endNativeUpdate() {
+        enterPhase(Phase.IDLE)
+        confirmIntent = null
+        installing.set(false)
+    }
 
     private fun report(user: String?, detail: String) {
         userMessage = user
@@ -264,7 +327,36 @@ object Updater {
         }
     }
 
-    private fun download(url: String): ByteArray {
+    private fun download(url: String): ByteArray = open(url) { conn -> conn.inputStream.use { it.readBytes() } }
+
+    /** Lädt [url] nach [target] und meldet dabei (gedrosselt) den Fortschritt an [onBytes]. */
+    private fun downloadTo(url: String, target: File, onBytes: (done: Long, total: Long) -> Unit) = open(url) { conn ->
+        val total = conn.contentLengthLong
+        var done = 0L
+        var lastReport = 0L
+        onBytes(0, total)
+        conn.inputStream.use { input ->
+            target.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    done += n
+                    val now = System.currentTimeMillis()
+                    if (now - lastReport >= PROGRESS_INTERVAL_MS) {
+                        lastReport = now
+                        onBytes(done, total)
+                    }
+                }
+            }
+        }
+        if (total > 0 && done != total) throw java.io.IOException("Download unvollständig ($done von $total Bytes)")
+        onBytes(done, total)
+    }
+
+    /** Öffnet [url] (Weiterleitungen inklusive, z. B. zu GitHubs Speicher) und gibt die Antwort an [read]. */
+    private fun <T> open(url: String, read: (HttpURLConnection) -> T): T {
         var current = URL(url)
         repeat(5) {
             val conn = (current.openConnection() as HttpURLConnection).apply {
@@ -281,7 +373,7 @@ object Updater {
                     return@repeat
                 }
                 if (code != 200) throw java.io.IOException("HTTP $code für $current")
-                return conn.inputStream.use { it.readBytes() }
+                return read(conn)
             } finally {
                 conn.disconnect()
             }
@@ -327,21 +419,36 @@ object Updater {
      */
     fun installNativeUpdate(context: Context) {
         val app = context.applicationContext
+        // Schon unterwegs: kein zweiter Download, egal wie oft getippt wird
         if (!installing.compareAndSet(false, true)) return
+        downloadedBytes = 0
+        totalBytes = -1
+        confirmIntent = null
+        enterPhase(Phase.DOWNLOADING)
         report(null, "Lade APK herunter …")
         executor.execute {
+            val apk = File(app.cacheDir, "StandByScreen.apk")
             try {
-                val apk = download(BASE + "StandByScreen.apk")
+                downloadTo(BASE + "StandByScreen.apk", apk) { done, total ->
+                    downloadedBytes = done
+                    totalBytes = total
+                    main.post { onProgress?.invoke() }
+                }
+                main.post { enterPhase(Phase.INSTALLING); onStateChanged?.invoke() }
                 val installer = app.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
                     setAppPackageName(app.packageName)
+                    setSize(apk.length())
                     if (Build.VERSION.SDK_INT >= 31) {
                         setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                     }
                 }
                 val id = installer.createSession(params)
                 installer.openSession(id).use { session ->
-                    session.openWrite("StandByScreen.apk", 0, apk.size.toLong()).use { it.write(apk) }
+                    session.openWrite("StandByScreen.apk", 0, apk.length()).use { out ->
+                        apk.inputStream().use { it.copyTo(out) }
+                        session.fsync(out)
+                    }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                         (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                     val result = PendingIntent.getBroadcast(
@@ -349,17 +456,40 @@ object Updater {
                     )
                     session.commit(result.intentSender)
                 }
+                // Weiter geht es in [InstallResultReceiver]; bis dahin bleibt der Knopf gesperrt
                 lastDetail = "APK an den Installer übergeben"
             } catch (e: Exception) {
                 Log.w(TAG, "App-Update fehlgeschlagen", e)
                 userMessage = "Update hat nicht geklappt. Bitte später noch einmal versuchen."
                 lastDetail = "APK-Installation fehlgeschlagen: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
+                main.post { endNativeUpdate() }
             } finally {
-                installing.set(false)
+                apk.delete()
                 main.post { onStateChanged?.invoke() }
             }
         }
     }
 
-    internal fun reportInstallResult(user: String?, detail: String) = report(user, detail)
+    /** Bestätigungsdialog des Systems erneut öffnen (falls weggewischt). */
+    fun reopenConfirmation(activity: android.app.Activity) {
+        val intent = confirmIntent ?: return
+        runCatching { activity.startActivity(intent) }
+    }
+
+    /** Android verlangt eine Bestätigung; [intent] öffnet den System-Dialog. */
+    internal fun onConfirmationNeeded(intent: Intent?) {
+        main.post {
+            confirmIntent = intent
+            enterPhase(Phase.CONFIRMING)
+            report(null, "Warte auf Bestätigung im System-Dialog")
+        }
+    }
+
+    /** Endergebnis des System-Installers (installiert oder abgebrochen). */
+    internal fun onInstallFinished(user: String?, detail: String) {
+        main.post {
+            endNativeUpdate()
+            report(user, detail)
+        }
+    }
 }

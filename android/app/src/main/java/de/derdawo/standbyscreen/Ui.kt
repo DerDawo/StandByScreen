@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
 
@@ -163,6 +164,28 @@ class Ui(private val a: Activity) {
     }
 
     fun primaryButton(label: String, onClick: () -> Unit) = button(label, ACCENT, Color.BLACK, 16f, onClick)
+
+    /** Ausgegrauter Knopf ohne Funktion, z. B. solange eine angestoßene Aktion läuft. */
+    fun disabledButton(label: String) = button(label, Color.rgb(44, 48, 45), TEXT_DISABLED, 16f) {}.apply {
+        isClickable = false
+        isFocusable = false
+        isEnabled = false
+        background = rounded(Color.rgb(44, 48, 45), 24)
+    }
+
+    /** Fortschrittsbalken im Akzent-Grün; [fraction] `null` = unbestimmt (läuft hin und her). */
+    fun progressBar(fraction: Float?) = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
+        max = 1000
+        progressTintList = ColorStateList.valueOf(ACCENT)
+        progressBackgroundTintList = ColorStateList.valueOf(TONAL)
+        indeterminateTintList = ColorStateList.valueOf(ACCENT)
+        setFraction(fraction)
+    }
+
+    fun ProgressBar.setFraction(fraction: Float?) {
+        isIndeterminate = fraction == null
+        if (fraction != null) progress = (fraction * 1000).toInt()
+    }
 
     fun tonalButton(label: String, onClick: () -> Unit) = button(label, TONAL, TONAL_TEXT, 14f, onClick).apply {
         setPadding(dp(20), dp(10), dp(20), dp(10))

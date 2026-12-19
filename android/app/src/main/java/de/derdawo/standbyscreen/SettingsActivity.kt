@@ -18,6 +18,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.CheckBox
 import android.widget.ScrollView
 import android.widget.TextView
@@ -91,11 +92,13 @@ class SettingsActivity : Activity() {
         build()
         handler.post(ticker)
         if (page == PAGE_UPDATES || page == PAGE_INFO) Updater.onStateChanged = { build() }
+        if (page == PAGE_UPDATES) Updater.onProgress = { updateProgress() }
     }
 
     override fun onPause() {
         handler.removeCallbacks(ticker)
         Updater.onStateChanged = null
+        Updater.onProgress = null
         super.onPause()
     }
 
@@ -145,6 +148,7 @@ class SettingsActivity : Activity() {
     private fun build() {
         content.removeAllViews()
         liveText = null
+        progressViews = null
         when (page) {
             PAGE_STYLE -> buildStyle()
             PAGE_COLORS -> buildColors()
@@ -496,7 +500,14 @@ class SettingsActivity : Activity() {
         val last = Updater.lastCheck(this)
         val available = Updater.updateAvailable(this)
         val latest = Updater.latestVersion(this)
+        val phase = Updater.phase
         val (title, summary, color) = when {
+            phase == Updater.Phase.DOWNLOADING -> Triple(
+                if (latest.isEmpty()) "Update wird heruntergeladen" else "Version $latest wird heruntergeladen",
+                Updater.progressText(), Ui.ACCENT_TEXT
+            )
+            phase == Updater.Phase.INSTALLING -> Triple("Update wird installiert", Updater.progressText(), Ui.ACCENT_TEXT)
+            phase == Updater.Phase.CONFIRMING -> Triple("Bitte das Update bestätigen", Updater.progressText(), Ui.WARN)
             Updater.busy -> Triple(
                 if (available) "Wird aktualisiert …" else "Suche nach Updates …",
                 "Einen Moment.", Ui.TEXT_DIM
@@ -509,17 +520,41 @@ class SettingsActivity : Activity() {
             last == 0L -> Triple("Noch nicht geprüft", "Version ${Updater.shownVersion(this)}", Ui.TEXT_DIM)
             else -> Triple("Lumo ist auf dem neuesten Stand", "Version ${Updater.shownVersion(this)}", Ui.OK)
         }
-        add(ui.row(title, summary, summaryColor = color))
+        val statusRow = ui.row(title, summary, summaryColor = color)
+        add(statusRow)
+        if (phase == Updater.Phase.DOWNLOADING || phase == Updater.Phase.INSTALLING) {
+            val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
+            add(bar, ui.lp(top = 4).apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16) })
+            // Laufender Download: nur Balken und Text auffrischen, nicht die ganze Seite
+            val summaryView = (statusRow.getChildAt(0) as? LinearLayout)?.getChildAt(1) as? TextView
+            progressViews = bar to summaryView
+        }
         Updater.userMessage?.let { if (!Updater.busy) add(ui.hint(it)) }
         add(ui.row("Zuletzt geprüft", if (last == 0L) "Nie" else
             DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)))
         val buttonLp = ui.lp(top = 16, wrap = true).apply { leftMargin = ui.dp(16) }
-        if (!Updater.busy) {
-            if (available) add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this) }, buttonLp)
-            else add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true) }, buttonLp)
+        when {
+            phase == Updater.Phase.CONFIRMING ->
+                add(ui.tonalButton("Bestätigung erneut öffnen") { Updater.reopenConfirmation(this) }, buttonLp)
+            phase != Updater.Phase.IDLE ->
+                add(ui.disabledButton(if (phase == Updater.Phase.DOWNLOADING) "Wird heruntergeladen …" else "Wird installiert …"), buttonLp)
+            Updater.busy ->
+                add(ui.disabledButton(if (available) "Wird aktualisiert …" else "Suche läuft …"), buttonLp)
+            available -> add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this); build() }, buttonLp)
+            else -> add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true); build() }, buttonLp)
         }
         add(ui.hint("Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."),
             ui.lp(top = 12))
+    }
+
+    /** Balken und Fortschrittstext des laufenden APK-Downloads, aktualisiert über [Updater.onProgress]. */
+    private var progressViews: Pair<ProgressBar, TextView?>? = null
+
+    private fun updateProgress() {
+        val (bar, text) = progressViews ?: return
+        if (Updater.phase != Updater.Phase.DOWNLOADING) return
+        with(ui) { bar.setFraction(Updater.downloadFraction) }
+        text?.text = Updater.progressText()
     }
 
     private fun buildInfo() {
