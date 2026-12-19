@@ -10,7 +10,7 @@ Build auf `main` landet als Update in der App.
 
 ## Neu seit 1.0.0 (Vorschau auf 1.1.0)
 
-*18. bis 19. Dezember 2026 · Builds 1.0.0-dev.38 bis 1.0.0-dev.80*
+*Seit 18. Dezember 2026 · ab Build 1.0.0-dev.38*
 
 Das bisher größte Update: fünf neue Uhr-Stile, Homescreen-Widgets, ein neues
 Icon und ein neuer Name.
@@ -41,6 +41,8 @@ Icon und ein neuer Name.
   bis 6×6. Antippen öffnet den Standby mit genau dieser Uhr. Hintergrund-Deckkraft
   und Farbpalette lassen sich je Widget einstellen. Die Widget-Auswahl zeigt eine
   echte Vorschau.
+- **Was ist neu:** alle Release Notes jetzt auch in der App, auf dem Startscreen
+  unter „App“ und auf der Updates-Seite.
 - **Update mit Fortschrittsanzeige:** beim App-Update siehst du, wie weit der
   Download ist (MB und Prozent), und der Knopf lässt sich währenddessen nicht
   doppelt antippen.
