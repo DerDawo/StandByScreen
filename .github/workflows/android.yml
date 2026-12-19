@@ -13,6 +13,7 @@ on:
       - "components/**"
       - "src/**"
       - "images/**"
+      - "CHANGELOG.md"
       - ".github/workflows/android.yml"
     tags:
       # Versions-Tags, mit oder ohne "v" davor (v1.2.0 oder 1.2.0)
@@ -131,7 +132,7 @@ jobs:
           cat update.json
           # Web-App für Updates ohne APK (gleiche Dateien wie copyWebAssets in build.gradle.kts).
           # update.json liegt mit drin, damit die App prüfen kann, ob das ZIP zum Build passt.
-          (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json components src images)
+          (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json CHANGELOG.md components src images)
           zip -q web.zip update.json
           {
             echo "Version $APP_VERSION_NAME, automatisch gebaut aus Commit ${{ github.sha }}."

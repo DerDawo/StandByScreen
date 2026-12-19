@@ -10,7 +10,7 @@ val webAssetsDir = layout.buildDirectory.dir("generated/webassets")
 
 val copyWebAssets by tasks.registering(Sync::class) {
     from(webRoot) {
-        include("index.html", "script.js", "styles.css", "manifest.json")
+        include("index.html", "script.js", "styles.css", "manifest.json", "CHANGELOG.md")
         include("components/**", "src/**", "images/**")
     }
     into(webAssetsDir.map { it.dir("web") })

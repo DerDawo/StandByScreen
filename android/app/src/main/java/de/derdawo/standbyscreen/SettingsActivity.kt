@@ -39,6 +39,7 @@ class SettingsActivity : Activity() {
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
         const val PAGE_INFO = "info"
+        const val PAGE_NOTES = "notes"
         private const val REQ_LOCATION = 23
         private const val REQ_MAP_LOCATION = 44
         private const val REQ_PHOTOS = 49
@@ -142,6 +143,7 @@ class SettingsActivity : Activity() {
         PAGE_DIM -> "Abdunkeln"
         PAGE_AUTOMATIC -> "Automatik"
         PAGE_UPDATES -> "Updates"
+        PAGE_NOTES -> "Was ist neu"
         else -> "Info"
     }
 
@@ -156,6 +158,7 @@ class SettingsActivity : Activity() {
             PAGE_DIM -> buildDim()
             PAGE_AUTOMATIC -> buildAutomatic()
             PAGE_UPDATES -> buildUpdates()
+            PAGE_NOTES -> buildNotes()
             else -> buildInfo()
         }
     }
@@ -545,6 +548,41 @@ class SettingsActivity : Activity() {
         }
         add(ui.hint("Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."),
             ui.lp(top = 12))
+        add(ui.row("Was ist neu", "Release Notes aller Versionen", trailingIcon = R.drawable.ic_chevron) {
+            startActivity(intent(this, PAGE_NOTES))
+        }, ui.lp(top = 8))
+    }
+
+    /** Release Notes aller Versionen aus CHANGELOG.md, die neueste oben, je Version eine Karte. */
+    private fun buildNotes() {
+        val releases = ReleaseNotes.read(this)?.let(ReleaseNotes::parse).orEmpty()
+        if (releases.isEmpty()) {
+            add(ui.hint("Die Release Notes konnten nicht geladen werden."), ui.lp(top = 8))
+            return
+        }
+        add(ui.hint("Installiert: Version ${Updater.shownVersion(this)}"))
+        releases.forEachIndexed { i, r ->
+            val card = ui.card(highlight = if (i == 0) Ui.ACCENT else null).apply {
+                setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14))
+                addView(ui.text(r.title, 18f, Ui.TEXT, bold = true))
+                if (r.meta.isNotEmpty()) addView(ui.text(r.meta, 12f, Ui.TEXT_DIM), ui.lp(top = 4))
+                if (r.intro.isNotEmpty()) addView(ui.text(r.intro, 14f, Ui.TEXT), ui.lp(top = 10))
+                r.groups.forEach { g ->
+                    if (g.title.isNotEmpty()) addView(ui.text(g.title, 13f, Ui.ACCENT_TEXT, bold = true), ui.lp(top = 14))
+                    g.items.forEach { item -> addView(bullet(item), ui.lp(top = 6)) }
+                }
+            }
+            add(card, ui.lp(top = if (i == 0) 8 else 12).apply { leftMargin = ui.dp(12); rightMargin = ui.dp(12) })
+        }
+    }
+
+    private fun bullet(item: CharSequence) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(ui.dot(Ui.ACCENT_TEXT), LinearLayout.LayoutParams(ui.dp(5), ui.dp(5)).apply {
+            topMargin = ui.dp(8); rightMargin = ui.dp(12)
+        })
+        addView(ui.text(item, 14f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     /** Balken und Fortschrittstext des laufenden APK-Downloads, aktualisiert über [Updater.onProgress]. */
