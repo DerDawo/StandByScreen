@@ -4,7 +4,7 @@
     <string name="standby_label">Lumo</string>
     <string name="widget_nunito_label">Nunito-Uhr</string>
     <string name="widget_analog_label">Analoguhr</string>
-    <string name="widget_loadbar_label">Ladebalken-Uhr</string>
+    <string name="widget_loadbar_label">Digital-Uhr</string>
     <string name="widget_nunito_description">Große Ziffern in den Farben der Palette</string>
     <string name="widget_analog_description">Striche bis an den Rand, mit Sekundenzeiger</string>
     <string name="widget_loadbar_description">Balken am Rand und 7-Segment-Ziffern</string>

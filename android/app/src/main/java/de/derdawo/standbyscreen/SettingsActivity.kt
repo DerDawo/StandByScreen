@@ -186,23 +186,23 @@ class SettingsActivity : Activity() {
                     leftMargin = ui.dp(8)
                 })
                 val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
-                if (DisplaySettings.FONT_FILES[i] == null) {
-                    addView(ImageView(this@SettingsActivity).apply {
+                when {
+                    i == 0 -> addView(
+                        NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED),
+                        LinearLayout.LayoutParams(ui.dp(84), ui.dp(44))
+                    )
+                    i == DisplaySettings.CALENDAR_INDEX || i == DisplaySettings.PHOTOS_INDEX ->
+                        addView(previewWithTime(i == DisplaySettings.PHOTOS_INDEX, previewColor))
+                    else -> addView(ImageView(this@SettingsActivity).apply {
                         setImageResource(
                             when (i) {
-                                DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
                                 DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
                                 DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
-                                DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
                                 else -> R.drawable.ic_analog_preview
                             }
                         )
                         imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
                     }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(28)))
-                } else {
-                    addView(ui.text("21:47", 28f, previewColor).apply {
-                        fontPreview(i)?.let { typeface = it }
-                    })
                 }
                 setOnClickListener {
                     if (active[i] && active.count { it } == 1) {
@@ -248,7 +248,7 @@ class SettingsActivity : Activity() {
 
     /** Foto-Ansicht (#49): Fotos über den System-Fotopicker, Benachrichtigungen mit Datenschutz-Stufe. */
     private fun buildPhotos() {
-        add(ui.category("Fotos"))
+        add(ui.category("Galerie"))
         val count = PhotoStore.count(this)
         add(ui.row(
             "Fotos hinzufügen",
@@ -278,7 +278,7 @@ class SettingsActivity : Activity() {
                     .show()
             })
         }
-        add(ui.hint("Die Foto-Ansicht zeigt deine Fotos als Diashow, rechts daneben Uhrzeit und Benachrichtigungen. " +
+        add(ui.hint("Die Galerie zeigt deine Fotos als Diashow, rechts daneben Uhrzeit und Benachrichtigungen. " +
             "Lumo sieht nur die Fotos, die du hier auswählst, und speichert sie verkleinert."))
 
         add(ui.category("Benachrichtigungen"))
@@ -313,6 +313,30 @@ class SettingsActivity : Activity() {
 
     private fun hasLocation() =
         checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Vorschau für Kalender und Galerie: die Uhrzeit als Text statt Balken, daneben die
+     * Monatskarte (Kalender, rechts) bzw. das Foto (Galerie, links).
+     */
+    private fun previewWithTime(photos: Boolean, color: Int) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val time = ui.text("12:43", 16f, color).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val image = ImageView(this@SettingsActivity).apply {
+            setImageResource(if (photos) R.drawable.ic_photos_preview else R.drawable.ic_calendar_preview)
+            imageTintList = android.content.res.ColorStateList.valueOf(color)
+        }
+        val imageLp = LinearLayout.LayoutParams(ui.dp(if (photos) 35 else 25), ui.dp(28))
+        if (photos) {
+            addView(image, imageLp)
+            addView(time, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = ui.dp(6) })
+        } else {
+            addView(time, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.dp(6) })
+            addView(image, imageLp)
+        }
+    }
 
     /** Die Schriften der Uhren liegen in den Web-Assets (src/). */
     private fun fontPreview(i: Int): Typeface? = runCatching {
