@@ -12,8 +12,7 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_clock"
-    android:previewImage="@mipmap/ic_launcher"
-    android:previewLayout="@layout/widget_preview_nunito"
+    android:previewImage="@drawable/widget_preview_nunito"
     android:description="@string/widget_nunito_description"
     android:configure="de.derdawo.standbyscreen.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional" />

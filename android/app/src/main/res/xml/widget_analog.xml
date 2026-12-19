@@ -12,7 +12,7 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_analog"
-    android:previewImage="@drawable/ic_analog_preview"
+    android:previewImage="@drawable/widget_preview_analog"
     android:description="@string/widget_analog_description"
     android:configure="de.derdawo.standbyscreen.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional" />
