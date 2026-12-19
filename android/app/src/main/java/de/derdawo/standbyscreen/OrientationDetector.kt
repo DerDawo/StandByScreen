@@ -28,6 +28,7 @@ class OrientationDetector(
     private val g = FloatArray(3)
     private var candidate: Boolean? = null
     private var candidateSince = 0L
+    private var lastEventAt = 0L
     var landscape = false
         private set
 
@@ -35,6 +36,19 @@ class OrientationDetector(
         if (running || sensor == null) return
         running = true
         candidate = null
+        lastEventAt = SystemClock.elapsedRealtime()
+        sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+    }
+
+    /**
+     * Manche Geräte (u. a. Samsung) liefern bei ausgeschaltetem Bildschirm still keine
+     * Sensorwerte mehr. Kam länger nichts, den Sensor neu anmelden; der Zustand bleibt.
+     */
+    fun restartIfStale() {
+        if (!running || sensor == null) return
+        if (SystemClock.elapsedRealtime() - lastEventAt < 4_000) return
+        sensorManager.unregisterListener(this)
+        lastEventAt = SystemClock.elapsedRealtime()
         sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
     }
 
@@ -49,6 +63,7 @@ class OrientationDetector(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
+        lastEventAt = SystemClock.elapsedRealtime()
         // Tiefpass, damit kurze Erschütterungen nicht zählen
         val a = 0.8f
         for (i in 0..2) g[i] = a * g[i] + (1 - a) * event.values[i]
