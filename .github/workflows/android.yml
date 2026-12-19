@@ -91,11 +91,23 @@ jobs:
           name: StandByScreen-${{ env.APP_VERSION_NAME }}
           path: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
 
+      - name: Release Notes aus CHANGELOG.md holen
+        run: |
+          # Abschnitt "## <Version>" für Tag-Builds, sonst der oberste Abschnitt (Neu seit ...)
+          extract() { awk -v h="$1" '
+            /^## / { if (found) exit; if (h == "" || $0 == "## " h || index($0, "## " h " ") == 1) { found = 1; next } }
+            found && !/^---$/ { print }' ../CHANGELOG.md; }
+          extract "$APP_VERSION_NAME" > notes-version.md
+          extract "" > notes-latest.md
+          [ -s notes-version.md ] || cp notes-latest.md notes-version.md
+          echo "Release Notes:"; cat notes-version.md
+
       - name: Release mit APK (nur bei Versions-Tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: Version ${{ env.APP_VERSION_NAME }}
+          body_path: android/notes-version.md
           files: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
 
       # Update-Kanal: jeder Push auf main und jeder Versions-Tag landet im Release "Neueste APK"
@@ -121,6 +133,15 @@ jobs:
           # update.json liegt mit drin, damit die App prüfen kann, ob das ZIP zum Build passt.
           (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json components src images)
           zip -q web.zip update.json
+          {
+            echo "Version $APP_VERSION_NAME, automatisch gebaut aus Commit ${{ github.sha }}."
+            echo "Direkter Download: https://github.com/${{ github.repository }}/releases/latest/download/StandByScreen.apk"
+            echo
+            echo "## Was ist neu"
+            cat notes-latest.md
+            echo
+            echo "Alle Versionen: [Release Notes](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)"
+          } > notes-latest-body.md
 
       - name: Aktuelle APK als Release "Neueste APK" veröffentlichen (Push auf main oder Versions-Tag)
         if: steps.channel.outputs.publish == 'true'
@@ -128,9 +149,7 @@ jobs:
         with:
           tag_name: apk-latest
           name: Neueste APK
-          body: |
-            Version ${{ env.APP_VERSION_NAME }}, automatisch gebaut aus Commit ${{ github.sha }}.
-            Direkter Download: https://github.com/${{ github.repository }}/releases/latest/download/StandByScreen.apk
+          body_path: android/notes-latest-body.md
           make_latest: true
           overwrite_files: true
           files: |

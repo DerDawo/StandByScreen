@@ -1,0 +1,167 @@
+# Release Notes
+
+Alle Versionen von Lumo (früher StandByScreen), die neueste zuerst.
+
+Die Versionen vor 1.0.0 wurden nachträglich nummeriert, damals gab es noch keine
+Versions-Tags. Die Build-Nummern sind die Nummern der automatischen Builds; jeder
+Build auf `main` landet als Update in der App.
+
+---
+
+## Neu seit 1.0.0 (Vorschau auf 1.1.0)
+
+*18. bis 19. Dezember 2026 · Builds 1.0.0-dev.38 bis 1.0.0-dev.80*
+
+Das bisher größte Update: fünf neue Uhr-Stile, Homescreen-Widgets, ein neues
+Icon und ein neuer Name.
+
+### Neu
+- **Die App heißt jetzt Lumo.** Name im Launcher, auf dem Startbildschirm, in
+  Benachrichtigungen und Einstellungen. Updates laufen wie gewohnt weiter.
+- **Neues App-Icon:** der Doppelpunkt der Uhr, als Adaptive Icon und ab
+  Android 13 auch als Themed Icon in den Farben des Hintergrundbilds.
+- **Uhr-Stil „Analog“:** eine analoge Uhr über den ganzen Bildschirm, als
+  abgerundetes Rechteck mit Strichen bis zum Rand und ohne Ziffern. Die Striche
+  laufen durch die Palettenfarben, die Zeiger gleiten beim Öffnen von 12 Uhr auf
+  die aktuelle Zeit. Ersetzt den Stil „Kenia“.
+- **Uhr-Stil „Kalender“:** große Uhr links, darüber Wetter und Akkustand, darunter
+  das Datum, rechts der aktuelle Monat. Das Wetter kommt über den ungefähren
+  Standort und lässt sich abschalten. Ersetzt den Stil „Six Caps“.
+- **Uhr-Stil „Weltkarte“:** eine Punktkarte der Welt mit Tag-Nacht-Grenze nach
+  dem echten Sonnenstand, auf Wunsch mit deinem ungefähren Standort. Funktioniert
+  komplett offline. Ersetzt den Stil „Badeen“.
+- **Uhr-Stil „Digital“:** zwei Balken laden sich am Bildschirmrand auf, außen die
+  Stunde, innen die Minute, in der Mitte 7-Segment-Ziffern mit Sekunden, jede
+  Ziffer in einer Palettenfarbe.
+- **Uhr-Stil „Galerie“:** eine Diashow deiner Fotos mit Datum, Uhr und bis zu
+  drei Benachrichtigungen daneben. Fotos werden über den System-Fotopicker
+  ausgewählt, ohne Zugriff auf die ganze Galerie. Wie viel von Benachrichtigungen
+  zu sehen ist, lässt sich einstellen; geheime Inhalte bleiben immer verborgen.
+- **Homescreen-Widgets** für Nunito, Analog und Digital, frei skalierbar von 1×1
+  bis 6×6. Antippen öffnet den Standby mit genau dieser Uhr. Hintergrund-Deckkraft
+  und Farbpalette lassen sich je Widget einstellen. Die Widget-Auswahl zeigt eine
+  echte Vorschau.
+- **Update mit Fortschrittsanzeige:** beim App-Update siehst du, wie weit der
+  Download ist (MB und Prozent), und der Knopf lässt sich währenddessen nicht
+  doppelt antippen.
+
+### Verbessert
+- Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
+- Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
+  landet immer genau auf der nächsten Uhr.
+
+### Behoben
+- Der automatische Start beim kabellosen Laden im Querformat klappt jetzt
+  zuverlässig, auch unter Android 15 und wenn das Handy erst verzögert sperrt.
+- Ein in den Hintergrund geschickter Standby gilt nicht mehr dauerhaft als offen.
+
+---
+
+## 1.0.0
+
+*18. Dezember 2026 · Builds 1.0.0-dev.11 bis 1.0.0-dev.35*
+
+Die erste richtige Version: Die App aktualisiert sich selbst, hat einen neuen
+Startscreen und alle Einstellungen an einem Ort.
+
+### Neu
+- **Updates direkt in der App.** Kleine Änderungen kommen still im Hintergrund,
+  größere App-Updates installierst du mit einem Fingertipp.
+- **Splash-Screen** mit dem App-Icon beim Start, ohne künstliche Wartezeit.
+- **Neuer Startscreen** mit großem Knopf „Standby öffnen“, einer Status-Karte für
+  die Automatik und Hinweisen nur dann, wenn wirklich etwas fehlt.
+- **Alle Einstellungen im Startscreen**, sortiert nach „Uhr“ (Uhr-Stil, Farben,
+  Ziffern verdrehen, Abdunkeln) und „App“ (Automatik, Updates, Info).
+- **Mehrere Uhr-Stile gleichzeitig wählen:** im Standby wischst du nur durch die
+  Stile, die du ausgewählt hast.
+- **Automatik einstellbar:** wähle, ob der Standby beim Laden per Kabel, kabellos
+  oder bei beidem startet. Ein kurzer Text erklärt, wie es funktioniert.
+- **Versionsnummern** wie 1.0.0 statt Build-Nummern.
+
+### Verbessert
+- Die App ist jetzt mit einem eigenen Schlüssel signiert, Play Protect warnt
+  nicht mehr vor der Installation.
+- Der Standby startet immer nur bei gesperrtem Handy.
+- Beim manuellen Öffnen ist der Schließen-Knopf sofort zu sehen und blendet
+  sich danach aus; beim automatischen Start nachts bleibt er weg.
+- Die Ziffern laufen beim Öffnen flüssig hoch, ohne Ruckeln, und die App nutzt
+  die höchste Bildwiederholrate des Displays.
+- Einstellungen ohne Doppelungen und in Alltagssprache.
+
+---
+
+## 0.5.0 – Erste Android-App
+
+*26. bis 30. November 2026 · Builds 1 bis 8*
+
+Aus der Web-App wird eine native Android-App.
+
+### Neu
+- **Android-App** zum Installieren als APK.
+- **Automatischer Standby:** liegt das Handy beim kabellosen Laden im
+  Querformat, startet die Uhr von selbst.
+- **Fester Download-Link** für die jeweils neueste Version.
+
+### Behoben
+- Das Menü rutscht nicht mehr unter die Knöpfe und lässt sich auf kleinen
+  Bildschirmen scrollen, auch mit Kamera-Aussparung.
+- Alle Menü-Einstellungen funktionieren, auch „Ziffern geraderücken“ und die
+  Zurücksetzen-Knöpfe, und wirken sofort.
+- Einstellungen und die gewählte Uhr bleiben nach dem Schließen erhalten.
+
+---
+
+## 0.4.0 – Neue Uhren
+
+*26. bis 27. Juni 2025 · Web-Version*
+
+### Neu
+- Drei neue Uhr-Stile mit eigenen Schriften: **Badeen**, **Kenia** und
+  **Six Caps**, zum Durchwischen neben der Nunito-Uhr.
+- Kurzer Hinweis beim Wechsel der Schrift.
+- Farbpaletten gelten für alle Uhren.
+
+---
+
+## 0.3.0 – Einstellungen
+
+*12. bis 24. Juni 2025 · Web-Version*
+
+### Neu
+- **Menü mit Einstellungen:** Farbpalette wählen, Ziffern verdrehen mit
+  einstellbarem Intervall, alles zurücksetzen.
+- **Abdunkeln nach Zeit:** der Bildschirm wird nach einer Weile dunkler.
+- Eigene Schalter und Auswahlfelder im Design der App.
+
+### Verbessert
+- Einstellungen zentral gespeichert und Code grundlegend aufgeräumt.
+
+---
+
+## 0.2.0 – Neues Design
+
+*12. bis 15. Mai 2025 · Web-Version*
+
+### Neu
+- **Komplett neues Design** rund um die verspielte Nunito-Uhr mit Animationen
+  und neuer Schrift.
+- Neues Icon.
+
+### Verbessert
+- Kalender übersichtlicher.
+- Ungenutzte Uhren und Bibliotheken entfernt.
+
+---
+
+## 0.1.0 – Die erste Version
+
+*27. Dezember 2024 bis 1. Januar 2025 · Web-Version*
+
+Der Anfang: eine Standby-Uhr im Browser.
+
+### Neu
+- Mehrere Uhren (modern, klassisch, verspielt), zwischen denen man **wischt**.
+- Bedienung per Touch.
+- Farbpaletten für die Ziffern.
+- Wetter-Symbole.
+- Kalender-Ansicht.
