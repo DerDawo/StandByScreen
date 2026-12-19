@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -284,6 +285,18 @@ class StandbyActivity : Activity() {
         StandbyMonitorService.suppressedUntilReset = true
         @Suppress("DEPRECATION")
         super.onBackPressed()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // In den Hintergrund geschickt (Home, App-Wechsel), während der Bildschirm an ist:
+        // schließen, sonst gilt der Standby weiter als offen und startet nie wieder von selbst.
+        // Bildschirm aus per Taste lässt ihn offen (dann ist das Display nicht mehr interaktiv).
+        if (!isFinishing && !isChangingConfigurations &&
+            getSystemService(PowerManager::class.java).isInteractive
+        ) {
+            closeByUser()
+        }
     }
 
     override fun onDestroy() {

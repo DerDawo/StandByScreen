@@ -40,6 +40,7 @@ class StandbyMonitorService : Service() {
         const val CHANNEL_LAUNCH = "launch"
         const val NOTIF_MONITOR = 1
         const val NOTIF_LAUNCH = 2
+        private const val POLL_MS = 5_000L
 
         /** Wird gesetzt, wenn der Nutzer den Standby selbst geschlossen hat. Erst nach
          *  Laden-Ende oder Hochkant-Drehen wird wieder automatisch ausgelöst. */
@@ -76,9 +77,24 @@ class StandbyMonitorService : Service() {
     private lateinit var prefs: Prefs
     private lateinit var keyguard: KeyguardManager
     private lateinit var orientation: OrientationDetector
+    private lateinit var power: PowerManager
     private var wakeLock: PowerManager.WakeLock? = null
 
+    /**
+     * Prüft während des Ladens regelmäßig nach. Nötig, weil Android keinen Broadcast schickt,
+     * wenn die Sperre verzögert greift (z. B. Samsung „Automatisch sperren nach 5 s“), und
+     * manche Geräte den Lagesensor bei ausgeschaltetem Bildschirm still anhalten.
+     */
+    private val poll = object : Runnable {
+        override fun run() {
+            orientation.restartIfStale()
+            evaluate()
+            handler.postDelayed(this, POLL_MS)
+        }
+    }
+
     private var charging = false
+    private var lastLaunchAt = -60_000L
     private var wireless = false
 
     private val receiver = object : BroadcastReceiver() {
@@ -107,6 +123,7 @@ class StandbyMonitorService : Service() {
         super.onCreate()
         prefs = Prefs(this)
         keyguard = getSystemService(KeyguardManager::class.java)
+        power = getSystemService(PowerManager::class.java)
         orientation = OrientationDetector(getSystemService(SensorManager::class.java)) { evaluate() }
         ensureChannels(this)
 
@@ -161,7 +178,10 @@ class StandbyMonitorService : Service() {
             // Während des Ladens den Sensor aktiv halten (kostet kaum Akku, da am Lader)
             acquireWakeLock()
             orientation.start()
+            handler.removeCallbacks(poll)
+            handler.postDelayed(poll, POLL_MS)
         } else {
+            handler.removeCallbacks(poll)
             orientation.stop()
             releaseWakeLock()
             suppressedUntilReset = false
@@ -173,17 +193,28 @@ class StandbyMonitorService : Service() {
 
     private fun evaluate() {
         val landscape = orientation.landscape
-        val locked = keyguard.isKeyguardLocked
+        // „Gesperrt“ heißt auch: Bildschirm aus. Die Sperre selbst greift je nach Einstellung
+        // erst Sekunden später, ohne dass Android das meldet.
+        val locked = keyguard.isKeyguardLocked || !power.isInteractive
         StandbyStatus.landscape = landscape
         StandbyStatus.locked = locked
 
         // Nur bei gesperrtem Handy: nie mitten in der Benutzung (z. B. Video im Querformat) öffnen
         val shouldShow = prefs.autoStandbyEnabled && qualifiesCharging() && landscape && locked
 
-        if (!qualifiesCharging() || !landscape) suppressedUntilReset = false
+        if (!qualifiesCharging() || !landscape) {
+            suppressedUntilReset = false
+            lastLaunchAt = -60_000L
+        }
 
         if (shouldShow) {
-            if (!StandbyActivity.isShowing && !suppressedUntilReset) launchStandby()
+            // Nicht öfter als alle 30 s erneut versuchen (sonst blinkt bei fehlender
+            // Vollbild-Erlaubnis alle paar Sekunden die Benachrichtigung auf)
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (!StandbyActivity.isShowing && !suppressedUntilReset && now - lastLaunchAt > 30_000) {
+                lastLaunchAt = now
+                launchStandby()
+            }
         } else if (StandbyActivity.isShowing && StandbyActivity.startedAutomatically) {
             // Bedingungen weggefallen (Laden beendet / hochkant gedreht) -> Standby beenden.
             // Entsperren allein beendet den Standby nicht.
@@ -197,15 +228,23 @@ class StandbyMonitorService : Service() {
         val intent = StandbyActivity.intent(this, automatic = true)
 
         // Weg 1: Mit "Über anderen Apps anzeigen" darf die App direkt aus dem Hintergrund starten.
+        // Ab Android 15 gilt das nur noch, solange die App selbst ein Overlay-Fenster zeigt;
+        // sonst blockiert Android den Start still, ohne Fehler. Dort zusätzlich Weg 2.
         if (Settings.canDrawOverlays(this)) {
             try {
                 startActivity(intent)
-                return
+                if (Build.VERSION.SDK_INT < 35) return
             } catch (e: Exception) {
                 Log.w(TAG, "direct start failed", e)
             }
         }
         // Weg 2: Vollbild-Benachrichtigung (wie ein Wecker) – startet die Activity bei gesperrtem Handy.
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
+            StandbyStatus.lastEvent = "Vollbild-Benachrichtigungen nicht erlaubt"
+        }
+        // Erst entfernen, damit Android die Vollbild-Absicht wirklich neu auslöst
+        nm.cancel(NOTIF_LAUNCH)
         val pi = PendingIntent.getActivity(
             this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -220,7 +259,7 @@ class StandbyMonitorService : Service() {
             .setAutoCancel(true)
             .setTimeoutAfter(60_000)
             .build()
-        getSystemService(NotificationManager::class.java).notify(NOTIF_LAUNCH, n)
+        nm.notify(NOTIF_LAUNCH, n)
     }
 
     private fun buildMonitorNotification(): Notification {
