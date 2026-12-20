@@ -12,7 +12,7 @@ Build auf `main` landet als Update in der App.
 
 *Seit 18. Dezember 2026 · ab Build 1.0.0-dev.38*
 
-Das bisher größte Update: fünf neue Uhr-Stile, Homescreen-Widgets, ein neues
+Das bisher größte Update: sechs neue Uhr-Stile, Homescreen-Widgets, ein neues
 Icon und ein neuer Name.
 
 ### Neu
@@ -56,6 +56,10 @@ Icon und ein neuer Name.
   zum Beispiel auf einem Ladepad. Standard bleibt „Nur quer stehend“.
 - **Zeitplan:** Der Standby startet auf Wunsch nur zu bestimmten Zeiten von selbst,
   zum Beispiel von 21 bis 7 Uhr. Ein offener Standby bleibt nach dem Ende offen.
+- **Uhr-Stil „Wetter“:** große Uhr unter einem dunklen Himmel, dessen Farbe zum
+  Wetter und zur Tageszeit passt. Darüber wandert die Sonne auf einem Bogen von
+  Aufgang bis Untergang, nachts der Mond. Unten stehen das Wetter für heute, was
+  gerade läuft und der Akkustand. Nutzt denselben Wetter-Schalter wie der Kalender.
 
 ### Verbessert
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie

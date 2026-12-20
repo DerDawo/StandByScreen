@@ -120,7 +120,7 @@ class SettingsActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_LOCATION && !hasLocation()) {
             prefs.weatherEnabled = false
-            Toast.makeText(this, "Ohne Standort kann der Kalender kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ohne Standort kann Lumo kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_MAP_LOCATION && !hasLocation()) {
             prefs.mapLocationEnabled = false
@@ -152,7 +152,7 @@ class SettingsActivity : Activity() {
     private fun title() = when (page) {
         PAGE_STYLE -> "Uhr-Stile"
         PAGE_ROTATION -> "Nunito"
-        PAGE_CALENDAR -> "Kalender"
+        PAGE_CALENDAR -> "Kalender und Wetter"
         PAGE_WORLDMAP -> "Weltkarte"
         PAGE_PHOTOS -> "Galerie"
         PAGE_COLORS -> "Farben"
@@ -236,6 +236,7 @@ class SettingsActivity : Activity() {
                         DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
                         DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
                         DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
+                        DisplaySettings.WEATHER_INDEX -> R.drawable.ic_weather_preview
                         else -> R.drawable.ic_analog_preview
                     }
                 )
@@ -258,7 +259,7 @@ class SettingsActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_rotate, "Nunito",
                 if (clock.rotation) "Ziffern verdreht · " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval)
                 else "Ziffern gerade") { open(PAGE_ROTATION) })
-            addView(ui.navRow(R.drawable.ic_cloud, "Kalender",
+            addView(ui.navRow(R.drawable.ic_cloud, "Kalender und Wetter",
                 if (weatherOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_CALENDAR) })
             addView(ui.navRow(R.drawable.ic_location, "Weltkarte",
                 if (mapLocationOn()) "Mit Standort" else "Zeitzone markiert") { open(PAGE_WORLDMAP) })
@@ -284,7 +285,7 @@ class SettingsActivity : Activity() {
     private val ON_OFF = listOf(true to "An", false to "Aus")
     private fun onOff(on: Boolean) = if (on) "An" else "Aus"
 
-    /** Kalender: Wetter oben links, als Auswahl An/Aus. */
+    /** Kalender und Stil „Wetter“: gemeinsamer Wetter-Schalter An/Aus. */
     private fun buildCalendar() {
         group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Wetter anzeigen", ON_OFF, weatherOn()) { on ->
@@ -293,8 +294,9 @@ class SettingsActivity : Activity() {
                 build()
             }
         }) }
-        note("Zeigt im Kalender oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
-            "die Wetterdaten kommen von Open-Meteo. Der Akkustand oben rechts kommt direkt vom Gerät.")
+        note("Zeigt im Kalender oben links Temperatur und Wetter, im Stil „Wetter“ außerdem Sonnenauf- und -untergang " +
+            "und einen Himmel passend zum Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
+            "die Wetterdaten kommen von Open-Meteo. Der Akkustand kommt direkt vom Gerät.")
     }
 
     /** Weltkarte: eigener Standort als Punkt, als Auswahl An/Aus. */
