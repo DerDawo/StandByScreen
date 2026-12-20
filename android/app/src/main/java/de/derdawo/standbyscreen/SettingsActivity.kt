@@ -14,8 +14,8 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateUtils
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -196,56 +196,58 @@ class SettingsActivity : Activity() {
 
     // ---- Uhr ----
 
+    /**
+     * Zeile einer Mehrfachauswahl (Uhr-Stile, Farbpaletten): Häkchen, Name und rechts eine
+     * Vorschau in immer derselben Fläche, damit beide Listen gleich aussehen.
+     */
+    private fun multiRow(name: String, on: Boolean, preview: View, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = ui.dp(64)
+        setPadding(ui.dp(8), ui.dp(4), ui.dp(20), ui.dp(4))
+        background = ui.rowRipple()
+        isClickable = true
+        isFocusable = true
+        contentDescription = name + if (on) ", aktiv" else ", aus"
+        addView(CheckBox(this@SettingsActivity).apply {
+            isChecked = on
+            isClickable = false
+            isFocusable = false
+            buttonTintList = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
+            )
+        })
+        addView(ui.text(name, 15f),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(8) })
+        addView(preview, LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H)))
+        setOnClickListener { onClick() }
+    }
+
     private fun buildStyle() {
         val active = clock.styles
         group("Stile im Standby") { DisplaySettings.FONTS.forEachIndexed { i, name ->
-            addView(LinearLayout(this@SettingsActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = ui.dp(64)
-                setPadding(ui.dp(8), ui.dp(4), ui.dp(20), ui.dp(4))
-                background = ui.rowRipple()
-                isClickable = true
-                isFocusable = true
-                contentDescription = name + if (active[i]) ", aktiv" else ", aus"
-                addView(CheckBox(this@SettingsActivity).apply {
-                    isChecked = active[i]
-                    isClickable = false
-                    isFocusable = false
-                    buttonTintList = android.content.res.ColorStateList(
-                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                        intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
-                    )
-                })
-                addView(ui.text(name, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    leftMargin = ui.dp(8)
-                })
-                val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
-                // Alle Vorschauen in derselben Fläche, mittig, damit sie eine Spalte bilden.
-                val previewLp = LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H))
-                if (i == 0) addView(
-                    NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED),
-                    previewLp
-                ) else addView(ImageView(this@SettingsActivity).apply {
-                    setImageResource(
-                        when (i) {
-                            DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
-                            DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
-                            DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
-                            DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
-                            else -> R.drawable.ic_analog_preview
-                        }
-                    )
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
-                }, previewLp)
-                setOnClickListener {
-                    if (active[i] && active.count { it } == 1) {
-                        Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
-                    } else {
-                        clock.styles = active.toMutableList().also { it[i] = !it[i] }
-                        build()
+            val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
+            val preview = if (i == 0) NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED)
+            else ImageView(this@SettingsActivity).apply {
+                setImageResource(
+                    when (i) {
+                        DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
+                        DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
+                        DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
+                        DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
+                        else -> R.drawable.ic_analog_preview
                     }
+                )
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
+            }
+            addView(multiRow(name, active[i], preview) {
+                if (active[i] && active.count { it } == 1) {
+                    Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
+                } else {
+                    clock.styles = active.toMutableList().also { it[i] = !it[i] }
+                    build()
                 }
             })
         } }
@@ -401,56 +403,20 @@ class SettingsActivity : Activity() {
         }
 
         val active = clock.palettes
-        val gap = ui.dp(12)
-        val grid = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(ui.dp(16) - gap / 2, ui.dp(16), ui.dp(16) - gap / 2, ui.dp(16) - gap)
-        }
-        DisplaySettings.PALETTES.chunked(2).forEachIndexed { r, pair ->
-            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            pair.forEachIndexed { c, palette ->
-                val i = r * 2 + c
-                line.addView(paletteTile(palette, active[i]) {
-                    clock.palettes = active.toMutableList().also { it[i] = !it[i] }
-                    build()
-                }, LinearLayout.LayoutParams(0, ui.dp(56), 1f).apply {
-                    leftMargin = gap / 2; rightMargin = gap / 2; bottomMargin = gap
-                })
+        group("Farbpaletten") { DisplaySettings.PALETTES.forEachIndexed { i, palette ->
+            val swatch = View(this@SettingsActivity).apply {
+                background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, palette.colors).apply {
+                    cornerRadius = ui.dp(8).toFloat()
+                }
+                alpha = if (active[i]) 1f else 0.35f
             }
-            if (pair.size == 1) line.addView(FrameLayout(this), LinearLayout.LayoutParams(0, ui.dp(56), 1f).apply {
-                leftMargin = gap / 2; rightMargin = gap / 2
+            addView(multiRow(palette.name, active[i], swatch) {
+                clock.palettes = active.toMutableList().also { it[i] = !it[i] }
+                build()
             })
-            grid.addView(line)
-        }
-        group("Farbpaletten") { addView(grid) }
+        } }
         note("Aktive Paletten wechseln sich ab. Antippen zum An- und Abwählen. Ist keine aktiv, bleibt die Uhr weiß.")
         add(ui.textButton("Auf Standard zurücksetzen") { clock.resetColors(); build() }, resetLp())
-    }
-
-    private fun paletteTile(p: DisplaySettings.Palette, on: Boolean, onClick: () -> Unit) = FrameLayout(this).apply {
-        val radius = ui.dp(14).toFloat()
-        foreground = ui.rowRipple()
-        background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, p.colors).apply {
-            cornerRadius = radius
-            if (on) setStroke(ui.dp(3), Ui.ACCENT_TEXT)
-        }
-        alpha = if (on) 1f else 0.4f
-        clipToOutline = true
-        isClickable = true
-        isFocusable = true
-        isSelected = on
-        contentDescription = p.name + if (on) ", aktiv" else ", aus"
-        setOnClickListener { onClick() }
-        addView(TextView(this@SettingsActivity).apply {
-            text = (if (on) "✓ " else "") + p.name
-            setTextColor(Color.BLACK)
-            textSize = 12f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2))
-            background = ui.rounded(0xDDFFFFFF.toInt(), 8)
-        }, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START
-        ).apply { setMargins(ui.dp(8), 0, 0, ui.dp(8)) })
     }
 
     private fun buildRotation() {

@@ -52,6 +52,9 @@ Icon und ein neuer Name.
   Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
 ### Verbessert
+- **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie
+  die Uhr-Stile, mit Häkchen, Name und einer kleinen Farbvorschau rechts, statt
+  als Kacheln.
 - **Weniger Akkuverbrauch im Standby:** Das Display läuft nur noch beim Öffnen,
   Wischen und Überblenden mit der höchsten Bildrate, sonst entscheidet das Handy
   selbst. Die analoge Uhr und die Ladebalken-Uhr zeichnen sich deutlich seltener
