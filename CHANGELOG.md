@@ -103,6 +103,8 @@ Icon und ein neuer Name.
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 
 ### Behoben
+- Die App aus GitHub trägt wieder ihre frühere Signatur. Wer zwischendurch die Version
+  mit neuer Signatur installiert hatte, muss die App einmal neu installieren.
 - Der automatische Start beim kabellosen Laden im Querformat klappt jetzt
   zuverlässig, auch unter Android 15 und wenn das Handy erst verzögert sperrt.
 - Ein in den Hintergrund geschickter Standby gilt nicht mehr dauerhaft als offen.
