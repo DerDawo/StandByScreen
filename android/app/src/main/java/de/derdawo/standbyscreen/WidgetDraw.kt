@@ -353,47 +353,24 @@ object WidgetDraw {
             return
         }
 
-        // Ziffern: breit in einer Zeile, sonst gestapelt, 1×n jede Ziffer eine Zeile.
-        // Größe wie in der App: Ziffernhöhe ein knappes Drittel der kurzen Seite
-        // (290 von 900), damit sie bei großen Widgets nicht bis an den Rand reichen.
-        val app = s * APP_DIGIT / 290f
+        // Ziffern immer in einer Zeile, nie umgebrochen. Größe wie in der App (Ziffernhöhe ein
+        // knappes Drittel der kurzen Seite), höchstens so groß wie im 4×2 (gut 58 dp hoch).
         val str = timeDigits(context, now)
         val cols = intArrayOf(p[0], p[1], p[3], p[4])
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p[2] }
         val m = ii + 56f * u * .8f + 4f * d
         val aw = W - 2 * m
         val ah = H - 2 * m
-        when {
-            cw == 1 && ch >= 3 -> {
-                val sc = min(aw / 175f, ah / (4 * 330f + 120f))
-                val dw = 145 * sc; val dh = 290 * sc; val tt = 28 * sc; val vg = 40 * sc
-                var y = H / 2 - (4 * dh + 3 * vg + 80 * sc) / 2
-                for (i in 0 until 4) {
-                    seg7(c, W / 2 - dw / 2 + tt / 2, y, dw, dh, tt, str[i], cols[i])
-                    y += dh + vg
-                    if (i == 1) { c.drawCircle(W / 2, y + 20 * sc, tt * .6f, dot); y += 80 * sc }
-                }
-            }
-            aw / ah >= 1.3f -> {
-                val sc = minOf(aw / 790f, ah / 300f, app)
-                val dw = 145 * sc; val dh = 290 * sc; val tt = 28 * sc; val gp = 44 * sc; val colw = 58 * sc
-                var x = W / 2 - (4 * dw + 3 * gp + colw) / 2 + tt / 2
-                val y = H / 2 - dh / 2
-                for (i in 0 until 4) {
-                    seg7(c, x, y, dw, dh, tt, str[i], cols[i])
-                    x += dw + gp
-                    if (i == 1) {
-                        for (f in floatArrayOf(.3f, .7f)) c.drawCircle(x + colw / 2 - gp / 2 - 6 * sc, y + dh * f, tt * .55f, dot)
-                        x += colw
-                    }
-                }
-            }
-            else -> {
-                val sc = minOf(aw / 360f, ah / 650f, app)
-                val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
-                val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
-                val y0 = H / 2 - (2 * dh + vg) / 2
-                for (i in 0 until 4) seg7(c, x0 + (i % 2) * (dw + gp), y0 + (if (i > 1) dh + vg else 0f), dw, dh, tt, str[i], cols[i])
+        val sc = minOf(aw / 790f, ah / 300f, s * APP_DIGIT / 290f, MAX_DIGIT_DP * d / 290f)
+        val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val colw = 58 * sc
+        var x = W / 2 - (4 * dw + 3 * gp + colw) / 2 + tt / 2
+        val y = H / 2 - dh / 2
+        for (i in 0 until 4) {
+            seg7(c, x, y, dw, dh, tt, str[i], cols[i])
+            x += dw + gp
+            if (i == 1) {
+                for (f in floatArrayOf(.3f, .7f)) c.drawCircle(x + colw / 2 - gp / 2 - 6 * sc, y + dh * f, tt * .55f, dot)
+                x += colw
             }
         }
 
@@ -402,6 +379,9 @@ object WidgetDraw {
 
     /** Ziffernhöhe in der App im Verhältnis zur kurzen Bildschirmseite. */
     private const val APP_DIGIT = 290f / 900f
+
+    /** Größte Ziffernhöhe in dp, wie im 4×2-Widget; größere Widgets behalten sie. */
+    private const val MAX_DIGIT_DP = 58f
 
     /** Innerer Balken über den Strichen. */
     private fun drawInnerBar(c: Canvas, im: PathMeasure, iL: Float, inF: Float, stroke: Paint, p: IntArray, u: Float) {
