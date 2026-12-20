@@ -66,8 +66,8 @@ jobs:
           # Stand des nativen Teils; die App vergleicht ihn mit update.json
           export NATIVE_TREE=$(git rev-parse HEAD:android)
           echo "NATIVE_TREE=$NATIVE_TREE" >> "$GITHUB_ENV"
-          # Release-Build (nicht debuggable). Signiert mit dem Release-Schlüssel aus den
-          # Secrets, falls vorhanden; sonst (z. B. Pull Requests aus Forks) mit dem Debug-Schlüssel.
+          # Release-Builds (nicht debuggable). Die GitHub-APK trägt den Debug-Schlüssel aus dem Repo,
+          # das Play-Bundle den Release-Schlüssel aus den Secrets (fehlt er, ebenfalls Debug).
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"

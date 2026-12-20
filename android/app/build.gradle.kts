@@ -62,7 +62,7 @@ android {
         release {
             // Kein R8: die App ist klein, ein Schrumpfen lohnt sich nicht
             isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Signatur kommt vom Flavor (unten)
         }
     }
 
@@ -78,10 +78,14 @@ android {
             dimension = "store"
             isDefault = true
             buildConfigField("boolean", "PLAY_STORE", "false")
+            // Debug-Schlüssel wie bisher: Updates installieren sich über die vorhandene App
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("play") {
             dimension = "store"
             buildConfigField("boolean", "PLAY_STORE", "true")
+            // Release-Schlüssel (Upload-Schlüssel für die Play Console), lokal ersatzweise Debug
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
