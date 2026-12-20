@@ -85,6 +85,10 @@ Icon und ein neuer Name.
   in großen Widgets bis an den Rand zu reichen. Der innere Balken fällt weg,
   weil ein Widget keine Sekunden zeigen kann. Das 1×1 zeigt nur die Uhrzeit,
   ohne Balken und Striche.
+- **Nunito-Widget:** sieht jetzt aus wie die Uhr in der App, mit eng
+  überlappenden, leicht durchscheinenden Ziffern und weichem Schatten, auch in
+  der gestapelten Ansicht. Ab 4×2 wird die Schrift nicht mehr größer, und schmale
+  hohe Widgets zeigen einen Doppelpunkt statt eines Punkts.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 

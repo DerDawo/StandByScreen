@@ -105,30 +105,41 @@ object WidgetDraw {
             color = 0x99FFFFFF.toInt()
         }
         val chars = arrayOf(str[0].toString(), str[1].toString(), ":", str[2].toString(), str[3].toString())
+        // Nie größer als im 4×2-Widget, auch wenn es höher oder breiter wird
+        val maxFs = MAX_NUNITO_DP * d
 
+        /** Wie in der App: Palettenfarbe mit leichter Transparenz, weicher Schlagschatten. */
         fun put(s: String, x: Float, y: Float, fs: Float, i: Int) {
             paint.textSize = fs
             paint.color = look.palette[i]
+            paint.setShadowLayer(fs * .024f, fs * .005f, fs * .005f, Color.BLACK)
             c.save()
             c.rotate(look.rotations[i], x, y - fs * .36f)
             c.drawText(s, x, y, paint)
             c.restore()
         }
 
+        // App: Ziffern 0,6 em breit mit je 0,107 em negativem Rand links und rechts, dadurch
+        // überlappen sie; der Doppelpunkt sitzt dazwischen und etwas höher.
+        val dig = .386f
+        val col = .058f
+        val rowW = 4 * dig + col + (.6f - dig) // sichtbare Breite der Zeile in em
+
         fun row(cx: Float, cy: Float, fs: Float) {
-            val adv = floatArrayOf(.56f, .56f, .3f, .56f, .56f)
+            val adv = floatArrayOf(dig, dig, col, dig, dig)
             var x = cx - adv.sum() * fs / 2
             for (i in 0 until 5) {
-                put(chars[i], x + adv[i] * fs / 2, cy + fs * .36f - if (i == 2) fs * .04f else 0f, fs, i)
+                put(chars[i], x + adv[i] * fs / 2, cy + fs * .36f - if (i == 2) fs * .078f else 0f, fs, i)
                 x += adv[i] * fs
             }
         }
 
+        // Gestapelt: Stunden über Minuten, genauso eng überlappend wie in der Zeile
+        val lhS = .66f
         fun stack(cx: Float, cy: Float, fs: Float) {
-            val lh = fs * .84f
             intArrayOf(0, 1, 3, 4).forEachIndexed { k, i ->
-                val x = cx + (if (k % 2 == 1) 1 else -1) * fs * .29f
-                val y = cy + (if (k < 2) -1 else 1) * lh / 2 + fs * .36f
+                val x = cx + (if (k % 2 == 1) 1 else -1) * fs * dig / 2
+                val y = cy + (if (k < 2) -1 else 1) * fs * lhS / 2 + fs * .36f
                 put(chars[i], x, y, fs, i)
             }
         }
@@ -140,35 +151,38 @@ object WidgetDraw {
         }
 
         val ar = W / H
-        // Schmal und hoch (1×3 bis 1×6): jede Ziffer eine Zeile (Entwurf 1C)
+        // Schmal und hoch (1×3 bis 1×6): jede Ziffer eine Zeile, dazwischen der Doppelpunkt
         if (cw == 1 && ch >= 3) {
-            val fs = min(W * .9f / .6f, H * .92f / (4 * .82f + .75f))
+            val fs = minOf(W * .9f / .6f, H * .92f / (4 * .82f + .75f), maxFs)
             val lh = fs * .82f
-            for (i in 0 until 5) put(if (i == 2) "·" else chars[i], W / 2, H / 2 + (i - 2) * lh + fs * .36f, fs, i)
+            for (i in 0 until 5) put(chars[i], W / 2, H / 2 + (i - 2) * lh + fs * .36f - if (i == 2) fs * .06f else 0f, fs, i)
             return
         }
         if (ar >= 1.45f) {
             val withDate = (ch >= 2 && cw >= 3) || (ch == 1 && cw >= 5)
             if (withDate && ch >= 2) {
-                val fs = min(W * .86f / 2.54f, H * .62f / .72f)
+                val fs = minOf(W * .86f / rowW, H * .62f / .72f, maxFs)
                 row(W / 2, H * .43f, fs)
                 date(if (cw >= 4 && ch >= 3) dateLong(now) else dateShort(now), W / 2, H * .43f + fs * .36f + max(16f * d, fs * .3f), max(12f * d, fs * .17f))
             } else if (withDate) {
-                val fs = min(W * .58f / 2.54f, H * .8f / .72f)
+                val fs = minOf(W * .58f / rowW, H * .8f / .72f, maxFs)
                 row(W * .34f, H / 2, fs)
                 date(dateShort(now), W * .66f, H / 2 + fs * .1f, max(12f * d, fs * .26f), Paint.Align.LEFT)
             } else {
-                row(W / 2, H / 2, min(W * .88f / 2.54f, H * .8f / .72f))
+                row(W / 2, H / 2, minOf(W * .88f / rowW, H * .8f / .72f, maxFs))
             }
         } else {
             val withDate = (cw >= 2 && ch >= 3) || (cw >= 3 && ch >= 2)
             val avH = if (withDate) H * .78f else H
-            val fs = min(W * .86f / 1.14f, avH * .88f / 1.56f)
+            val fs = minOf(W * .86f / (dig + .6f), avH * .88f / (lhS + .72f), maxFs)
             val cy = if (withDate) H * .43f else H / 2
             stack(W / 2, cy, fs)
-            if (withDate) date(if (cw >= 3) dateLong(now) else dateShort(now), W / 2, cy + fs * 1.15f, max(12f * d, min(fs * .17f, W / 13f)))
+            if (withDate) date(if (cw >= 3) dateLong(now) else dateShort(now), W / 2, cy + fs * (lhS / 2 + .36f) + max(14f * d, fs * .25f), max(12f * d, min(fs * .17f, W / 13f)))
         }
     }
+
+    /** Größte Schriftgröße der Nunito-Uhr in dp, wie im 4×2-Widget. */
+    private const val MAX_NUNITO_DP = 100f
 
     // ---------------- Analog C5 ----------------
 
