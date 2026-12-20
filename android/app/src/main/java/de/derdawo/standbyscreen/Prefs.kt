@@ -52,7 +52,7 @@ class Prefs(context: Context) {
         }
     }
 
-    /** Wetter im Kalender anzeigen (braucht den ungefähren Standort). */
+    /** Wetter im Kalender und im Stil „Wetter“ anzeigen (braucht den ungefähren Standort). */
     var weatherEnabled: Boolean
         get() = sp.getBoolean("weather_enabled", false)
         set(v) = sp.edit().putBoolean("weather_enabled", v).apply()
@@ -191,16 +191,17 @@ class DisplaySettings(context: Context) {
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster.
+         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, das Wetter als siebter.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, null, null, null
+            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null
         )
         const val CALENDAR_INDEX = 2
         const val WORLDMAP_INDEX = 3
         const val LOADBAR_INDEX = 4
         const val PHOTOS_INDEX = 5
+        const val WEATHER_INDEX = 6
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

@@ -85,13 +85,15 @@ class App {
                 world_clock.roll();
                 loadbar_clock.roll();
                 photo_clock.roll();
+                weather_clock.roll();
+                weather.refresh();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
         });
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, weather_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -121,6 +123,7 @@ class App {
             world_clock.applyNoPalette();
             loadbar_clock.applyNoPalette();
             photo_clock.applyNoPalette();
+            weather_clock.applyNoPalette();
             return
         }
 
@@ -131,6 +134,7 @@ class App {
         world_clock.applyColorPalette();
         loadbar_clock.applyColorPalette();
         photo_clock.applyColorPalette();
+        weather_clock.applyColorPalette();
     }
 
 }
@@ -154,7 +158,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -817,18 +821,6 @@ class CalendarClock {
     static #WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
     static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
     static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-    static #WEATHER_KEY = "standbyscreen-weather";
-    static #WEATHER_MAX_AGE = 30 * 60 * 1000; // alle 30 Minuten neu
-    static #ICONS = {
-        sun: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>',
-        moon: '<path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
-        partly: '<circle cx="8.5" cy="8.5" r="3.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 1.8v1.4M1.8 8.5h1.4M3.8 3.8l1 1M13.2 3.8l-1 1"/></g><path fill="currentColor" d="M8.5 20a4.3 4.3 0 0 1-.4-8.6 5.6 5.6 0 0 1 10.6 1.4A3.7 3.7 0 0 1 18 20z"/>',
-        cloud: '<path fill="currentColor" d="M7 19a5 5 0 0 1-.6-10A6.5 6.5 0 0 1 19 10.5a4.3 4.3 0 0 1-.8 8.5z"/>',
-        fog: '<path fill="currentColor" d="M7 13a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 5.4 3.9 3.9 0 0 1 17.6 13z"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16.5h16M6 20h12"/></g>',
-        rain: '<path fill="currentColor" d="M7 15a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 7.4 3.9 3.9 0 0 1 17.6 15z"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/></g>',
-        snow: '<path fill="currentColor" d="M7 14a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 6.4 3.9 3.9 0 0 1 17.6 14z"/><g fill="currentColor"><circle cx="8" cy="18" r="1.4"/><circle cx="12.5" cy="20" r="1.4"/><circle cx="17" cy="18" r="1.4"/></g>',
-        storm: '<path fill="currentColor" d="M7 14a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 6.4 3.9 3.9 0 0 1 17.6 14z"/><path fill="currentColor" d="M12.5 14 9 19h2.6l-1.1 4 4.5-6h-2.6l1.3-3z"/>',
-    };
 
     constructor() {
         this.element = $id("calendar");
@@ -841,7 +833,6 @@ class CalendarClock {
         this.battery = this.element.querySelector(".cal-battery");
         this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
         this.dayKey = "";
-        this.weatherLoading = false;
 
         const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
         this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
@@ -853,6 +844,7 @@ class CalendarClock {
         this.updateBattery();
         const line = this.element.querySelector(".cal-media");
         media.subscribe(d => MediaInfo.showLine(line, d));
+        weather.subscribe(w => this.#showWeather(w));
     }
 
     /** Beim Öffnen: Ziffern laufen von 0 hoch, Kalender und Datum blenden ein */
@@ -870,7 +862,6 @@ class CalendarClock {
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.updateBattery();
-        this.updateWeather();
     }
 
     /** Datum und Monatsraster, auch um Mitternacht (neuer Tag bzw. Monat) */
@@ -901,17 +892,7 @@ class CalendarClock {
     // ---- Akku: in der App von Android, im Browser über die Battery-API (falls vorhanden) ----
 
     updateBattery() {
-        let info = null;
-        if (nativeBridge && typeof nativeBridge.getBattery === "function") {
-            try { info = JSON.parse(nativeBridge.getBattery() || "null"); } catch (e) { /* ältere App */ }
-            this.#showBattery(info);
-        } else if (navigator.getBattery) {
-            navigator.getBattery()
-                .then(b => this.#showBattery({ level: Math.round(b.level * 100), charging: b.charging }))
-                .catch(() => this.#showBattery(null));
-        } else {
-            this.#showBattery(null);
-        }
+        readBattery(info => this.#showBattery(info));
     }
 
     #showBattery(info) {
@@ -925,88 +906,13 @@ class CalendarClock {
         this.battery.querySelector(".level").textContent = `${level} %`;
     }
 
-    // ---- Wetter: Open-Meteo, Standort kommt aus der App ----
-
-    /** Nur laden, wenn der Kalender überhaupt unter den gewählten Uhr-Stilen ist */
-    #weatherWanted() {
-        return font_slider.fontIds.includes(CALENDAR_INDEX);
-    }
-
-    #location() {
-        if (!nativeBridge || typeof nativeBridge.getLocation !== "function") return null;
-        try {
-            const [lat, lon] = String(nativeBridge.getLocation() || "").split(",").map(Number);
-            return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
-        } catch (e) { return null; }
-    }
-
-    #readCache() {
-        try { return JSON.parse(localStorage.getItem(CalendarClock.#WEATHER_KEY) || "null"); } catch (e) { return null; }
-    }
-
-    /** Gespeichertes Wetter zeigen, solange es nicht zu alt ist; sonst lieber gar keins */
-    #showCachedWeather(maxAge) {
-        const c = this.#readCache();
-        if (c && Date.now() - c.time < maxAge) this.#showWeather(c);
-        else this.weather.hidden = true;
-    }
-
-    updateWeather() {
-        if (this.weatherLoading || !this.#weatherWanted()) return;
-        // Ohne Standort (Wetter in der App aus oder nicht erlaubt): kein Wetter
-        const loc = this.#location();
-        if (!loc) { this.weather.hidden = true; return; }
-        const cache = this.#readCache();
-        if (cache && Date.now() - cache.time < CalendarClock.#WEATHER_MAX_AGE) {
-            if (this.weather.hidden) this.#showWeather(cache);
-            return;
-        }
-
-        this.weatherLoading = true;
-        const url = "https://api.open-meteo.com/v1/forecast"
-            + `?latitude=${loc.lat.toFixed(2)}&longitude=${loc.lon.toFixed(2)}`
-            + "&current=temperature_2m,weather_code,is_day"
-            + "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
-        fetch(url)
-            .then(r => r.ok ? r.json() : Promise.reject(r.status))
-            .then(j => {
-                const data = {
-                    time: Date.now(),
-                    temp: Math.round(j.current.temperature_2m),
-                    code: j.current.weather_code,
-                    day: j.current.is_day === 1,
-                    hi: Math.round(j.daily.temperature_2m_max[0]),
-                    lo: Math.round(j.daily.temperature_2m_min[0]),
-                };
-                if (![data.temp, data.code, data.hi, data.lo].every(Number.isFinite)) throw new Error("Wetterdaten unvollständig");
-                try { localStorage.setItem(CalendarClock.#WEATHER_KEY, JSON.stringify(data)); } catch (e) { /* egal */ }
-                this.#showWeather(data);
-            })
-            .catch(() => this.#showCachedWeather(3 * 3600 * 1000)) // offline: bis 3 Stunden altes Wetter
-            .finally(() => { this.weatherLoading = false; });
-    }
-
-    /** WMO-Wettercode -> Symbol und Beschreibung */
-    static #describe(code, day) {
-        if (code === 0) return [day ? "sun" : "moon", day ? "Sonnig" : "Klar"];
-        if (code === 1) return [day ? "sun" : "moon", "Überwiegend klar"];
-        if (code === 2) return ["partly", "Teilweise bewölkt"];
-        if (code === 3) return ["cloud", "Bewölkt"];
-        if (code === 45 || code === 48) return ["fog", "Nebel"];
-        if (code >= 51 && code <= 57) return ["rain", "Nieselregen"];
-        if (code === 66 || code === 67) return ["rain", "Eisregen"];
-        if (code >= 61 && code <= 65) return ["rain", "Regen"];
-        if (code >= 71 && code <= 77) return ["snow", "Schnee"];
-        if (code >= 80 && code <= 82) return ["rain", "Regenschauer"];
-        if (code === 85 || code === 86) return ["snow", "Schneeschauer"];
-        if (code >= 95) return ["storm", "Gewitter"];
-        return ["cloud", ""];
-    }
+    // ---- Wetter: kommt vom gemeinsamen Wetterdienst (WeatherService) ----
 
     #showWeather(w) {
-        const [icon, text] = CalendarClock.#describe(w.code, w.day !== false);
-        const minus = v => String(v).replace("-", "−");
-        this.weather.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${CalendarClock.#ICONS[icon]}</svg><span></span><small><span class="desc"></span><span class="range"></span></small>`;
+        if (!w) { this.weather.hidden = true; return; }
+        const [icon, text] = WeatherService.describe(w.code, w.day !== false);
+        const minus = WeatherService.minus;
+        this.weather.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small><span class="desc"></span><span class="range"></span></small>`;
         this.weather.querySelector("span").textContent = `${minus(w.temp)}°`;
         this.weather.querySelector(".desc").textContent = text;
         this.weather.querySelector(".range").textContent = `${text ? " · " : ""}H ${minus(w.hi)}° T ${minus(w.lo)}°`;
@@ -1037,6 +943,199 @@ class CalendarClock {
         close_button.show();
     }
 }
+/**
+ * Wetter „Himmel“ (Entwurf 5). Der Himmel färbt sich nach Wetter und Tageszeit (klar, bewölkt,
+ * Regen, Schnee, Gewitter, Dämmerung, Nacht), darüber läuft die Sonne auf einem Bogen von
+ * Aufgang bis Untergang, nachts der Mond bis zum nächsten Aufgang. Uhr in der Mitte (Ziffern
+ * rollen wie beim Kalender), unten Wetter, laufende Musik und Akku. Wetter vom WeatherService;
+ * ohne Standort bleibt der Bogen weg und unten steht ein Hinweis.
+ */
+class WeatherClock {
+    static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    // Himmelsfarben [Horizont, Mitte], bewusst dunkel für den Standby
+    static #SKIES = {
+        night: ["#1a2236", "#0b0f1a"],
+        clear: ["#2b4f86", "#13233f"],
+        cloud: ["#3a4250", "#181c24"],
+        rain: ["#27364a", "#10161f"],
+        snow: ["#3c4656", "#1a1f28"],
+        storm: ["#2e2440", "#120e1c"],
+        dusk: ["#6a3a2a", "#24182a"],
+    };
+    // Sonnenbogen im viewBox 2000×600
+    static #X0 = 300; static #X1 = 1700; static #YB = 520; static #RY = 434;
+    static #MOON = '<path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>';
+
+    constructor() {
+        this.element = $id("weather");
+        this.clock = this.element.querySelector(".wx-clock");
+        this.date = this.element.querySelector(".wx-date");
+        this.arc = this.element.querySelector(".wx-arc");
+        this.now = this.element.querySelector(".wx-now");
+        this.off = this.element.querySelector(".wx-off");
+        this.battery = this.element.querySelector(".wx-battery");
+        this.mediaLine = this.element.querySelector(".wx-media");
+        this.art = this.mediaLine.querySelector(".wx-art");
+        this.started = false;
+        this.dayKey = "";
+        this.data = null;
+        this.arcKey = "";
+
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
+        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
+        this.updateBattery();
+        media.subscribe(d => this.#showMedia(d));
+        weather.subscribe(w => { this.data = w; this.#showWeather(); });
+    }
+
+    roll() {
+        this.started = true;
+        this.element.classList.add("shown");
+        this.updateTime();
+    }
+
+    updateTime() {
+        const now = new Date();
+        if (now.toDateString() !== this.dayKey) {
+            this.dayKey = now.toDateString();
+            const C = WeatherClock;
+            this.date.textContent = `${C.#DAY_NAMES[now.getDay()]}, ${now.getDate()}. ${C.#MONTHS[now.getMonth()]}`;
+        }
+        if (this.started) {
+            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        }
+        this.updateBattery();
+        this.#drawSky();
+    }
+
+    updateBattery() {
+        readBattery(info => {
+            const ok = info && Number.isFinite(info.level);
+            this.battery.hidden = !ok;
+            if (!ok) return;
+            const level = Math.max(0, Math.min(100, Math.round(info.level)));
+            this.battery.style.setProperty("--level", level / 100);
+            this.battery.classList.toggle("charging", !!info.charging);
+            this.battery.classList.toggle("low", level < 20 && !info.charging);
+            this.battery.querySelector(".level").textContent = `${level} %`;
+        });
+    }
+
+    #showMedia(d) {
+        MediaInfo.showLine(this.mediaLine, d);
+        const art = d && d.playing && typeof d.art === "string" && d.art.startsWith("data:image/") ? d.art : "";
+        if (art) { if (this.art.getAttribute("src") !== art) this.art.src = art; }
+        else this.art.removeAttribute("src");
+        this.art.hidden = !art;
+        this.mediaLine.classList.toggle("has-art", !!art);
+    }
+
+    #showWeather() {
+        const w = this.data;
+        this.now.hidden = !w;
+        // Hinweis nur, wenn das Wetter in der App aus ist (nicht bloß noch am Laden)
+        this.off.hidden = !!w || weather.enabled;
+        if (w) {
+            const [icon, text] = WeatherService.describe(w.code, w.day !== false);
+            const minus = WeatherService.minus;
+            this.now.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small><span class="desc"></span><span class="range"></span></small>`;
+            this.now.querySelector("span").textContent = `${minus(w.temp)}°`;
+            this.now.querySelector(".desc").textContent = text ? `${text} · ` : "";
+            this.now.querySelector(".range").textContent = `H ${minus(w.hi)}° T ${minus(w.lo)}°`;
+        }
+        this.arcKey = "";
+        this.#drawSky();
+    }
+
+    static #minutes(hhmm) {
+        const m = /^(\d\d):(\d\d)$/.exec(hhmm || "");
+        return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+
+    /** Himmelsfarbe und Sonnen- bzw. Mondbogen für die aktuelle Minute */
+    #drawSky() {
+        const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+        const w = this.data, C = WeatherClock;
+        const sr = w ? C.#minutes(w.sunrise) : null, ss = w ? C.#minutes(w.sunset) : null;
+        const known = sr !== null && ss !== null && ss > sr;
+        const isDay = known ? m >= sr && m < ss : (w ? w.day !== false : m >= 7 * 60 && m < 18 * 60);
+
+        // Himmel
+        let sky = isDay ? "clear" : "night";
+        if (w) {
+            const [icon] = WeatherService.describe(w.code, isDay);
+            if (icon === "storm") sky = "storm";
+            else if (isDay && (icon === "cloud" || icon === "fog" || icon === "partly")) sky = icon === "partly" ? "clear" : "cloud";
+            else if (isDay && icon === "rain") sky = "rain";
+            else if (isDay && icon === "snow") sky = "snow";
+        }
+        if (known && sky !== "storm" && (Math.abs(m - sr) < 45 || Math.abs(m - ss) < 45)) sky = "dusk";
+        const [a, b] = C.#SKIES[sky];
+        this.element.style.setProperty("--sky-a", a);
+        this.element.style.setProperty("--sky-b", b);
+
+        // Bogen: tagsüber Sonne von Aufgang bis Untergang, nachts Mond bis zum nächsten Aufgang
+        if (!known) { this.arc.innerHTML = ""; this.arcKey = ""; return; }
+        let p;
+        if (isDay) p = (m - sr) / (ss - sr);
+        else p = ((m >= ss ? m - ss : m + 1440 - ss)) / (sr + 1440 - ss);
+        if (!this.started) p = 0;
+        const key = `${isDay}|${sr}|${ss}`;
+        if (key !== this.arcKey) {
+            this.arcKey = key;
+            const X0 = C.#X0, X1 = C.#X1, YB = C.#YB, R = (X1 - X0) / 2, RY = C.#RY;
+            const left = isDay ? `↑ ${w.sunrise}` : `↓ ${w.sunset}`;
+            const right = isDay ? `↓ ${w.sunset}` : `↑ ${w.sunrise}`;
+            const body = isDay
+                ? '<circle r="34" fill="var(--c3)"/>'
+                : `<g color="#c9c9d6" transform="translate(-34 -34) scale(2.8)">${C.#MOON}</g>`;
+            this.arc.innerHTML =
+                `<path d="M${X0},${YB} A${R},${RY} 0 0 1 ${X1},${YB}" fill="none" stroke="${isDay ? "#2c3442" : "#1e2432"}" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/>`
+                + `<line x1="150" x2="1850" y1="${YB}" y2="${YB}" stroke="#1d2430" stroke-width="3"/>`
+                + `<text x="${X0 - 40}" y="${YB - 24}" font-size="44" text-anchor="end"></text>`
+                + `<text x="${X1 + 40}" y="${YB - 24}" font-size="44" text-anchor="start"></text>`
+                + `<g class="body">${body}</g>`;
+            const t = this.arc.querySelectorAll("text");
+            t[0].textContent = left;
+            t[1].textContent = right;
+            this.body = this.arc.querySelector(".body");
+            this.body.style.transform = `translate(${X0}px, ${YB}px)`; // startet am Horizont
+            void this.arc.getBoundingClientRect();
+        }
+        const ang = Math.PI * (1 - Math.max(0, Math.min(1, p)));
+        const x = 1000 + (C.#X1 - C.#X0) / 2 * Math.cos(ang), y = C.#YB - C.#RY * Math.sin(ang);
+        this.body.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    }
+
+    applyColorPalette() {
+        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#color(null);
+    }
+
+    #color(palette) {
+        for (let i = 0; i < 5; i++) {
+            if (palette) this.element.style.setProperty(`--c${i}`, palette[i]);
+            else this.element.style.removeProperty(`--c${i}`);
+        }
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        close_button.show();
+    }
+}
+
 /**
  * Weltkarte mit Tag-Nacht-Grenze (#44, Entwurf „A“ mit Punktkarte), hat den Platz von Badeen.
  * Die Landmassen sind ein Punktraster (src/worldmap.js), auf der Tagseite hell, auf der
@@ -1892,6 +1991,167 @@ class PhotoClock {
 }
 
 /**
+ * Akkustand: in der App von Android, im Browser über die Battery-API (falls vorhanden).
+ * Ruft cb mit {level, charging} oder null auf.
+ */
+function readBattery(cb) {
+    if (nativeBridge && typeof nativeBridge.getBattery === "function") {
+        let info = null;
+        try { info = JSON.parse(nativeBridge.getBattery() || "null"); } catch (e) { /* ältere App */ }
+        cb(info);
+    } else if (navigator.getBattery) {
+        navigator.getBattery()
+            .then(b => cb({ level: Math.round(b.level * 100), charging: b.charging }))
+            .catch(() => cb(null));
+    } else {
+        cb(null);
+    }
+}
+
+/**
+ * Gemeinsamer Wetterdienst für Kalender und Wetter-Uhr. Daten von Open-Meteo (ohne Konto) mit
+ * dem ungefähren Standort aus der App, alle 30 Minuten neu, dazwischen aus dem Speicher.
+ * Ohne Standort (Wetter in der App aus oder nicht erlaubt) bekommen die Uhren null.
+ * Geladen wird nur, wenn Kalender oder Wetter unter den gewählten Uhr-Stilen sind.
+ */
+class WeatherService {
+    static #KEY = "standbyscreen-weather-v2";
+    static #MAX_AGE = 30 * 60 * 1000;
+    static #OFFLINE_AGE = 3 * 3600 * 1000; // offline: bis 3 Stunden altes Wetter
+    static ICONS = {
+        sun: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>',
+        moon: '<path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+        partly: '<circle cx="8.5" cy="8.5" r="3.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 1.8v1.4M1.8 8.5h1.4M3.8 3.8l1 1M13.2 3.8l-1 1"/></g><path fill="currentColor" d="M8.5 20a4.3 4.3 0 0 1-.4-8.6 5.6 5.6 0 0 1 10.6 1.4A3.7 3.7 0 0 1 18 20z"/>',
+        cloud: '<path fill="currentColor" d="M7 19a5 5 0 0 1-.6-10A6.5 6.5 0 0 1 19 10.5a4.3 4.3 0 0 1-.8 8.5z"/>',
+        fog: '<path fill="currentColor" d="M7 13a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 5.4 3.9 3.9 0 0 1 17.6 13z"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16.5h16M6 20h12"/></g>',
+        rain: '<path fill="currentColor" d="M7 15a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 7.4 3.9 3.9 0 0 1 17.6 15z"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/></g>',
+        snow: '<path fill="currentColor" d="M7 14a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 6.4 3.9 3.9 0 0 1 17.6 14z"/><g fill="currentColor"><circle cx="8" cy="18" r="1.4"/><circle cx="12.5" cy="20" r="1.4"/><circle cx="17" cy="18" r="1.4"/></g>',
+        storm: '<path fill="currentColor" d="M7 14a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18.2 6.4 3.9 3.9 0 0 1 17.6 14z"/><path fill="currentColor" d="M12.5 14 9 19h2.6l-1.1 4 4.5-6h-2.6l1.3-3z"/>',
+    };
+
+    constructor() {
+        this.listeners = [];
+        this.data = null;
+        this.loading = false;
+    }
+
+    subscribe(fn) {
+        this.listeners.push(fn);
+        fn(this.data);
+    }
+
+    #emit(d) {
+        this.data = d;
+        this.listeners.forEach(fn => fn(d));
+    }
+
+    /** Hat die App überhaupt einen Standort fürs Wetter freigegeben? */
+    get enabled() { return !!this.#location(); }
+
+    #wanted() {
+        return font_slider.fontIds.includes(CALENDAR_INDEX) || font_slider.fontIds.includes(WEATHER_INDEX);
+    }
+
+    #location() {
+        if (!nativeBridge || typeof nativeBridge.getLocation !== "function") return null;
+        try {
+            const [lat, lon] = String(nativeBridge.getLocation() || "").split(",").map(Number);
+            return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+        } catch (e) { return null; }
+    }
+
+    #readCache() {
+        try { return JSON.parse(localStorage.getItem(WeatherService.#KEY) || "null"); } catch (e) { return null; }
+    }
+
+    /** Gespeichertes Wetter nur, solange es nicht zu alt ist und von heute stammt */
+    #usable(c, maxAge) {
+        return c && Date.now() - c.time < maxAge && c.date === WeatherService.today();
+    }
+
+    static today() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    refresh() {
+        if (this.loading || !this.#wanted()) return;
+        const loc = this.#location();
+        if (!loc) { if (this.data) this.#emit(null); return; }
+        const cache = this.#readCache();
+        if (this.#usable(cache, WeatherService.#MAX_AGE)) {
+            if (!this.data || this.data.time !== cache.time) this.#emit(cache);
+            return;
+        }
+
+        this.loading = true;
+        const url = "https://api.open-meteo.com/v1/forecast"
+            + `?latitude=${loc.lat.toFixed(2)}&longitude=${loc.lon.toFixed(2)}`
+            + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
+            + "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
+            + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max"
+            + "&timezone=auto&forecast_days=1";
+        fetch(url)
+            .then(r => r.ok ? r.json() : Promise.reject(r.status))
+            .then(j => {
+                const round = v => Number.isFinite(v) ? Math.round(v) : null;
+                const clock = t => typeof t === "string" ? t.slice(11, 16) : "";
+                const h = j.hourly || {};
+                const hours = (h.time || []).map((t, i) => ({
+                    h: Number(String(t).slice(11, 13)),
+                    temp: round(h.temperature_2m?.[i]),
+                    code: h.weather_code?.[i],
+                    day: h.is_day?.[i] === 1,
+                    rain: round(h.precipitation_probability?.[i]),
+                })).filter(x => Number.isFinite(x.h) && Number.isFinite(x.temp));
+                const data = {
+                    time: Date.now(),
+                    date: String(j.daily?.time?.[0] || WeatherService.today()),
+                    temp: round(j.current.temperature_2m),
+                    feels: round(j.current.apparent_temperature),
+                    code: j.current.weather_code,
+                    day: j.current.is_day === 1,
+                    wind: round(j.current.wind_speed_10m),
+                    hi: round(j.daily.temperature_2m_max[0]),
+                    lo: round(j.daily.temperature_2m_min[0]),
+                    rain: round(j.daily.precipitation_probability_max?.[0]),
+                    sunrise: clock(j.daily.sunrise?.[0]),
+                    sunset: clock(j.daily.sunset?.[0]),
+                    hours,
+                };
+                if (![data.temp, data.code, data.hi, data.lo].every(Number.isFinite)) throw new Error("Wetterdaten unvollständig");
+                try { localStorage.setItem(WeatherService.#KEY, JSON.stringify(data)); } catch (e) { /* egal */ }
+                this.#emit(data);
+            })
+            .catch(() => {
+                const c = this.#readCache();
+                this.#emit(this.#usable(c, WeatherService.#OFFLINE_AGE) ? c : null);
+            })
+            .finally(() => { this.loading = false; });
+    }
+
+    /** WMO-Wettercode -> Symbol und Beschreibung */
+    static describe(code, day) {
+        if (code === 0) return [day ? "sun" : "moon", day ? "Sonnig" : "Klar"];
+        if (code === 1) return [day ? "sun" : "moon", "Überwiegend klar"];
+        if (code === 2) return ["partly", "Teilweise bewölkt"];
+        if (code === 3) return ["cloud", "Bewölkt"];
+        if (code === 45 || code === 48) return ["fog", "Nebel"];
+        if (code >= 51 && code <= 57) return ["rain", "Nieselregen"];
+        if (code === 66 || code === 67) return ["rain", "Eisregen"];
+        if (code >= 61 && code <= 65) return ["rain", "Regen"];
+        if (code >= 71 && code <= 77) return ["snow", "Schnee"];
+        if (code >= 80 && code <= 82) return ["rain", "Regenschauer"];
+        if (code === 85 || code === 86) return ["snow", "Schneeschauer"];
+        if (code >= 95) return ["storm", "Gewitter"];
+        return ["cloud", ""];
+    }
+
+    /** Echtes Minuszeichen statt Bindestrich */
+    static minus(v) { return String(v).replace("-", "−"); }
+}
+
+/**
  * Laufende Musik aus der App (#63). Die App meldet jeden Wechsel (Titel, Play/Pause, Ende)
  * über window.onMediaChanged; die Uhren melden sich mit subscribe() an und bekommen dann die
  * Daten ({title, artist, app, art, playing, canPrev, canNext}) oder null, wenn nichts läuft.
@@ -1990,6 +2250,7 @@ const ANALOG_INDEX = 1;
 const CALENDAR_INDEX = 2;
 const LOADBAR_INDEX = 4;
 const PHOTOS_INDEX = 5;
+const WEATHER_INDEX = 6;
 
 // font_slider instance
 const font_slider = new FontSlider();
@@ -2000,6 +2261,10 @@ const font_snackbar = new FontSnackBar();
 // laufende Musik (#63), vor den Uhren, die sich dafür anmelden
 const media = new MediaInfo();
 
+// gemeinsames Wetter für Kalender und Wetter-Uhr, vor den Uhren, die sich dafür anmelden
+const weather = new WeatherService();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) weather.refresh(); });
+
 // playful clock instance
 const nunito_clock = new NunitoClock();
 const analog_clock = new AnalogClock();
@@ -2007,6 +2272,7 @@ const calendar_clock = new CalendarClock();
 const world_clock = new WorldMapClock();
 const loadbar_clock = new LoadbarClock();
 const photo_clock = new PhotoClock();
+const weather_clock = new WeatherClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();
@@ -2023,7 +2289,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); media.refresh(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); weather_clock.updateTime(); media.refresh(); weather.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(
