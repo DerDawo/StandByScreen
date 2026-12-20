@@ -4,7 +4,10 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Native Einstellungen der App (Automatik usw.). Die Uhr-Einstellungen stehen in [DisplaySettings]. */
+/** Volle Stunde als „21:00“. */
+fun hourLabel(hour: Int) = "%02d:00".format(hour)
+
+/** Native Einstellungen der App (automatisch starten usw.). Die Uhr-Einstellungen stehen in [DisplaySettings]. */
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("standby_prefs", Context.MODE_PRIVATE)
 
@@ -17,6 +20,37 @@ class Prefs(context: Context) {
     var allowWiredCharging: Boolean
         get() = sp.getBoolean("allow_wired", true)
         set(v) = sp.edit().putBoolean("allow_wired", v).apply()
+
+    /** Auch flach liegend starten (#37), z. B. auf einem Ladepad. Standard: nur quer stehend. */
+    var allowFlat: Boolean
+        get() = sp.getBoolean("allow_flat", false)
+        set(v) = sp.edit().putBoolean("allow_flat", v).apply()
+
+    /** Nur in einem Zeitfenster automatisch starten (#37). Standard: immer. */
+    var timeWindowEnabled: Boolean
+        get() = sp.getBoolean("time_window", false)
+        set(v) = sp.edit().putBoolean("time_window", v).apply()
+
+    /** Beginn des Zeitfensters als volle Stunde (0–23), Standard 21 Uhr. */
+    var windowStart: Int
+        get() = sp.getInt("window_start", 21)
+        set(v) = sp.edit().putInt("window_start", v).apply()
+
+    /** Ende des Zeitfensters als volle Stunde (0–23), Standard 7 Uhr. */
+    var windowEnd: Int
+        get() = sp.getInt("window_end", 7)
+        set(v) = sp.edit().putInt("window_end", v).apply()
+
+    /** Liegt die Stunde im Zeitfenster? Über Mitternacht (z. B. 21 bis 7) zählt mit. */
+    fun inTimeWindow(hour: Int): Boolean {
+        if (!timeWindowEnabled) return true
+        val s = windowStart; val e = windowEnd
+        return when {
+            s == e -> true
+            s < e -> hour in s until e
+            else -> hour >= s || hour < e
+        }
+    }
 
     /** Wetter im Kalender anzeigen (braucht den ungefähren Standort). */
     var weatherEnabled: Boolean
@@ -204,6 +238,8 @@ object StandbyStatus {
     @Volatile var charging = false
     @Volatile var wireless = false
     @Volatile var landscape = false
+    @Volatile var flat = false
+    @Volatile var inWindow = true
     @Volatile var locked = false
     @Volatile var gravity = "–"
     @Volatile var lastEvent = "–"

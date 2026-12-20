@@ -154,17 +154,19 @@ class MainActivity : Activity() {
             ) { open(SettingsActivity.PAGE_DIM) })
         })
 
-        // App: Automatik, Updates, Was ist neu, Info
+        // App: Automatisch starten, Updates, Was ist neu, Info
         content.addView(ui.groupTitle("App"))
         content.addView(ui.card().apply {
             addView(ui.navRow(
-                R.drawable.ic_bolt, "Automatik",
+                R.drawable.ic_bolt, "Automatisch starten",
                 if (!auto) "Aus"
-                // Fehlende Berechtigungen nur als Hinweis; erteilt werden sie auf der Automatik-Seite
+                // Fehlende Berechtigungen nur als Hinweis; erteilt werden sie auf der Seite „Automatisch starten“
                 else if (missing.isNotEmpty()) SpannableString(
                     "Einrichtung abschließen · " + (if (missing.size == 1) "Noch 1 Schritt" else "Noch ${missing.size} Schritte")
                 ).apply { setSpan(ForegroundColorSpan(Ui.WARN), 0, length, 0) }
-                else if (prefs.allowWiredCharging) "Beim Laden im Querformat" else "Beim kabellosen Laden im Querformat"
+                else (if (prefs.allowWiredCharging) "Beim Laden" else "Beim kabellosen Laden") +
+                    (if (prefs.allowFlat) ", quer oder flach" else " im Querformat") +
+                    (if (prefs.timeWindowEnabled) " · ${hourLabel(prefs.windowStart)}–${hourLabel(prefs.windowEnd)} Uhr" else "")
             ) { open(SettingsActivity.PAGE_AUTOMATIC) })
             addView(ui.navRow(R.drawable.ic_download, "Updates", updateSummary()) { open(SettingsActivity.PAGE_UPDATES) })
             addView(ui.navRow(R.drawable.ic_news, "Was ist neu", "Release Notes aller Versionen") { open(SettingsActivity.PAGE_NOTES) })

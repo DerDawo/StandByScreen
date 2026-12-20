@@ -13,7 +13,7 @@ import android.os.PowerManager
 import android.provider.Settings
 
 /**
- * Berechtigungen, die die Automatik braucht, mit Status und Weg zum Erteilen. [open] führt auch bei
+ * Berechtigungen, die „Automatisch starten“ braucht, mit Status und Weg zum Erteilen. [open] führt auch bei
  * schon erteilter Berechtigung zur passenden Systemseite, damit man sie dort prüfen oder entziehen kann.
  */
 class Permission(

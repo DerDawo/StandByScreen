@@ -51,6 +51,12 @@ Icon und ein neuer Name.
   für Zurück, Pause und Weiter. Kalender und Weltkarte zeigen dezent, welcher
   Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
+- **Auch flach liegend starten:** Unter „Automatisch starten › Lage“ startet der
+  Standby auf Wunsch auch, wenn das Handy flach mit dem Display nach oben liegt,
+  zum Beispiel auf einem Ladepad. Standard bleibt „Nur quer stehend“.
+- **Zeitplan:** Der Standby startet auf Wunsch nur zu bestimmten Zeiten von selbst,
+  zum Beispiel von 21 bis 7 Uhr. Ein offener Standby bleibt nach dem Ende offen.
+
 ### Verbessert
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie
   die Uhr-Stile, mit Häkchen, Name und einer kleinen Farbvorschau rechts, statt
@@ -101,6 +107,9 @@ Icon und ein neuer Name.
   Farben und Drehungen nicht mehr hart umspringen.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
+
+- Die Einstellung „Automatik“ heißt jetzt „Automatisch starten“, mit den Punkten
+  „Beim Laden“, „Lage“ und „Zeitplan“, wie man es von anderen Handys kennt.
 
 ### Behoben
 - Die App aus GitHub trägt wieder ihre frühere Signatur. Wer zwischendurch die Version
