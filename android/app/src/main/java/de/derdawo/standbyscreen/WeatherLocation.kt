@@ -22,8 +22,14 @@ object WeatherLocation {
     @Volatile private var requesting = false
     @Volatile private var requestedAt = 0L
 
-    fun get(context: Context): String {
-        if (!Prefs(context).weatherEnabled) return ""
+    fun get(context: Context): String =
+        if (Prefs(context).weatherEnabled) rounded(context) else ""
+
+    /** Für den Stil „Wetter“, mit eigenem Schalter. */
+    fun forWeatherStyle(context: Context): String =
+        if (Prefs(context).weatherStyleEnabled) rounded(context) else ""
+
+    private fun rounded(context: Context): String {
         val best = locate(context) ?: return ""
         return String.format(Locale.US, "%.2f,%.2f", best.latitude, best.longitude)
     }

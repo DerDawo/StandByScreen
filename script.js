@@ -909,7 +909,7 @@ class CalendarClock {
     // ---- Wetter: kommt vom gemeinsamen Wetterdienst (WeatherService) ----
 
     #showWeather(w) {
-        if (!w) { this.weather.hidden = true; return; }
+        if (!w || !weather.forCalendar) { this.weather.hidden = true; return; }
         const [icon, text] = WeatherService.describe(w.code, w.day !== false);
         const minus = WeatherService.minus;
         this.weather.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small><span class="desc"></span><span class="range"></span></small>`;
@@ -1011,7 +1011,7 @@ class WeatherClock {
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.updateBattery();
-        this.#drawSky();
+        this.#showWeather(); // zeichnet auch den Himmel
     }
 
     updateBattery() {
@@ -1037,10 +1037,11 @@ class WeatherClock {
     }
 
     #showWeather() {
-        const w = this.data;
+        const on = weather.forStyle;
+        const w = on ? this.data : null;
         this.now.hidden = !w;
         // Hinweis nur, wenn das Wetter in der App aus ist (nicht bloß noch am Laden)
-        this.off.hidden = !!w || weather.enabled;
+        this.off.hidden = on;
         if (w) {
             const [icon, text] = WeatherService.describe(w.code, w.day !== false);
             const minus = WeatherService.minus;
@@ -1061,7 +1062,7 @@ class WeatherClock {
     /** Himmelsfarbe und Sonnen- bzw. Mondbogen für die aktuelle Minute */
     #drawSky() {
         const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
-        const w = this.data, C = WeatherClock;
+        const w = weather.forStyle ? this.data : null, C = WeatherClock;
         const sr = w ? C.#minutes(w.sunrise) : null, ss = w ? C.#minutes(w.sunset) : null;
         const known = sr !== null && ss !== null && ss > sr;
         const isDay = known ? m >= sr && m < ss : (w ? w.day !== false : m >= 7 * 60 && m < 18 * 60);
@@ -2045,19 +2046,24 @@ class WeatherService {
         this.listeners.forEach(fn => fn(d));
     }
 
-    /** Hat die App überhaupt einen Standort fürs Wetter freigegeben? */
-    get enabled() { return !!this.#location(); }
-
-    #wanted() {
-        return font_slider.fontIds.includes(CALENDAR_INDEX) || font_slider.fontIds.includes(WEATHER_INDEX);
-    }
-
-    #location() {
-        if (!nativeBridge || typeof nativeBridge.getLocation !== "function") return null;
+    /** Standort aus der App als {lat, lon}; Kalender und Wetter-Stil haben je einen eigenen Schalter. */
+    static #read(fn) {
+        if (!nativeBridge || typeof nativeBridge[fn] !== "function") return null;
         try {
-            const [lat, lon] = String(nativeBridge.getLocation() || "").split(",").map(Number);
+            const [lat, lon] = String(nativeBridge[fn]() || "").split(",").map(Number);
             return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
         } catch (e) { return null; }
+    }
+
+    /** Wetter im Kalender eingeschaltet (und Standort bekannt)? */
+    get forCalendar() { return font_slider.fontIds.includes(CALENDAR_INDEX) && !!WeatherService.#read("getLocation"); }
+
+    /** Wetter im Stil „Wetter“ eingeschaltet (und Standort bekannt)? */
+    get forStyle() { return font_slider.fontIds.includes(WEATHER_INDEX) && !!WeatherService.#read("getWeatherLocation"); }
+
+    #location() {
+        return (font_slider.fontIds.includes(CALENDAR_INDEX) ? WeatherService.#read("getLocation") : null)
+            || (font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#read("getWeatherLocation") : null);
     }
 
     #readCache() {
@@ -2075,7 +2081,7 @@ class WeatherService {
     }
 
     refresh() {
-        if (this.loading || !this.#wanted()) return;
+        if (this.loading) return;
         const loc = this.#location();
         if (!loc) { if (this.data) this.#emit(null); return; }
         const cache = this.#readCache();

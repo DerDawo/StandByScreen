@@ -194,6 +194,10 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getLocation(): String = WeatherLocation.get(this@StandbyActivity)
 
+        /** Wie [getLocation], aber für den Stil „Wetter“ mit eigenem Schalter. */
+        @JavascriptInterface
+        fun getWeatherLocation(): String = WeatherLocation.forWeatherStyle(this@StandbyActivity)
+
         /**
          * Ungefährer Standort für die Weltkarte als "lat,lon" (eine Nachkommastelle, ~10 km),
          * leer wenn er in der App aus ist oder die Berechtigung fehlt; dann zeigt die Karte die Zeitzone.

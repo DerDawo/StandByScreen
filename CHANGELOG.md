@@ -59,7 +59,8 @@ Icon und ein neuer Name.
 - **Uhr-Stil „Wetter“:** große Uhr unter einem dunklen Himmel, dessen Farbe zum
   Wetter und zur Tageszeit passt. Darüber wandert die Sonne auf einem Bogen von
   Aufgang bis Untergang, nachts der Mond. Unten stehen das Wetter für heute, was
-  gerade läuft und der Akkustand. Nutzt denselben Wetter-Schalter wie der Kalender.
+  gerade läuft und der Akkustand. Hat unter „Uhr-Stile“ eine eigene Seite mit
+  eigenem Wetter-Schalter, unabhängig vom Kalender.
 
 ### Verbessert
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie
