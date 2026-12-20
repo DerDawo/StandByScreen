@@ -49,7 +49,7 @@ class WidgetConfigActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, ui.dp(24))
+            setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(24))
         }
 
         // Vorschau auf einem dunklen „Hintergrundbild“, damit die Deckkraft sichtbar ist
@@ -61,12 +61,23 @@ class WidgetConfigActivity : Activity() {
             ).apply { cornerRadius = ui.dp(24).toFloat() }
             setPadding(ui.dp(24), ui.dp(24), ui.dp(24), ui.dp(24))
             addView(preview, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(180)))
-        }, ui.lp(top = 4).apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16) })
+        }, ui.lp(top = 4))
 
-        content.addView(ui.category("Hintergrund"))
+        content.addView(ui.groupTitle("Hintergrund"))
+        val bgCard = ui.card()
+        content.addView(bgCard)
         opacityLabel = ui.text("", 15f)
-        content.addView(opacityLabel.apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0) })
-        content.addView(SeekBar(this).apply {
+        bgCard.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ui.dp(16), ui.dp(16), ui.dp(16), 0)
+            addView(ImageView(this@WidgetConfigActivity).apply {
+                setImageResource(R.drawable.ic_eye)
+                imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT_DIM)
+            }, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { rightMargin = ui.dp(16) })
+            addView(opacityLabel)
+        })
+        bgCard.addView(SeekBar(this).apply {
             max = 20 // Schritte zu 5 %
             progress = opacity / 5
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -77,16 +88,14 @@ class WidgetConfigActivity : Activity() {
                 override fun onStartTrackingTouch(s: SeekBar) {}
                 override fun onStopTrackingTouch(s: SeekBar) {}
             })
-        }, ui.lp(top = 4).apply { leftMargin = ui.dp(8); rightMargin = ui.dp(8) })
-        content.addView(ui.hint("Schwarz. 0 % = transparent, nur die Uhr auf dem Hintergrundbild."))
+        }, ui.lp(top = 8).apply { leftMargin = ui.dp(8); rightMargin = ui.dp(8); bottomMargin = ui.dp(16) })
+        content.addView(ui.note("Schwarz. 0 % = transparent, nur die Uhr auf dem Hintergrundbild."))
 
-        content.addView(ui.category("Farbpalette"))
+        content.addView(ui.groupTitle("Farbpalette"))
         paletteList = ui.card()
-        content.addView(paletteList, ui.lp(top = 4).apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16) })
+        content.addView(paletteList)
 
-        content.addView(ui.primaryButton("Fertig") { save() }, ui.lp(top = 24).apply {
-            leftMargin = ui.dp(16); rightMargin = ui.dp(16)
-        })
+        content.addView(ui.primaryButton("Fertig") { save() }, ui.lp(top = 24).apply { height = ui.dp(52) })
 
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

@@ -54,17 +54,16 @@ class Ui(private val a: Activity) {
         clipToOutline = true
     }
 
-    /** Überschrift über einer Karte auf dem Startscreen. */
+    /** Überschrift über einer Karte, auf dem Startscreen und den Einstellungsseiten. */
     fun groupTitle(title: String) = text(title, 13f, TEXT_DIM, bold = true).apply {
         setPadding(dp(8), dp(20), dp(8), dp(8))
     }
 
-    /** Kategorie-Überschrift innerhalb einer Einstellungsseite (wie in den Android-Einstellungen). */
-    fun category(title: String) = text(title, 13f, ACCENT_TEXT, bold = true).apply {
-        setPadding(dp(20), dp(18), dp(20), dp(4))
+    /** Erklärtext unter oder über einer Karte, bündig mit den Gruppen-Überschriften. */
+    fun note(s: String) = text(s, 13f, TEXT_DIM).apply {
+        setPadding(dp(8), dp(8), dp(8), 0)
+        setLineSpacing(0f, 1.1f)
     }
-
-    fun hint(s: String) = text(s, 13f, TEXT_DIM).apply { setPadding(dp(20), dp(4), dp(20), dp(8)) }
 
     private fun icon(res: Int, color: Int = TEXT_DIM) = ImageView(a).apply {
         setImageResource(res)
@@ -83,9 +82,12 @@ class Ui(private val a: Activity) {
             orientation = LinearLayout.VERTICAL
             addView(text(title, 15f, if (enabled) TEXT else TEXT_DISABLED))
             if (!summary.isNullOrEmpty()) {
-                addView(text(summary, 13f, if (enabled) summaryColor else TEXT_DISABLED), lp(top = 2))
+                addView(text(summary, 13f, if (enabled) summaryColor else TEXT_DISABLED).apply { tag = SUMMARY }, lp(top = 2))
             }
         }
+
+    /** Wertzeile einer Zeile, z. B. um den Fortschritt live aufzufrischen. */
+    fun summaryOf(row: View) = row.findViewWithTag<TextView>(SUMMARY)
 
     private fun LinearLayout.clickable(onClick: () -> Unit) {
         background = rowRipple()
@@ -94,23 +96,31 @@ class Ui(private val a: Activity) {
         setOnClickListener { onClick() }
     }
 
+    /** Kleines Icon vorn in einer Zeile, wie im Hauptmenü. */
+    private fun LinearLayout.leadingIcon(res: Int?, color: Int) {
+        if (res != null) addView(icon(res, color), LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(16) })
+    }
+
     /** Zeile, die eine Unterseite öffnet: Icon, Titel, aktueller Wert, Pfeil. */
     fun navRow(iconRes: Int, title: String, summary: CharSequence, onClick: () -> Unit) = baseRow(60).apply {
-        addView(icon(iconRes), LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(16) })
+        leadingIcon(iconRes, TEXT_DIM)
         addView(texts(title, summary, true, TEXT_DIM), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(icon(R.drawable.ic_chevron), LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
         clickable(onClick)
     }
 
-    /** Einfache Zeile: Titel und Wert, optional antippbar (z. B. Auswahl per Dialog). */
+    /** Einfache Zeile: Icon, Titel und Wert, optional antippbar (z. B. Auswahl per Dialog). */
     fun row(
         title: String,
         summary: CharSequence? = null,
         enabled: Boolean = true,
         summaryColor: Int = TEXT_DIM,
         trailingIcon: Int? = null,
+        iconRes: Int? = null,
+        iconColor: Int = TEXT_DIM,
         onClick: (() -> Unit)? = null,
-    ) = baseRow().apply {
+    ) = baseRow(if (iconRes != null) 60 else 56).apply {
+        leadingIcon(iconRes, if (enabled) iconColor else TEXT_DISABLED)
         addView(texts(title, summary, enabled, summaryColor), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (trailingIcon != null) addView(icon(trailingIcon), LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
         if (onClick != null && enabled) clickable(onClick)
@@ -122,8 +132,10 @@ class Ui(private val a: Activity) {
         summary: String? = null,
         checked: Boolean,
         enabled: Boolean = true,
+        iconRes: Int? = null,
         onChange: (Boolean) -> Unit,
-    ) = baseRow().apply {
+    ) = baseRow(if (iconRes != null) 60 else 56).apply {
+        leadingIcon(iconRes, if (enabled) TEXT_DIM else TEXT_DISABLED)
         val sw = Switch(a).apply {
             isChecked = checked
             isEnabled = enabled
@@ -227,6 +239,7 @@ class Ui(private val a: Activity) {
     }
 
     companion object {
+        private const val SUMMARY = "summary"
         // Grün aus dem App-Icon
         val ACCENT = Color.rgb(71, 158, 117)
         /** Hellere Variante für Text auf dunklem Grund (Kontrast). */
