@@ -64,13 +64,6 @@ class MainActivity : Activity() {
         build()
     }
 
-    /** Bis Android 12 kommt Zurück hier an: zuerst eine offene Auswahlseite schließen. */
-    @Deprecated("Deprecated in Java")
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        if (!ui.closeChoice()) super.onBackPressed()
-    }
-
     override fun onResume() {
         super.onResume()
         // Berechtigungen und Einstellungen können sich geändert haben

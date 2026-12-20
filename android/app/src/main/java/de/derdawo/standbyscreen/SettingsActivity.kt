@@ -62,6 +62,8 @@ class SettingsActivity : Activity() {
     private lateinit var page: String
 
     private var liveText: TextView? = null
+    /** Standort-Abfrage, die nach der Rückkehr von der Auswahlseite gestellt wird. */
+    private var pendingLocationRequest: Int? = null
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -94,16 +96,14 @@ class SettingsActivity : Activity() {
         setContentView(root)
     }
 
-    /** Bis Android 12 kommt Zurück hier an: zuerst eine offene Auswahlseite schließen. */
-    @Deprecated("Deprecated in Java")
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        if (!ui.closeChoice()) super.onBackPressed()
-    }
-
     override fun onResume() {
         super.onResume()
         build()
+        // Standort erst fragen, wenn die Auswahlseite geschlossen ist und diese Seite wieder vorn steht.
+        pendingLocationRequest?.let {
+            pendingLocationRequest = null
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), it)
+        }
         handler.post(ticker)
         if (page == PAGE_UPDATES || page == PAGE_INFO) Updater.onStateChanged = { build() }
         if (page == PAGE_UPDATES) Updater.onProgress = { updateProgress() }
@@ -287,9 +287,8 @@ class SettingsActivity : Activity() {
         group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Wetter anzeigen", ON_OFF, weatherOn()) { on ->
                 prefs.weatherEnabled = on
-                if (on && !hasLocation()) {
-                    requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
-                } else build()
+                pendingLocationRequest = if (on && !hasLocation()) REQ_LOCATION else null
+                build()
             }
         }) }
         note("Zeigt im Kalender oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
@@ -301,9 +300,8 @@ class SettingsActivity : Activity() {
         group("Standort") { addView(ui.row("Standort zeigen", onOff(mapLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Standort zeigen", ON_OFF, mapLocationOn()) { on ->
                 prefs.mapLocationEnabled = on
-                if (on && !hasLocation()) {
-                    requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_MAP_LOCATION)
-                } else build()
+                pendingLocationRequest = if (on && !hasLocation()) REQ_MAP_LOCATION else null
+                build()
             }
         }) }
         note("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Der Standort bleibt auf dem Gerät. " +

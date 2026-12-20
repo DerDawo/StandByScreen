@@ -13,10 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.FrameLayout
 import android.widget.ProgressBar
-import android.widget.RadioButton
-import android.widget.ScrollView
 import android.widget.TextView
 
 /**
@@ -139,7 +136,7 @@ class Ui(private val a: Activity) {
         iconRes: Int? = null,
         onChange: (Boolean) -> Unit,
     ) = row(title, if (checked) "An" else "Aus", enabled = enabled, trailingIcon = R.drawable.ic_chevron, iconRes = iconRes) {
-        choose(title, listOf(true to "An", false to "Aus"), checked, summary) { if (it != checked) onChange(it) }
+        choose(title, listOf(true to "An", false to "Aus"), checked, summary, onChange)
     }
 
     /** Kopfzeile einer Unterseite mit Zurück-Pfeil (die System-Zurück-Geste macht dasselbe). */
@@ -212,76 +209,22 @@ class Ui(private val a: Activity) {
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
     }
 
-    private var overlay: View? = null
-    private var backCallback: Any? = null
-
     /**
-     * Auswahlseite statt System-Dialog: legt sich als eigene Unterseite (Kopfzeile mit Zurück,
-     * Karte mit Radio-Liste, Erklärung darunter) über die aktuelle Seite. Antippen wählt und
-     * schließt, Zurück schließt ohne Änderung.
+     * Auswahl auf einer eigenen Unterseite ([ChoiceActivity]) statt im System-Dialog.
+     * [onPick] kommt bei jeder geänderten Wahl sofort, die Unterseite bleibt dabei offen.
      */
     fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, description: String? = null, onPick: (T) -> Unit) {
-        closeChoice()
-        val list = card()
-        options.forEach { (value, label) ->
-            val selected = value == current
-            list.addView(baseRow().apply {
-                addView(text(label, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(RadioButton(a).apply {
-                    isChecked = selected
-                    isClickable = false
-                    isFocusable = false
-                    buttonTintList = ColorStateList(
-                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                        intArrayOf(ACCENT_TEXT, TEXT_DIM)
-                    )
-                })
-                contentDescription = label + if (selected) ", ausgewählt" else ""
-                clickable {
-                    closeChoice()
-                    onPick(value)
-                }
-            })
-        }
-        val body = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), 0, dp(16), dp(32))
-            addView(list, lp(top = 12))
-            if (!description.isNullOrEmpty()) addView(note(description))
-        }
-        val page = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
-            fitsSystemWindows = true
-            isClickable = true  // nichts darunter antippbar
-            addView(pageHeader(title) { closeChoice() })
-            addView(ScrollView(a).apply {
-                isVerticalScrollBarEnabled = false
-                addView(body)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        }
-        a.findViewById<ViewGroup>(android.R.id.content).addView(page, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        page.requestApplyInsets()
-        overlay = page
-        // Ab Android 13 kommt Zurück über den Dispatcher, davor über onBackPressed → [closeChoice].
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            val cb = android.window.OnBackInvokedCallback { closeChoice() }
-            a.onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, cb)
-            backCallback = cb
+        ChoiceActivity.start(a, title, options.map { it.second }, options.indexOfFirst { it.first == current }, description) {
+            onPick(options[it].first)
         }
     }
 
-    /** Schließt eine offene Auswahlseite; true, wenn eine offen war (für onBackPressed). */
-    fun closeChoice(): Boolean {
-        val page = overlay ?: return false
-        (page.parent as? ViewGroup)?.removeView(page)
-        overlay = null
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            (backCallback as? android.window.OnBackInvokedCallback)?.let { a.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
-        }
-        backCallback = null
-        return true
+    /** Zeile der Auswahlseite: Text links, Radio rechts, ganze Zeile antippbar. */
+    fun choiceRow(label: String, radio: View, onClick: () -> Unit) = baseRow().apply {
+        addView(text(label, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(radio)
+        contentDescription = label
+        clickable(onClick)
     }
 
     companion object {
