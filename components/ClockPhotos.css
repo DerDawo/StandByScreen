@@ -231,3 +231,120 @@
     opacity: 1;
     transform: none;
 }
+
+/* Musikplayer (#63): zwischen Uhr und Benachrichtigungen, gleiche Kartenform wie diese, nur höher.
+   Mit Player zeigt die Ansicht eine Benachrichtigung weniger, damit alles in die Spalte passt. */
+#photos .ph-media {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--s) * .035);
+    height: calc(var(--s) * .24);
+    padding: 0 calc(var(--s) * .03) 0 calc(var(--s) * .03);
+    margin-bottom: calc(var(--s) * .026);
+    border-radius: calc(var(--s) * .052);
+    background: #1c1c20;
+    box-sizing: border-box;
+}
+
+#photos .ph-media[hidden],
+#photos .ph-media [hidden] {
+    display: none;
+}
+
+#photos .ph-art,
+#photos .ph-art-empty {
+    flex: none;
+    width: calc(var(--s) * .17);
+    height: calc(var(--s) * .17);
+    border-radius: calc(var(--s) * .03);
+    object-fit: cover;
+}
+
+#photos .ph-art-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2a2a30;
+    color: var(--c2);
+}
+
+#photos .ph-art-empty svg {
+    width: 50%;
+    height: 50%;
+}
+
+#photos .ph-mtxt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--s) * .006);
+}
+
+#photos .ph-mtxt b,
+#photos .ph-mtxt span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#photos .ph-mtxt b {
+    font-size: calc(var(--s) * .056);
+    font-weight: 800;
+}
+
+#photos .ph-mtxt span {
+    font-size: calc(var(--s) * .046);
+    font-weight: 600;
+    color: #a8a8b0;
+}
+
+#photos .ph-mbtns {
+    flex: none;
+    display: flex;
+    align-items: center;
+}
+
+/* Große Tippflächen, Symbol darin kleiner */
+#photos .ph-mbtns button {
+    width: calc(var(--s) * .105);
+    height: calc(var(--s) * .14);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #f4f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#photos .ph-mbtns button:active {
+    background: #ffffff1a;
+}
+
+#photos .ph-mbtns button:disabled {
+    opacity: .3;
+}
+
+#photos .ph-mbtns svg {
+    width: calc(var(--s) * .06);
+    height: calc(var(--s) * .06);
+}
+
+#photos .ph-mbtns [data-action="toggle"] svg {
+    width: calc(var(--s) * .075);
+    height: calc(var(--s) * .075);
+    color: var(--c2);
+}
+
+#photos .ph-media .i-pause,
+#photos .ph-media.playing .i-play {
+    display: none;
+}
+
+#photos .ph-media.playing .i-pause {
+    display: block;
+}

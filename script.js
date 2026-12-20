@@ -825,6 +825,8 @@ class CalendarClock {
         document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
         this.updateDay(new Date());
         this.updateBattery();
+        const line = this.element.querySelector(".cal-media");
+        media.subscribe(d => MediaInfo.showLine(line, d));
     }
 
     /** Beim Öffnen: Ziffern laufen von 0 hoch, Kalender und Datum blenden ein */
@@ -1042,6 +1044,8 @@ class WorldMapClock {
         this.#updateLocation();
         this.#updatePlace(new Date());
         this.draw(); // Karte vor dem Hochlaufen fertig zeichnen, danach nur noch einblenden
+        const line = this.element.querySelector(".wm-media");
+        media.subscribe(d => MediaInfo.showLine(line, d));
     }
 
     /** Punktraster als Liste [Breite, Länge] der Landpunkte */
@@ -1627,6 +1631,7 @@ class PhotoClock {
         // Die App meldet neue oder weggewischte Benachrichtigungen sofort
         window.onNotificationsChanged = () => this.updateNotes();
         this.updateDate(new Date());
+        this.#initPlayer();
         this.updateNotes();
         this.next(true); // erstes Foto schon vor dem Hochlaufen bereitlegen
     }
@@ -1720,6 +1725,49 @@ class PhotoClock {
         });
     }
 
+    // ---- Musikplayer (#63) ----
+
+    #initPlayer() {
+        this.player = this.element.querySelector(".ph-media");
+        this.art = this.player.querySelector(".ph-art");
+        this.artEmpty = this.player.querySelector(".ph-art-empty");
+        this.mTitle = this.player.querySelector(".ph-mtxt b");
+        this.mArtist = this.player.querySelector(".ph-mtxt span");
+        this.buttons = {};
+        this.player.querySelectorAll("button").forEach(b => {
+            this.buttons[b.dataset.action] = b;
+            b.addEventListener("click", e => {
+                // Kein Farbwechsel und kein Schließen-Button, nur die Abdunklung zurücksetzen
+                e.stopPropagation();
+                timeout_overlay.reset();
+                const what = b.dataset.action;
+                // Play/Pause sofort umschalten, die App bestätigt kurz danach
+                if (what === "toggle") this.player.classList.toggle("playing");
+                media.action(what);
+            });
+        });
+        media.subscribe(d => this.#showPlayer(d));
+    }
+
+    #showPlayer(d) {
+        const was = !this.player.hidden;
+        this.player.hidden = !d;
+        if (d) {
+            this.player.classList.toggle("playing", !!d.playing);
+            this.mTitle.textContent = String(d.title || "");
+            this.mArtist.textContent = String(d.artist || d.app || "");
+            const art = typeof d.art === "string" && d.art.startsWith("data:image/") ? d.art : "";
+            if (art) { if (this.art.getAttribute("src") !== art) this.art.src = art; }
+            else this.art.removeAttribute("src");
+            this.art.hidden = !art;
+            this.artEmpty.hidden = !!art;
+            this.buttons.prev.disabled = d.canPrev === false;
+            this.buttons.next.disabled = d.canNext === false;
+        }
+        // Mit Player ist Platz für eine Benachrichtigung weniger
+        if (was !== !!d) this.updateNotes();
+    }
+
     // ---- Benachrichtigungen ----
 
     updateNotes() {
@@ -1733,7 +1781,8 @@ class PhotoClock {
             this.notes.append(this.#quiet("Benachrichtigungszugriff in der App erlauben"));
             return;
         }
-        const items = Array.isArray(data.items) ? data.items.slice(0, PhotoClock.#MAX_NOTES) : [];
+        const max = this.player && !this.player.hidden ? PhotoClock.#MAX_NOTES - 1 : PhotoClock.#MAX_NOTES;
+        const items = Array.isArray(data.items) ? data.items.slice(0, max) : [];
         if (items.length === 0) {
             this.notes.append(this.#quiet("Keine neuen Benachrichtigungen"));
             return;
@@ -1813,6 +1862,48 @@ class PhotoClock {
     }
 }
 
+/**
+ * Laufende Musik aus der App (#63). Die App meldet jeden Wechsel (Titel, Play/Pause, Ende)
+ * über window.onMediaChanged; die Uhren melden sich mit subscribe() an und bekommen dann die
+ * Daten ({title, artist, app, art, playing, canPrev, canNext}) oder null, wenn nichts läuft.
+ */
+class MediaInfo {
+    constructor() {
+        this.listeners = [];
+        this.data = null;
+        window.onMediaChanged = () => this.refresh();
+        this.refresh();
+    }
+
+    subscribe(fn) {
+        this.listeners.push(fn);
+        fn(this.data);
+    }
+
+    refresh() {
+        let d = null;
+        if (nativeBridge && typeof nativeBridge.getMedia === "function") {
+            try { d = JSON.parse(nativeBridge.getMedia() || "null"); } catch (e) { d = null; }
+        }
+        this.data = d && d.active && d.title ? d : null;
+        this.listeners.forEach(fn => fn(this.data));
+    }
+
+    action(what) {
+        if (!nativeBridge || typeof nativeBridge.mediaAction !== "function") return;
+        try { nativeBridge.mediaAction(what); } catch (e) { /* ältere App-Version */ }
+    }
+
+    /** Zeile „♪ Titel · Interpret“ für Kalender und Weltkarte: nur solange wirklich etwas spielt. */
+    static showLine(el, d) {
+        const on = !!(d && d.playing);
+        el.hidden = !on;
+        if (!on) return;
+        el.querySelector(".np-title").textContent = String(d.title || "");
+        el.querySelector(".np-artist").textContent = String(d.artist || "");
+    }
+}
+
 class SyncedInterval {
     constructor(interval, callback, name) {
         this.interval = interval;
@@ -1877,6 +1968,9 @@ const font_slider = new FontSlider();
 // font_snackbar instance
 const font_snackbar = new FontSnackBar();
 
+// laufende Musik (#63), vor den Uhren, die sich dafür anmelden
+const media = new MediaInfo();
+
 // playful clock instance
 const nunito_clock = new NunitoClock();
 const analog_clock = new AnalogClock();
@@ -1900,7 +1994,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); media.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

@@ -46,6 +46,10 @@ Icon und ein neuer Name.
 - **Update mit Fortschrittsanzeige:** beim App-Update siehst du, wie weit der
   Download ist (MB und Prozent), und der Knopf lässt sich währenddessen nicht
   doppelt antippen.
+- **Musik bei Galerie, Kalender und Weltkarte:** Läuft Musik, zeigt die Galerie
+  neben den Benachrichtigungen einen kleinen Player mit Cover, Titel und Knöpfen
+  für Zurück, Pause und Weiter. Kalender und Weltkarte zeigen dezent, welcher
+  Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
 ### Verbessert
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.

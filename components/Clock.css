@@ -73,3 +73,45 @@
 .slide.offstage {
     visibility: hidden;
 }
+
+/* Zeile „♪ Titel · Interpret“ für laufende Musik (#63), Kalender und Weltkarte */
+.np-line {
+    display: flex;
+    align-items: center;
+    gap: .4em;
+    font-weight: 700;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.np-line[hidden] {
+    display: none;
+}
+
+.np-line svg {
+    flex: none;
+    width: 1em;
+    height: 1em;
+}
+
+.np-line .np-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #e9e9ee;
+}
+
+.np-line .np-artist {
+    /* Interpret bleibt lesbar, gekürzt wird zuerst der Titel */
+    flex: 0 0 auto;
+    max-width: 40%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+
+.np-line .np-artist:not(:empty)::before {
+    content: "· ";
+}
