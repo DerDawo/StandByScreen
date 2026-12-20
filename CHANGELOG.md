@@ -60,6 +60,10 @@ Icon und ein neuer Name.
   Einstellungen statt bei einem Knopf, der nichts tut.
 - **Einstellungsseiten im Stil des Hauptmenüs.** Alle Unterseiten sind jetzt in
   Themenblöcke mit Überschrift gegliedert, jede Zeile hat ein kleines Icon.
+- **Aufgeräumtes Hauptmenü:** Die Statuskarte „Automatik aktiv“ und der Schalter
+  „Standby automatisch starten“ sind aus dem Hauptmenü verschwunden. Beides findest
+  du unter „Automatik“, und fehlt noch ein Einrichtungsschritt, steht das dort direkt
+  im Menü.
 - **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
   Punkt im Hauptmenü.
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
