@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.PowerManager
 import android.view.View
 import android.view.WindowManager
@@ -40,6 +41,8 @@ class StandbyActivity : Activity() {
         private const val START_URL = "https://appassets.androidplatform.net/assets/web/index.html"
         /** Solange der Standby offen ist, stündlich nach Web-Updates schauen. */
         private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
+        /** So lange nach dem Öffnen flüssig: Laden der Seite plus Hochlaufen der Uhr. */
+        private const val OPEN_BOOST_MS = 4_000L
 
         @Volatile var isShowing = false
             private set
@@ -101,7 +104,6 @@ class StandbyActivity : Activity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
-        requestHighestRefreshRate()
 
         getSystemService(NotificationManager::class.java)
             .cancel(StandbyMonitorService.NOTIF_LAUNCH)
@@ -132,11 +134,9 @@ class StandbyActivity : Activity() {
         webView.settings.setSupportMultipleWindows(false)
         // Einstellungen und Schließen-Button der Web-App (siehe Bridge)
         webView.addJavascriptInterface(Bridge(), "StandbyNative")
-        if (Build.VERSION.SDK_INT >= 35) {
-            // Android 15+: der WebView ausdrücklich hohe Bildrate wünschen
-            webView.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
-        }
         setContentView(webView)
+        // Hochlaufen nach dem Öffnen flüssig, auch bevor die Web-App selbst nachfragt
+        boostFrameRate(OPEN_BOOST_MS)
         loadWeb()
 
         // Neue Web-Dateien sofort anzeigen, auch wenn der Standby gerade offen ist
@@ -156,6 +156,15 @@ class StandbyActivity : Activity() {
      * (z. B. den per Wischen gewählten Uhr-Stil). Läuft auf einem WebView-Thread.
      */
     private inner class Bridge {
+        /**
+         * Die Web-App braucht für [ms] Millisekunden eine flüssige Animation (Hochlaufen,
+         * Wischen, Überblenden). Nur dann wird die höchste Bildrate angefordert (#74).
+         */
+        @JavascriptInterface
+        fun boostFrameRate(ms: Int) {
+            runOnUiThread { if (!isDestroyed) boostFrameRate(ms.toLong().coerceIn(0, 10_000)) }
+        }
+
         @JavascriptInterface
         fun getSettings(): String = clock.json ?: ""
 
@@ -269,7 +278,7 @@ class StandbyActivity : Activity() {
     override fun onResume() {
         super.onResume()
         hideSystemBars()
-        requestHighestRefreshRate()
+        boostFrameRate(OPEN_BOOST_MS)
         loadWeb()
         // Zugriff evtl. gerade erst erlaubt: Musik dann ab jetzt beobachten
         startMedia()
@@ -277,24 +286,50 @@ class StandbyActivity : Activity() {
         webView.evaluateJavascript("window.onStandbyShown && window.onStandbyShown()", null)
     }
 
+    private var fastFramesUntil = 0L
+    private val endBoost = Runnable { setFastFrames(false) }
+
     /**
-     * Fordert die höchste Bildwiederholrate des Displays fest an (z. B. 120 Hz), solange
-     * der Standby offen ist. Sonst schalten adaptive Displays bei wenig Bewegung bis auf
-     * wenige Hz herunter und das Hochlaufen der Ziffern ruckelt beim Hochschalten.
+     * Fordert für [ms] Millisekunden die höchste Bildwiederholrate des Displays an (z. B. 120 Hz).
+     * Sonst schalten adaptive Displays bei wenig Bewegung bis auf wenige Hz herunter und eine
+     * gerade startende Animation ruckelt beim Hochschalten. Danach entscheidet wieder das System:
+     * dauerhaft 120 Hz kosten viel Strom und Wärme, und warme Handys laden kabellos langsamer (#74).
      */
-    private fun requestHighestRefreshRate() {
+    private fun boostFrameRate(ms: Long) {
+        val until = SystemClock.uptimeMillis() + ms
+        if (until <= fastFramesUntil) return
+        fastFramesUntil = until
+        setFastFrames(true)
+        handler.removeCallbacks(endBoost)
+        handler.postAtTime(endBoost, until)
+    }
+
+    private fun setFastFrames(fast: Boolean) {
+        if (!fast) fastFramesUntil = 0L
         runCatching {
-            val disp = (if (Build.VERSION.SDK_INT >= 30) display
-                else @Suppress("DEPRECATION") windowManager.defaultDisplay) ?: return
-            val current = disp.mode
-            val best = disp.supportedModes
-                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
-                .maxByOrNull { it.refreshRate } ?: return
             val attrs = window.attributes
-            if (attrs.preferredDisplayModeId == best.modeId) return
-            attrs.preferredDisplayModeId = best.modeId
-            attrs.preferredRefreshRate = best.refreshRate
-            window.attributes = attrs
+            var modeId = 0
+            var rate = 0f
+            if (fast) {
+                val disp = (if (Build.VERSION.SDK_INT >= 30) display
+                    else @Suppress("DEPRECATION") windowManager.defaultDisplay)
+                if (disp != null) {
+                    val current = disp.mode
+                    val best = disp.supportedModes
+                        .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                        .maxByOrNull { it.refreshRate }
+                    if (best != null) { modeId = best.modeId; rate = best.refreshRate }
+                }
+            }
+            if (attrs.preferredDisplayModeId != modeId || attrs.preferredRefreshRate != rate) {
+                attrs.preferredDisplayModeId = modeId
+                attrs.preferredRefreshRate = rate
+                window.attributes = attrs
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 35 && ::webView.isInitialized) {
+            webView.requestedFrameRate =
+                if (fast) View.REQUESTED_FRAME_RATE_CATEGORY_HIGH else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
         }
     }
 

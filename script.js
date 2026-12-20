@@ -1,5 +1,21 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
 
+/**
+ * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
+ * nur dann fordert die App die höchste Bildrate des Displays an. Sonst entscheidet das
+ * System, dauerhaft 120 Hz kosten viel Akku und Wärme (#74).
+ */
+function boostFrameRate(ms) {
+    const b = window.StandbyNative;
+    if (b && typeof b.boostFrameRate === "function") b.boostFrameRate(Math.round(ms));
+}
+
+/**
+ * Laufende Zeiger und Balken außerhalb von Animationen nur ~20-mal pro Sekunde zeichnen statt
+ * bei jedem Frame des Displays (bis 120-mal). Sieht gleich flüssig aus, spart Akku (#74).
+ */
+const IDLE_FRAME_MS = 45;
+
 class App {
     constructor() {
         if (App._instance) {
@@ -58,8 +74,10 @@ class App {
 
         // Andere Uhr-Stile sind beim Start nicht zu sehen: nicht mitzeichnen
         font_slider.setOffstage(true);
+        boostFrameRate(2500);
 
         Promise.race([fontsReady, timeout]).then(() => {
+            boostFrameRate(1600);
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 nunito_clock.updateTime();
                 analog_clock.roll();
@@ -411,6 +429,8 @@ class FontSlider {
 
     // Dragging handlers
     touchStart(e) {
+        boostFrameRate(1000);
+        this.lastBoost = performance.now();
         this.isDragging = true;
         this.startX = this.getPositionX(e);
         this.animationID = requestAnimationFrame(this.animation.bind(this));
@@ -430,6 +450,9 @@ class FontSlider {
         if (!this.isDragging) return;
         const dx = this.getPositionX(e) - this.startX;
         this.currentTranslate = this.prevTranslate + dx;
+        // Während des Wischens flüssig bleiben (nicht bei jedem Event nachfragen)
+        const now = performance.now();
+        if (now - this.lastBoost > 300) { this.lastBoost = now; boostFrameRate(1000); }
     }
 
     touchEnd() {
@@ -465,6 +488,7 @@ class FontSlider {
         this.currentTranslate = -this.currentIndex * this.slider.offsetWidth;
         this.prevTranslate = this.currentTranslate;
         this.slidesContainer.style.transition = 'transform 0.3s ease';
+        boostFrameRate(800);
         this.setSliderPosition();
         analog_clock.wake();
         loadbar_clock.wake();
@@ -736,7 +760,9 @@ class AnalogClock {
         const frame = t => {
             if (!this.isVisible()) { this.running = false; return; }
             this.draw(this.#rolled(t));
-            requestAnimationFrame(frame);
+            // Beim Hochlaufen und Wischen jedes Frame, sonst sparsam
+            if (this.rollStart !== null || font_slider.isDragging) requestAnimationFrame(frame);
+            else setTimeout(() => requestAnimationFrame(frame), IDLE_FRAME_MS);
         };
         requestAnimationFrame(frame);
     }
@@ -1551,7 +1577,9 @@ class LoadbarClock {
         const frame = t => {
             if (!this.isVisible()) { this.running = false; return; }
             this.draw(this.#rolled(t));
-            requestAnimationFrame(frame);
+            // Beim Hochlaufen und Wischen jedes Frame, sonst sparsam
+            if (this.rollStart !== null || font_slider.isDragging) requestAnimationFrame(frame);
+            else setTimeout(() => requestAnimationFrame(frame), IDLE_FRAME_MS);
         };
         requestAnimationFrame(frame);
     }
@@ -1711,6 +1739,7 @@ class PhotoClock {
         const back = this.imgs[1 - this.front];
         back.src = url;
         const show = () => {
+            boostFrameRate(1900); // Überblenden dauert 1,6 s
             this.imgs[this.front].classList.remove("on");
             back.classList.add("on");
             this.front = 1 - this.front;

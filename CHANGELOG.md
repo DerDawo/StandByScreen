@@ -52,6 +52,11 @@ Icon und ein neuer Name.
   Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
 ### Verbessert
+- **Weniger Akkuverbrauch im Standby:** Das Display läuft nur noch beim Öffnen,
+  Wischen und Überblenden mit der höchsten Bildrate, sonst entscheidet das Handy
+  selbst. Die analoge Uhr und die Ladebalken-Uhr zeichnen sich deutlich seltener
+  neu, ohne dass es sichtbar ruckelt. Das Handy bleibt kühler und lädt auf dem
+  Ladepad schneller.
 - **Direkt in die Handy-Einstellungen:** Auf der Seite „Automatik“ führt jetzt jede
   Zeile per Tippen zur passenden Seite in den Systemeinstellungen, auch wenn sie
   schon erledigt ist. Neu ist eine Zeile für die App-Info von Lumo, und auf
