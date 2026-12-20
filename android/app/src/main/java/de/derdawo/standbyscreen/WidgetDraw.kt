@@ -294,6 +294,13 @@ object WidgetDraw {
 
     private fun drawLoadbar(context: Context, c: Canvas, W: Float, H: Float, d: Float, cw: Int, ch: Int, look: Look, now: Calendar) {
         val p = look.palette
+        val cols = intArrayOf(p[0], p[1], p[3], p[4])
+        if (cw == 1 && ch == 1) {
+            // 1×1: keine Balken und Striche, nur Stunden über Minuten mit viel Rand
+            val pad = .2f * min(W, H)
+            stacked(c, W, H, W - 2 * pad, H - 2 * pad, d, timeDigits(context, now), cols)
+            return
+        }
         val s = min(W, H)
         val k = (300f * d / s).coerceIn(1f, 2.2f)
         val u = s / 900f * k
@@ -303,14 +310,12 @@ object WidgetDraw {
         val outer = frame(W, H, oi, R + 2)
         val inner = frame(W, H, ii, R + 2)
         val hf = (now.get(Calendar.MINUTE) + now.get(Calendar.SECOND) / 60f) / 60f
-        // Innen im Standby die Sekunden; ein Widget zeichnet nur minütlich, darum hier die Stunden
-        val inF = ((now.get(Calendar.HOUR) + now.get(Calendar.MINUTE) / 60f) / 12f)
+        // Innen läuft im Standby der Sekundenbalken. Ein Widget zeichnet nur einmal pro Minute,
+        // darum gibt es ihn hier nicht, nur die Striche am inneren Rahmen.
 
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         stroke.color = 0x14FFFFFF; stroke.strokeWidth = 18f * u
         c.drawPath(outer, stroke)
-        stroke.color = 0x10FFFFFF; stroke.strokeWidth = 7f * u
-        c.drawPath(inner, stroke)
 
         // Äußerer Balken im Verlauf p0 -> p1 -> p2, in 60 Stücken
         val om = PathMeasure(outer, false)
@@ -347,25 +352,18 @@ object WidgetDraw {
             c.drawLine(pos[0] + nx * d1, pos[1] + ny * d1, pos[0] + nx * d2, pos[1] + ny * d2, tick)
         }
 
-        // Ziffern in einer Zeile; nur schmale 1×n-Widgets (auch 1×1) stapeln Stunden über Minuten.
+        // Ziffern in einer Zeile; nur schmale 1×n-Widgets stapeln Stunden über Minuten.
         // Größe wie in der App (Ziffernhöhe ein knappes Drittel der kurzen Seite),
         // höchstens so groß wie im 4×2 (gut 58 dp hoch).
         val str = timeDigits(context, now)
-        val cols = intArrayOf(p[0], p[1], p[3], p[4])
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p[2] }
         val m = ii + 56f * u * .8f + 4f * d
         val aw = W - 2 * m
         val ah = H - 2 * m
         val cap = min(s * APP_DIGIT / 290f, MAX_DIGIT_DP * d / 290f)
         if (cw == 1) {
-            // Gestapelt: die Breite begrenzt ohnehin, darum ohne App-Verhältnis.
-            // Im 1×1 rundum etwas mehr Abstand zu den Strichen.
-            val air = if (ch == 1) .8f else 1f
-            val sc = minOf(aw * air / 360f, ah * air / 650f, MAX_DIGIT_DP * d / 290f)
-            val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
-            val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
-            val y0 = H / 2 - (2 * dh + vg) / 2
-            for (i in 0 until 4) seg7(c, x0 + (i % 2) * (dw + gp), y0 + (if (i > 1) dh + vg else 0f), dw, dh, tt, str[i], cols[i])
+            // Gestapelt: die Breite begrenzt ohnehin, darum ohne App-Verhältnis
+            stacked(c, W, H, aw, ah, d, str, cols)
         } else {
             val sc = minOf(aw / 790f, ah / 300f, cap)
             val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val colw = 58 * sc
@@ -380,8 +378,6 @@ object WidgetDraw {
                 }
             }
         }
-
-        drawInnerBar(c, im, iL, inF, stroke, p, u)
     }
 
     /** Ziffernhöhe in der App im Verhältnis zur kurzen Bildschirmseite. */
@@ -390,15 +386,13 @@ object WidgetDraw {
     /** Größte Ziffernhöhe in dp, wie im 4×2-Widget; größere Widgets behalten sie. */
     private const val MAX_DIGIT_DP = 58f
 
-    /** Innerer Balken über den Strichen. */
-    private fun drawInnerBar(c: Canvas, im: PathMeasure, iL: Float, inF: Float, stroke: Paint, p: IntArray, u: Float) {
-        if (inF <= .002f) return
-        stroke.color = p[4]
-        stroke.strokeWidth = 7f * u
-        stroke.strokeCap = Paint.Cap.ROUND
-        val seg = Path()
-        im.getSegment(0f, inF * iL, seg, true)
-        c.drawPath(seg, stroke)
+    /** Stunden über Minuten, mittig in einem Bereich von [aw] × [ah]. */
+    private fun stacked(c: Canvas, W: Float, H: Float, aw: Float, ah: Float, d: Float, str: String, cols: IntArray) {
+        val sc = minOf(aw / 360f, ah / 650f, MAX_DIGIT_DP * d / 290f)
+        val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
+        val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
+        val y0 = H / 2 - (2 * dh + vg) / 2
+        for (i in 0 until 4) seg7(c, x0 + (i % 2) * (dw + gp), y0 + (if (i > 1) dh + vg else 0f), dw, dh, tt, str[i], cols[i])
     }
 
     // ---------------- Farben ----------------

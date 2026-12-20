@@ -82,7 +82,9 @@ Icon und ein neuer Name.
 - **Digital-Widget:** Die Uhrzeit steht in einer Zeile, in schmalen 1×1- bis
   1×6-Widgets die Stunden über den Minuten, und hat dieselben Proportionen wie
   die Uhr in der App. Ab 4×2 wird sie nicht mehr größer, statt
-  in großen Widgets bis an den Rand zu reichen.
+  in großen Widgets bis an den Rand zu reichen. Der innere Balken fällt weg,
+  weil ein Widget keine Sekunden zeigen kann. Das 1×1 zeigt nur die Uhrzeit,
+  ohne Balken und Striche.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 
