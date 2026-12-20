@@ -66,8 +66,8 @@ jobs:
           # Stand des nativen Teils; die App vergleicht ihn mit update.json
           export NATIVE_TREE=$(git rev-parse HEAD:android)
           echo "NATIVE_TREE=$NATIVE_TREE" >> "$GITHUB_ENV"
-          # Release-Build (nicht debuggable). Signiert mit dem Release-Schlüssel aus den
-          # Secrets, falls vorhanden; sonst (z. B. Pull Requests aus Forks) mit dem Debug-Schlüssel.
+          # GitHub-APK wie früher als Debug-Build mit dem Debug-Schlüssel aus dem Repo,
+          # Play-Bundle als Release-Build mit dem Release-Schlüssel aus den Secrets (fehlt er: Debug).
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
@@ -76,7 +76,7 @@ jobs:
             echo "::warning::Kein Release-Schlüssel in den Secrets, signiere mit dem Debug-Schlüssel"
           fi
           # github-APK für Releases und Selbst-Update, play-AAB zum Hochladen in die Play Console
-          ./gradlew --no-daemon assembleGithubRelease bundlePlayRelease
+          ./gradlew --no-daemon assembleGithubDebug bundlePlayRelease
           rm -f "$RUNNER_TEMP/release.keystore"
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -86,7 +86,7 @@ jobs:
 
       - name: APK umbenennen
         run: |
-          cp app/build/outputs/apk/github/release/app-github-release.apk "StandByScreen-$APP_VERSION_NAME.apk"
+          cp app/build/outputs/apk/github/debug/app-github-debug.apk "StandByScreen-$APP_VERSION_NAME.apk"
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "Lumo-Play-$APP_VERSION_NAME.aab"
 
       - name: APK als Artefakt hochladen
