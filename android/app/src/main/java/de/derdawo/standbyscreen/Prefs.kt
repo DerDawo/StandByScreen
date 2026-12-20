@@ -40,6 +40,11 @@ class Prefs(context: Context) {
     var samsungTipDismissed: Boolean
         get() = sp.getBoolean("samsung_tip_dismissed", false)
         set(v) = sp.edit().putBoolean("samsung_tip_dismissed", v).apply()
+
+    /** Benachrichtigungs-Abfrage kam schon einmal; lehnt man sie ab, führt der Knopf in die Einstellungen. */
+    var notificationAsked: Boolean
+        get() = sp.getBoolean("notification_asked", false)
+        set(v) = sp.edit().putBoolean("notification_asked", v).apply()
 }
 
 /**
