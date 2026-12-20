@@ -79,11 +79,10 @@ Icon und ein neuer Name.
   offen, bis du selbst zurückgehst.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.
-- **Digital-Widget:** Die Uhrzeit steht in einer Zeile, in schmalen 1×2- bis
+- **Digital-Widget:** Die Uhrzeit steht in einer Zeile, in schmalen 1×1- bis
   1×6-Widgets die Stunden über den Minuten, und hat dieselben Proportionen wie
   die Uhr in der App. Ab 4×2 wird sie nicht mehr größer, statt
-  in großen Widgets bis an den Rand zu reichen. Im 1×1 zeigt es nur noch die
-  Balken, ohne Ziffern.
+  in großen Widgets bis an den Rand zu reichen.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 

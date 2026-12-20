@@ -347,13 +347,7 @@ object WidgetDraw {
             c.drawLine(pos[0] + nx * d1, pos[1] + ny * d1, pos[0] + nx * d2, pos[1] + ny * d2, tick)
         }
 
-        // Im 1×1 ist kein Platz für Ziffern: nur Balken und Striche
-        if (cw == 1 && ch == 1) {
-            drawInnerBar(c, im, iL, inF, stroke, p, u)
-            return
-        }
-
-        // Ziffern in einer Zeile; nur schmale 1×n-Widgets stapeln Stunden über Minuten.
+        // Ziffern in einer Zeile; nur schmale 1×n-Widgets (auch 1×1) stapeln Stunden über Minuten.
         // Größe wie in der App (Ziffernhöhe ein knappes Drittel der kurzen Seite),
         // höchstens so groß wie im 4×2 (gut 58 dp hoch).
         val str = timeDigits(context, now)
@@ -363,9 +357,11 @@ object WidgetDraw {
         val aw = W - 2 * m
         val ah = H - 2 * m
         val cap = min(s * APP_DIGIT / 290f, MAX_DIGIT_DP * d / 290f)
-        if (cw == 1 && ch >= 2) {
-            // Gestapelt: die Breite begrenzt ohnehin, darum ohne App-Verhältnis
-            val sc = minOf(aw / 360f, ah / 650f, MAX_DIGIT_DP * d / 290f)
+        if (cw == 1) {
+            // Gestapelt: die Breite begrenzt ohnehin, darum ohne App-Verhältnis.
+            // Im 1×1 rundum etwas mehr Abstand zu den Strichen.
+            val air = if (ch == 1) .8f else 1f
+            val sc = minOf(aw * air / 360f, ah * air / 650f, MAX_DIGIT_DP * d / 290f)
             val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
             val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
             val y0 = H / 2 - (2 * dh + vg) / 2
