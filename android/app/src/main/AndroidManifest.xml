@@ -53,6 +53,12 @@
             android:parentActivityName=".MainActivity"
             android:theme="@style/Theme.StandBy.Setup" />
 
+        <!-- Auswahlseite (Radio-Liste) statt System-Dialog -->
+        <activity
+            android:name=".ChoiceActivity"
+            android:exported="false"
+            android:theme="@style/Theme.StandBy.Setup" />
+
         <!-- Der eigentliche Standby-Bildschirm (Web-App im WebView), auch über dem Sperrbildschirm.
              Exportiert, damit z. B. Samsung "Modi und Routinen" ihn direkt öffnen kann. -->
         <activity

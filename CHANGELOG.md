@@ -70,8 +70,9 @@ Icon und ein neuer Name.
   einer Liste und bekommst mehr Erklärung, die Hauptseite bleibt übersichtlich.
 - **Eigene Auswahlseiten statt Pop-ups und Schalter:** Ob Intervall, An/Aus oder
   Benachrichtigungen, jede Auswahl öffnet jetzt eine eigene Seite im Stil der App
-  mit einer Liste zum Antippen und einer kurzen Erklärung darunter. Zurück schließt
-  sie ohne Änderung.
+  mit einer Liste zum Antippen und einer kurzen Erklärung darunter. Sie gleitet
+  herein wie jede andere Unterseite, die Wahl gilt sofort, und die Seite bleibt
+  offen, bis du selbst zurückgehst.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.
 - **Digital-Widget:** Die Ziffern haben jetzt dieselben Proportionen wie die Uhr
