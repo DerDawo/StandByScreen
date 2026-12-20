@@ -36,6 +36,9 @@ import java.util.zip.ZipInputStream
  * reicht ein Web-Update nicht. Dann bietet die App die neue APK an und installiert sie über
  * den [PackageInstaller] nach einer Bestätigung durch den Nutzer.
  *
+ * **Google-Play-Build** ([BuildConfig.PLAY_STORE]): keine APK-Installation, App-Updates kommen
+ * über Play. Web-Updates nur, solange der native Stand gleich ist (siehe [webUpdateFits]).
+ *
  * **Für den Nutzer** gibt es nur ein Konzept: „aktuell“ oder „Update verfügbar“ plus
  * [updateNow]. Web-Updates laufen still, ob dahinter Web-Update oder APK steckt, entscheidet
  * die App. Angezeigt wird nur die Version (x.y.z aus dem Git-Tag, siehe android.yml); die
@@ -198,8 +201,20 @@ object Updater {
     fun latestBuild(context: Context): Int = sp(context).getInt("latest_build", 0)
     fun lastCheck(context: Context): Long = sp(context).getLong("last_check", 0)
 
-    /** Neue APK mit geändertem nativen Teil verfügbar? */
+    /**
+     * Passt die neueste Web-App zur installierten App? Im GitHub-Build immer (fehlt der native
+     * Stand, kommt ja die neue APK). Im Play-Build nur bei gleichem nativen Stand, denn die APK
+     * kommt dort erst mit dem nächsten Play-Update, und bis dahin bleibt die eingebaute Web-App.
+     */
+    private fun webUpdateFits(context: Context): Boolean {
+        if (!BuildConfig.PLAY_STORE) return true
+        val tree = sp(context).getString("latest_native_tree", "") ?: ""
+        return BuildConfig.NATIVE_TREE.isNotEmpty() && tree == BuildConfig.NATIVE_TREE
+    }
+
+    /** Neue APK mit geändertem nativen Teil verfügbar? Im Play-Build nie, das macht Google Play. */
     fun nativeUpdateAvailable(context: Context): Boolean {
+        if (BuildConfig.PLAY_STORE) return false
         val s = sp(context)
         val latest = s.getInt("latest_build", 0)
         val tree = s.getString("latest_native_tree", "") ?: ""
@@ -210,7 +225,7 @@ object Updater {
 
     /** Gibt es irgendetwas Neueres, als gerade läuft (Web oder APK)? */
     fun updateAvailable(context: Context): Boolean =
-        nativeUpdateAvailable(context) || latestBuild(context) > shownWebBuild(context)
+        nativeUpdateAvailable(context) || (webUpdateFits(context) && latestBuild(context) > shownWebBuild(context))
 
     /**
      * „Jetzt aktualisieren“: braucht es eine neue APK, wird sie installiert, sonst wird die
@@ -258,7 +273,7 @@ object Updater {
 
         val installed = installedBuild(context)
         val current = maxOf(installed, webBuild(context))
-        if (build > current) {
+        if (build > current && webUpdateFits(context)) {
             try {
                 installWeb(context, build)
             } catch (e: Exception) {
@@ -271,6 +286,9 @@ object Updater {
             userMessage = if (nativeUpdateAvailable(context) || version.isEmpty()) null
                 else "Aktualisiert auf Version $version"
             main.post { onWebUpdated?.invoke() }
+        } else if (build > current) {
+            lastDetail = "Build $build braucht ein App-Update über Google Play, Web-App bleibt bei Build $current"
+            userMessage = null
         } else {
             lastDetail = "Web-App ist aktuell (Build $current)"
             userMessage = null
@@ -418,6 +436,7 @@ object Updater {
      * erlaubt haben (siehe [MainActivity]).
      */
     fun installNativeUpdate(context: Context) {
+        if (BuildConfig.PLAY_STORE) return
         val app = context.applicationContext
         // Schon unterwegs: kein zweiter Download, egal wie oft getippt wird
         if (!installing.compareAndSet(false, true)) return

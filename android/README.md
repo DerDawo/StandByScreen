@@ -22,7 +22,7 @@ https://github.com/DerDawo/StandByScreen/releases/latest/download/StandByScreen.
 * GitHub → **Actions** → „Android APK“ → letzter Lauf → Artefakt **StandByScreen-<Version>** herunterladen
   (ZIP entpacken, `.apk` aufs Handy, installieren, „Unbekannte Apps installieren“ erlauben).
 * Oder ein Versions-Tag pushen (siehe unten): dann hängt die APK zusätzlich an einem GitHub-Release.
-* Lokal: `cd android && ./gradlew assembleDebug` (Android SDK nötig, z. B. über Android Studio).
+* Lokal: `cd android && ./gradlew assembleGithubDebug` (Android SDK nötig, z. B. über Android Studio).
 
 Alle Builds sind mit demselben (öffentlichen) Debug-Schlüssel `app/debug.keystore` signiert,
 damit neue APKs als Update über die alte installiert werden können.
@@ -42,6 +42,28 @@ Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
   „Update verfügbar“ mit dem Knopf **Jetzt aktualisieren**. Ob dahinter Web-Update oder APK steckt,
   entscheidet die App. Technische Details (App-Build, Web-Build, „Web-Update verwerfen“) stehen
   unter **Info › Diagnose**.
+
+## Google Play
+
+Aus demselben Code entstehen zwei Varianten (Product Flavors in `app/build.gradle.kts`):
+
+* **github** (Standard): die APK aus den GitHub-Releases wie oben, mit Selbst-Update der APK.
+* **play**: ein App-Bundle (`.aab`) für Google Play. App-Updates kommen dort nur über Play,
+  deshalb fehlen in dieser Variante die Selbst-Installation (`REQUEST_INSTALL_PACKAGES`,
+  `UPDATE_PACKAGES_WITHOUT_USER_ACTION`), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (die App öffnet
+  stattdessen die Akku-Liste der Systemeinstellungen) und `USE_EXACT_ALARM` (Widgets nutzen dort
+  `SCHEDULE_EXACT_ALARM`, ohne die Erlaubnis ein 5-Sekunden-Fenster). Siehe `app/src/play/AndroidManifest.xml`.
+  Web-Updates gibt es weiter, aber nur, wenn der native Stand (`nativeTree`) zur installierten
+  App passt; sonst bleibt die eingebaute Web-App bis zum nächsten Play-Update.
+
+Die CI baut bei jedem Lauf beide: Artefakt **Lumo-Play-<Version>** enthält das AAB, bei
+Versions-Tags hängt es zusätzlich am GitHub-Release. Signiert ist es mit dem Release-Schlüssel
+aus den Secrets, der in der Play Console als **Upload-Schlüssel** dient (Play App Signing).
+`versionCode` ist die GitHub-Run-Nummer und steigt damit von selbst.
+
+Lokal: `./gradlew bundlePlayRelease` (AAB) bzw. `./gradlew assembleGithubDebug`.
+
+Datenschutzerklärung für den Store-Eintrag: [`docs/datenschutz.md`](../docs/datenschutz.md).
 
 ## Versionsnummern
 

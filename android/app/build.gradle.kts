@@ -18,12 +18,12 @@ val copyWebAssets by tasks.registering(Sync::class) {
 
 android {
     namespace = "de.derdawo.standbyscreen"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "de.derdawo.standbyscreen"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36  // Google Play verlangt seit 31.08.2026 mindestens 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         // Sichtbare Version (SemVer) aus dem Git-Tag, gesetzt von der CI (android.yml)
         versionName = System.getenv("APP_VERSION_NAME") ?: "1.0.0-dev"
@@ -63,6 +63,25 @@ android {
             // Kein R8: die App ist klein, ein Schrumpfen lohnt sich nicht
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    // Zwei Verteilwege aus demselben Code:
+    //  - github: APK aus den GitHub-Releases, aktualisiert sich selbst (auch die APK)
+    //  - play:   App-Bundle (AAB) für Google Play. App-Updates kommen nur über Play, daher
+    //            ohne Selbst-Installation und ohne die Berechtigungen, die Play einschränkt
+    //            (siehe src/play/AndroidManifest.xml). Web-Updates gibt es weiter, aber nur,
+    //            wenn sie zum nativen Stand der installierten App passen.
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "PLAY_STORE", "false")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "PLAY_STORE", "true")
         }
     }
 

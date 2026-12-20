@@ -42,8 +42,13 @@ object Permissions {
             "Damit Android die App nicht zum Stromsparen beendet.",
             pm.isIgnoringBatteryOptimizations(a.packageName)
         ) {
-            @Suppress("BatteryLife")
-            openSettings(a, Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            if (BuildConfig.PLAY_STORE) {
+                // Play erlaubt die direkte Abfrage nur wenigen App-Arten: Systemliste öffnen
+                a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } else {
+                @Suppress("BatteryLife")
+                openSettings(a, Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            }
         })
     }
 
@@ -57,6 +62,7 @@ object Permissions {
 
     /** App-Update installieren; Android verlangt einmalig "Unbekannte Apps installieren". */
     fun installNativeUpdate(a: Activity) {
+        if (BuildConfig.PLAY_STORE) return
         if (!a.packageManager.canRequestPackageInstalls()) {
             openSettings(a, Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
             return

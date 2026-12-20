@@ -546,8 +546,10 @@ class SettingsActivity : Activity() {
             available -> add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this); build() }, buttonLp)
             else -> add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true); build() }, buttonLp)
         }
-        add(ui.hint("Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."),
-            ui.lp(top = 12))
+        add(ui.hint(
+            if (BuildConfig.PLAY_STORE) "Lumo spielt kleine Updates still im Hintergrund ein. Neue App-Versionen kommen über Google Play."
+            else "Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."
+        ), ui.lp(top = 12))
         add(ui.row("Was ist neu", "Release Notes aller Versionen", trailingIcon = R.drawable.ic_chevron) {
             startActivity(intent(this, PAGE_NOTES))
         }, ui.lp(top = 8))
