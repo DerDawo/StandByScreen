@@ -2,12 +2,10 @@ package de.derdawo.standbyscreen
 
 import android.app.Activity
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -15,8 +13,7 @@ import android.widget.TextView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 /**
- * Startscreen und Zentrale aller Einstellungen: "Standby öffnen", Status der Automatik,
- * fehlende Berechtigungen (nur wenn etwas fehlt), dann die Einstellungen als Liste.
+ * Startscreen und Zentrale aller Einstellungen: "Standby öffnen", dann die Einstellungen als Liste.
  * Jeder Eintrag öffnet eine eigene Seite ([SettingsActivity]). Der Standby selbst hat kein Menü.
  */
 class MainActivity : Activity() {
@@ -26,20 +23,9 @@ class MainActivity : Activity() {
     private lateinit var ui: Ui
     private lateinit var content: LinearLayout
 
-    // Teile, die der Ticker jede Sekunde aktualisiert, ohne alles neu aufzubauen
-    private var statusDot: View? = null
-    private var statusTitle: TextView? = null
-    private var statusDesc: TextView? = null
+    // Teile, die der Update-Fortschritt aktualisiert, ohne alles neu aufzubauen
     private var updateBar: ProgressBar? = null
     private var updateText: TextView? = null
-
-    private val handler = Handler(Looper.getMainLooper())
-    private val ticker = object : Runnable {
-        override fun run() {
-            updateStatus()
-            handler.postDelayed(this, 1000)
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Splash-Screen (Android 12+ System-API, davor Nachbau aus androidx). Er verschwindet,
@@ -69,7 +55,6 @@ class MainActivity : Activity() {
         // Berechtigungen und Einstellungen können sich geändert haben
         build()
         if (prefs.autoStandbyEnabled && !StandbyStatus.serviceRunning) StandbyMonitorService.start(this)
-        handler.post(ticker)
         Updater.onStateChanged = { build() }
         Updater.onProgress = {
             updateBar?.let { bar -> with(ui) { bar.setFraction(Updater.downloadFraction) } }
@@ -79,7 +64,6 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
-        handler.removeCallbacks(ticker)
         Updater.onStateChanged = null
         Updater.onProgress = null
         super.onPause()
@@ -94,7 +78,6 @@ class MainActivity : Activity() {
 
     private fun build() {
         content.removeAllViews()
-        statusDot = null; statusTitle = null; statusDesc = null
         updateBar = null; updateText = null
 
         val auto = prefs.autoStandbyEnabled
@@ -110,38 +93,6 @@ class MainActivity : Activity() {
         content.addView(ui.primaryButton("Standby öffnen") {
             startActivity(StandbyActivity.intent(this, automatic = false))
         }, ui.lp(top = 20).apply { height = ui.dp(52) })
-
-        // Status der Automatik mit Hauptschalter
-        content.addView(ui.card().apply {
-            val head = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(ui.dp(16), ui.dp(14), ui.dp(16), 0)
-            }
-            statusDot = ui.dot(Ui.TEXT_DIM)
-            head.addView(statusDot, LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply { rightMargin = ui.dp(10) })
-            statusTitle = ui.text("", 16f, bold = true)
-            head.addView(statusTitle)
-            addView(head)
-            statusDesc = ui.text("", 13f, Ui.TEXT_DIM).apply { setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(8)) }
-            addView(statusDesc)
-            addView(ui.divider(), ui.lp().apply { height = 1; leftMargin = ui.dp(16); rightMargin = ui.dp(16) })
-            addView(ui.switchRow("Standby automatisch starten", checked = auto) { on ->
-                prefs.autoStandbyEnabled = on
-                if (on) StandbyMonitorService.start(this@MainActivity) else StandbyMonitorService.stop(this@MainActivity)
-                build()
-            })
-            // Fehlende Berechtigungen nur als Verweis; erteilt werden sie auf der Automatik-Seite
-            if (auto && missing.isNotEmpty()) {
-                val n = missing.size
-                addView(ui.row(
-                    "Einrichtung abschließen",
-                    (if (n == 1) "Noch 1 Schritt" else "Noch $n Schritte") + " · Tippen zum Erledigen",
-                    summaryColor = Ui.WARN
-                ) { open(SettingsActivity.PAGE_AUTOMATIC) })
-            }
-        }, ui.lp(top = 12))
-
 
         // Update nur zeigen, wenn eins bereitsteht, das der Nutzer anstoßen muss
         // (reine Web-Updates laufen still im Hintergrund)
@@ -209,6 +160,10 @@ class MainActivity : Activity() {
             addView(ui.navRow(
                 R.drawable.ic_bolt, "Automatik",
                 if (!auto) "Aus"
+                // Fehlende Berechtigungen nur als Hinweis; erteilt werden sie auf der Automatik-Seite
+                else if (missing.isNotEmpty()) SpannableString(
+                    "Einrichtung abschließen · " + (if (missing.size == 1) "Noch 1 Schritt" else "Noch ${missing.size} Schritte")
+                ).apply { setSpan(ForegroundColorSpan(Ui.WARN), 0, length, 0) }
                 else if (prefs.allowWiredCharging) "Beim Laden im Querformat" else "Beim kabellosen Laden im Querformat"
             ) { open(SettingsActivity.PAGE_AUTOMATIC) })
             addView(ui.navRow(R.drawable.ic_download, "Updates", updateSummary()) { open(SettingsActivity.PAGE_UPDATES) })
@@ -220,7 +175,6 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }, ui.lp(top = 20))
 
-        updateStatus()
     }
 
     private fun open(page: String) = startActivity(SettingsActivity.intent(this, page))
@@ -231,37 +185,4 @@ class MainActivity : Activity() {
         return "Auf dem neuesten Stand · Version ${Updater.shownVersion(this)}"
     }
 
-    // ---- Status ----
-
-    private fun updateStatus() {
-        val s = StandbyStatus
-        val auto = prefs.autoStandbyEnabled
-        val missing = Permissions.missing(this).size
-        val chargingOk = if (prefs.allowWiredCharging) s.charging else s.charging && s.wireless
-
-        val (color, title, desc) = when {
-            !auto -> Triple(Ui.TEXT_DIM, "Automatik ist aus",
-                "Schalte sie ein, dann startet der Standby von selbst, wenn das Handy quer steht, lädt und gesperrt ist.")
-            missing > 0 -> Triple(Ui.WARN, "Einrichtung unvollständig",
-                "Bis dahin startet der Standby evtl. nicht von selbst.")
-            !s.serviceRunning -> Triple(Ui.WARN, "Überwachung startet …", "Einen Moment.")
-            else -> {
-                val todo = buildList {
-                    if (!chargingOk) add(if (prefs.allowWiredCharging) "lädst" else "kabellos lädst")
-                    if (!s.landscape) add("quer stellst")
-                    if (!s.locked) add("sperrst")
-                }
-                Triple(Ui.OK, "Automatik aktiv",
-                    if (todo.isEmpty()) "Alles bereit, der Standby erscheint gleich."
-                    else "Der Standby erscheint, sobald du das Handy ${joinGerman(todo)}.")
-            }
-        }
-        (statusDot?.background as? GradientDrawable)?.setColor(color)
-        statusTitle?.text = title
-        statusDesc?.text = desc
-    }
-
-    /** "a", "a und b", "a, b und c" */
-    private fun joinGerman(parts: List<String>) =
-        if (parts.size == 1) parts[0] else parts.dropLast(1).joinToString(", ") + " und " + parts.last()
 }
