@@ -353,24 +353,35 @@ object WidgetDraw {
             return
         }
 
-        // Ziffern immer in einer Zeile, nie umgebrochen. Größe wie in der App (Ziffernhöhe ein
-        // knappes Drittel der kurzen Seite), höchstens so groß wie im 4×2 (gut 58 dp hoch).
+        // Ziffern in einer Zeile; nur schmale 1×n-Widgets stapeln Stunden über Minuten.
+        // Größe wie in der App (Ziffernhöhe ein knappes Drittel der kurzen Seite),
+        // höchstens so groß wie im 4×2 (gut 58 dp hoch).
         val str = timeDigits(context, now)
         val cols = intArrayOf(p[0], p[1], p[3], p[4])
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p[2] }
         val m = ii + 56f * u * .8f + 4f * d
         val aw = W - 2 * m
         val ah = H - 2 * m
-        val sc = minOf(aw / 790f, ah / 300f, s * APP_DIGIT / 290f, MAX_DIGIT_DP * d / 290f)
-        val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val colw = 58 * sc
-        var x = W / 2 - (4 * dw + 3 * gp + colw) / 2 + tt / 2
-        val y = H / 2 - dh / 2
-        for (i in 0 until 4) {
-            seg7(c, x, y, dw, dh, tt, str[i], cols[i])
-            x += dw + gp
-            if (i == 1) {
-                for (f in floatArrayOf(.3f, .7f)) c.drawCircle(x + colw / 2 - gp / 2 - 6 * sc, y + dh * f, tt * .55f, dot)
-                x += colw
+        val cap = min(s * APP_DIGIT / 290f, MAX_DIGIT_DP * d / 290f)
+        if (cw == 1 && ch >= 2) {
+            // Gestapelt: die Breite begrenzt ohnehin, darum ohne App-Verhältnis
+            val sc = minOf(aw / 360f, ah / 650f, MAX_DIGIT_DP * d / 290f)
+            val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
+            val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
+            val y0 = H / 2 - (2 * dh + vg) / 2
+            for (i in 0 until 4) seg7(c, x0 + (i % 2) * (dw + gp), y0 + (if (i > 1) dh + vg else 0f), dw, dh, tt, str[i], cols[i])
+        } else {
+            val sc = minOf(aw / 790f, ah / 300f, cap)
+            val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val colw = 58 * sc
+            var x = W / 2 - (4 * dw + 3 * gp + colw) / 2 + tt / 2
+            val y = H / 2 - dh / 2
+            for (i in 0 until 4) {
+                seg7(c, x, y, dw, dh, tt, str[i], cols[i])
+                x += dw + gp
+                if (i == 1) {
+                    for (f in floatArrayOf(.3f, .7f)) c.drawCircle(x + colw / 2 - gp / 2 - 6 * sc, y + dh * f, tt * .55f, dot)
+                    x += colw
+                }
             }
         }
 
