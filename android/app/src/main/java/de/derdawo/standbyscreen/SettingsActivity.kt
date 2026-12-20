@@ -94,6 +94,13 @@ class SettingsActivity : Activity() {
         setContentView(root)
     }
 
+    /** Bis Android 12 kommt Zurück hier an: zuerst eine offene Auswahlseite schließen. */
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (!ui.closeChoice()) super.onBackPressed()
+    }
+
     override fun onResume() {
         super.onResume()
         build()
@@ -277,7 +284,7 @@ class SettingsActivity : Activity() {
 
     /** Kalender: Wetter oben links, als Auswahl An/Aus. */
     private fun buildCalendar() {
-        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud) {
+        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Wetter anzeigen", ON_OFF, weatherOn()) { on ->
                 prefs.weatherEnabled = on
                 if (on && !hasLocation()) {
@@ -291,7 +298,7 @@ class SettingsActivity : Activity() {
 
     /** Weltkarte: eigener Standort als Punkt, als Auswahl An/Aus. */
     private fun buildWorldmap() {
-        group("Standort") { addView(ui.row("Standort zeigen", onOff(mapLocationOn()), iconRes = R.drawable.ic_location) {
+        group("Standort") { addView(ui.row("Standort zeigen", onOff(mapLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Standort zeigen", ON_OFF, mapLocationOn()) { on ->
                 prefs.mapLocationEnabled = on
                 if (on && !hasLocation()) {
@@ -337,7 +344,8 @@ class SettingsActivity : Activity() {
 
         val mode = prefs.notificationMode
         group("Benachrichtigungen") {
-        addView(ui.row("Anzeigen", NOTIFICATION_MODES.first { it.first == mode }.second, iconRes = R.drawable.ic_bell) {
+        addView(ui.row("Anzeigen", NOTIFICATION_MODES.first { it.first == mode }.second, iconRes = R.drawable.ic_bell,
+            trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Benachrichtigungen", NOTIFICATION_MODES, mode) {
                 prefs.notificationMode = it
                 build()
@@ -386,7 +394,7 @@ class SettingsActivity : Activity() {
                 build()
             })
             addView(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.colorInterval), enabled = on,
-                iconRes = R.drawable.ic_timer) {
+                iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Farbwechsel alle", DisplaySettings.CHANGE_INTERVALS, clock.colorInterval) {
                     clock.colorInterval = it
                     build()
@@ -450,14 +458,14 @@ class SettingsActivity : Activity() {
     private fun buildRotation() {
         val on = clock.rotation
         group("Ziffern verdrehen") {
-            addView(ui.row("Verdrehen", onOff(on), iconRes = R.drawable.ic_rotate) {
+            addView(ui.row("Verdrehen", onOff(on), iconRes = R.drawable.ic_rotate, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Ziffern verdrehen", ON_OFF, on) {
                     clock.rotation = it
                     build()
                 }
             })
             addView(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval), enabled = on,
-                iconRes = R.drawable.ic_timer) {
+                iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Neu verdrehen alle", DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) {
                     clock.rotationInterval = it
                     build()
@@ -476,7 +484,7 @@ class SettingsActivity : Activity() {
                 build()
             })
             addView(ui.row("Abdunkeln nach", DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout), enabled = on,
-                iconRes = R.drawable.ic_timer) {
+                iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Abdunkeln nach", DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout) {
                     clock.dimTimeout = it
                     build()
@@ -503,7 +511,7 @@ class SettingsActivity : Activity() {
                 build()
             })
             addView(ui.row("Starten beim Laden", label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto,
-                iconRes = R.drawable.ic_plug) {
+                iconRes = R.drawable.ic_plug, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Starten beim Laden", CHARGING_OPTIONS, prefs.allowWiredCharging) {
                     prefs.allowWiredCharging = it
                     build()

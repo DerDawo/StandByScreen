@@ -1,7 +1,6 @@
 package de.derdawo.standbyscreen
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -14,14 +13,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.ProgressBar
-import android.widget.Switch
+import android.widget.RadioButton
+import android.widget.ScrollView
 import android.widget.TextView
 
 /**
  * Gemeinsame Bausteine für Startscreen und Einstellungsseiten, damit alle Menüs gleich
- * aussehen: Gruppen-Karten, Listenzeilen (Icon, Titel, aktueller Wert), System-Schalter,
- * System-Auswahldialoge. Material-3-Maße, dunkel, Akzent = Grün aus dem App-Icon.
+ * aussehen: Gruppen-Karten, Listenzeilen (Icon, Titel, aktueller Wert) und eigene
+ * Auswahlseiten mit Radio-Liste statt System-Dialogen und -Schaltern. Material-3-Maße, dunkel, Akzent = Grün aus dem App-Icon.
  */
 class Ui(private val a: Activity) {
 
@@ -126,7 +127,10 @@ class Ui(private val a: Activity) {
         if (onClick != null && enabled) clickable(onClick)
     }
 
-    /** Zeile mit System-Schalter; die ganze Zeile schaltet um. */
+    /**
+     * An/Aus-Einstellung: eine normale Zeile mit dem aktuellen Wert, die eine Auswahlseite
+     * mit „An“ und „Aus“ öffnet. [summary] steht dort als Erklärung unter der Auswahl.
+     */
     fun switchRow(
         title: String,
         summary: String? = null,
@@ -134,26 +138,8 @@ class Ui(private val a: Activity) {
         enabled: Boolean = true,
         iconRes: Int? = null,
         onChange: (Boolean) -> Unit,
-    ) = baseRow(if (iconRes != null) 60 else 56).apply {
-        leadingIcon(iconRes, if (enabled) TEXT_DIM else TEXT_DISABLED)
-        val sw = Switch(a).apply {
-            isChecked = checked
-            isEnabled = enabled
-            // Bedienung über die Zeile, damit das Touch-Ziel groß ist
-            isClickable = false
-            isFocusable = false
-            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = ColorStateList(states, intArrayOf(Color.WHITE, Color.rgb(150, 156, 152)))
-            trackTintList = ColorStateList(states, intArrayOf(ACCENT, Color.rgb(62, 66, 64)))
-        }
-        addView(texts(title, summary, enabled, TEXT_DIM), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(12) })
-        addView(sw)
-        isEnabled = enabled
-        if (enabled) clickable {
-            sw.isChecked = !sw.isChecked
-            onChange(sw.isChecked)
-        }
-        contentDescription = title
+    ) = row(title, if (checked) "An" else "Aus", enabled = enabled, trailingIcon = R.drawable.ic_chevron, iconRes = iconRes) {
+        choose(title, listOf(true to "An", false to "Aus"), checked, summary) { if (it != checked) onChange(it) }
     }
 
     /** Kopfzeile einer Unterseite mit Zurück-Pfeil (die System-Zurück-Geste macht dasselbe). */
@@ -226,16 +212,76 @@ class Ui(private val a: Activity) {
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
     }
 
-    /** System-Auswahldialog mit Radio-Buttons; schließt sich beim Antippen. */
-    fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, onPick: (T) -> Unit) {
-        AlertDialog.Builder(a)
-            .setTitle(title)
-            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == current }) { d, which ->
-                onPick(options[which].first)
-                d.dismiss()
-            }
-            .setNegativeButton("Abbrechen", null)
-            .show()
+    private var overlay: View? = null
+    private var backCallback: Any? = null
+
+    /**
+     * Auswahlseite statt System-Dialog: legt sich als eigene Unterseite (Kopfzeile mit Zurück,
+     * Karte mit Radio-Liste, Erklärung darunter) über die aktuelle Seite. Antippen wählt und
+     * schließt, Zurück schließt ohne Änderung.
+     */
+    fun <T> choose(title: String, options: List<Pair<T, String>>, current: T, description: String? = null, onPick: (T) -> Unit) {
+        closeChoice()
+        val list = card()
+        options.forEach { (value, label) ->
+            val selected = value == current
+            list.addView(baseRow().apply {
+                addView(text(label, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(RadioButton(a).apply {
+                    isChecked = selected
+                    isClickable = false
+                    isFocusable = false
+                    buttonTintList = ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(ACCENT_TEXT, TEXT_DIM)
+                    )
+                })
+                contentDescription = label + if (selected) ", ausgewählt" else ""
+                clickable {
+                    closeChoice()
+                    onPick(value)
+                }
+            })
+        }
+        val body = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, dp(16), dp(32))
+            addView(list, lp(top = 12))
+            if (!description.isNullOrEmpty()) addView(note(description))
+        }
+        val page = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+            fitsSystemWindows = true
+            isClickable = true  // nichts darunter antippbar
+            addView(pageHeader(title) { closeChoice() })
+            addView(ScrollView(a).apply {
+                isVerticalScrollBarEnabled = false
+                addView(body)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        a.findViewById<ViewGroup>(android.R.id.content).addView(page, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        page.requestApplyInsets()
+        overlay = page
+        // Ab Android 13 kommt Zurück über den Dispatcher, davor über onBackPressed → [closeChoice].
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val cb = android.window.OnBackInvokedCallback { closeChoice() }
+            a.onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, cb)
+            backCallback = cb
+        }
+    }
+
+    /** Schließt eine offene Auswahlseite; true, wenn eine offen war (für onBackPressed). */
+    fun closeChoice(): Boolean {
+        val page = overlay ?: return false
+        (page.parent as? ViewGroup)?.removeView(page)
+        overlay = null
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            (backCallback as? android.window.OnBackInvokedCallback)?.let { a.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        }
+        backCallback = null
+        return true
     }
 
     companion object {
