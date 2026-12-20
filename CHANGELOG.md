@@ -48,6 +48,10 @@ Icon und ein neuer Name.
   doppelt antippen.
 
 ### Verbessert
+- **Einstellungsseiten im Stil des Hauptmenüs.** Alle Unterseiten sind jetzt in
+  Themenblöcke mit Überschrift gegliedert, jede Zeile hat ein kleines Icon.
+- **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
+  Punkt im Hauptmenü.
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.

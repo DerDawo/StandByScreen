@@ -163,7 +163,7 @@ class MainActivity : Activity() {
                     val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
                     addView(bar, ui.lp().apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16); bottomMargin = ui.dp(12) })
                     updateBar = bar
-                    updateText = (row.getChildAt(0) as? LinearLayout)?.getChildAt(1) as? TextView
+                    updateText = ui.summaryOf(row)
                 }
             }, ui.lp(top = 12))
         } else if (Updater.nativeUpdateAvailable(this)) {
@@ -197,10 +197,6 @@ class MainActivity : Activity() {
                 (if (clock.colorChange) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.colorInterval)
                 else "Kein Wechsel") + " · $nPal von ${DisplaySettings.PALETTES.size} Paletten"
             ) { open(SettingsActivity.PAGE_COLORS) })
-            addView(ui.navRow(
-                R.drawable.ic_rotate, "Ziffern verdrehen",
-                if (clock.rotation) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) else "Aus"
-            ) { open(SettingsActivity.PAGE_ROTATION) })
             addView(ui.navRow(
                 R.drawable.ic_moon, "Abdunkeln",
                 if (clock.dim) "Nach " + DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout) else "Aus"
