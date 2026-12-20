@@ -501,22 +501,33 @@ class SettingsActivity : Activity() {
             "wenn du das Handy einmal abnimmst oder hochkant drehst.")
         group("Damit es zuverlässig klappt") {
             Permissions.all(this@SettingsActivity).forEach { p ->
-                if (p.granted) addView(ui.row(p.title, "Erledigt · ${p.desc}",
-                    iconRes = R.drawable.ic_check_circle, iconColor = Ui.OK))
+                if (p.granted) addView(ui.row(p.title, "Erledigt · ${p.desc}", trailingIcon = R.drawable.ic_open,
+                    iconRes = R.drawable.ic_check_circle, iconColor = Ui.OK) { p.open() })
                 else addView(ui.row(p.title, "Fehlt · ${p.desc} Tippen zum Erlauben.", summaryColor = Ui.WARN,
                     trailingIcon = R.drawable.ic_open, iconRes = R.drawable.ic_warning, iconColor = Ui.WARN) {
                     p.request()
                 })
             }
+            addView(ui.row("App-Info im System", "Alle Berechtigungen, Akku und Benachrichtigungen von Lumo",
+                trailingIcon = R.drawable.ic_open, iconRes = R.drawable.ic_info) {
+                Permissions.openAppDetails(this@SettingsActivity)
+            })
         }
+        note("Tippe auf eine Zeile, um die passende Seite in den Handy-Einstellungen zu öffnen.")
         if (Permissions.isSamsung()) {
             group("Samsung") {
                 addView(ui.row(
                     "Nie in Standby versetzte Apps",
-                    "Einstellungen › Akku › Hintergrundnutzungslimits › \"Nie in Standby versetzte Apps\" › " +
-                        "Lumo hinzufügen. Sonst kann One UI die Überwachung nach einiger Zeit stoppen.",
+                    "Lumo dort hinzufügen, sonst kann One UI die Überwachung nach einiger Zeit stoppen. " +
+                        "Zu finden unter Einstellungen › Akku › Hintergrundnutzungslimits.",
+                    trailingIcon = R.drawable.ic_open,
                     iconRes = R.drawable.ic_phone
-                ))
+                ) {
+                    if (!Permissions.openSamsungNeverSleeping(this@SettingsActivity))
+                        Toast.makeText(this@SettingsActivity,
+                            "Weiter unter Akku › Hintergrundnutzungslimits › Nie in Standby versetzte Apps",
+                            Toast.LENGTH_LONG).show()
+                })
             }
         }
     }

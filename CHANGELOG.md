@@ -52,6 +52,12 @@ Icon und ein neuer Name.
   Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
 ### Verbessert
+- **Direkt in die Handy-Einstellungen:** Auf der Seite „Automatik“ führt jetzt jede
+  Zeile per Tippen zur passenden Seite in den Systemeinstellungen, auch wenn sie
+  schon erledigt ist. Neu ist eine Zeile für die App-Info von Lumo, und auf
+  Samsung-Handys öffnet ein Tipp die Liste „Nie in Standby versetzte Apps“.
+  Wer Benachrichtigungen abgelehnt hat, landet beim nächsten Tippen direkt in den
+  Einstellungen statt bei einem Knopf, der nichts tut.
 - **Einstellungsseiten im Stil des Hauptmenüs.** Alle Unterseiten sind jetzt in
   Themenblöcke mit Überschrift gegliedert, jede Zeile hat ein kleines Icon.
 - **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
