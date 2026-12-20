@@ -14,10 +14,11 @@ import kotlin.math.abs
  *
  * Querformat = Schwerkraft zeigt überwiegend entlang der X-Achse (lange Seite unten),
  * das Handy liegt also nicht flach und steht nicht hochkant.
+ * Flach = Schwerkraft zeigt durch die Rückseite (Display nach oben), z. B. auf einem Ladepad.
  */
 class OrientationDetector(
     private val sensorManager: SensorManager,
-    private val onChange: (landscape: Boolean) -> Unit,
+    private val onChange: () -> Unit,
 ) : SensorEventListener {
 
     private val sensor: Sensor? =
@@ -26,11 +27,15 @@ class OrientationDetector(
 
     private var running = false
     private val g = FloatArray(3)
-    private var candidate: Boolean? = null
+    enum class Pose { LANDSCAPE, FLAT, OTHER }
+
+    private var candidate: Pose? = null
     private var candidateSince = 0L
     private var lastEventAt = 0L
-    var landscape = false
+    var pose = Pose.OTHER
         private set
+    val landscape get() = pose == Pose.LANDSCAPE
+    val flat get() = pose == Pose.FLAT
 
     fun start() {
         if (running || sensor == null) return
@@ -56,9 +61,9 @@ class OrientationDetector(
         if (!running) return
         running = false
         sensorManager.unregisterListener(this)
-        if (landscape) {
-            landscape = false
-            onChange(false)
+        if (pose != Pose.OTHER) {
+            pose = Pose.OTHER
+            onChange()
         }
     }
 
@@ -70,24 +75,25 @@ class OrientationDetector(
         val x = abs(g[0]); val y = abs(g[1]); val z = abs(g[2])
         StandbyStatus.gravity = "x=%.1f y=%.1f z=%.1f".format(g[0], g[1], g[2])
 
-        val nowLandscape = when {
+        val nowPose = when {
             // klar im Querformat (auch leicht nach hinten geneigt auf einem Ladeständer)
-            x > 5.0f && x > y * 1.5f && z < 8.0f -> true
-            // klar hochkant oder flach liegend
-            y > 5.0f && y > x * 1.2f -> false
-            z > 8.5f -> false
-            else -> landscape // Zwischenbereich: bisherigen Zustand halten (Hysterese)
+            x > 5.0f && x > y * 1.5f && z < 8.0f -> Pose.LANDSCAPE
+            // klar hochkant
+            y > 5.0f && y > x * 1.2f -> Pose.OTHER
+            // flach mit dem Display nach oben; mit dem Display nach unten zählt nicht
+            z > 8.5f -> if (g[2] > 0) Pose.FLAT else Pose.OTHER
+            else -> pose // Zwischenbereich: bisherigen Zustand halten (Hysterese)
         }
 
         val now = SystemClock.elapsedRealtime()
-        if (nowLandscape != candidate) {
-            candidate = nowLandscape
+        if (nowPose != candidate) {
+            candidate = nowPose
             candidateSince = now
         }
         // Zustand muss ~1,5 s stabil sein
-        if (nowLandscape != landscape && now - candidateSince >= 1500) {
-            landscape = nowLandscape
-            onChange(landscape)
+        if (nowPose != pose && now - candidateSince >= 1500) {
+            pose = nowPose
+            onChange()
         }
     }
 

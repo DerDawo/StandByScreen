@@ -157,7 +157,7 @@ class SettingsActivity : Activity() {
         PAGE_PHOTOS -> "Galerie"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
-        PAGE_AUTOMATIC -> "Automatik"
+        PAGE_AUTOMATIC -> "Automatisch starten"
         PAGE_UPDATES -> "Updates"
         PAGE_NOTES -> "Was ist neu"
         else -> "Info"
@@ -467,24 +467,54 @@ class SettingsActivity : Activity() {
         val auto = prefs.autoStandbyEnabled
         add(ui.note("Stell dein Handy quer in einen Ladeständer und sperre es. Nach ein, zwei Sekunden erscheint der " +
             "Standby. Nimmst du das Handy ab oder drehst es hochkant, schließt er sich wieder."), ui.lp(top = 4))
-        group("Automatik") {
-            addView(ui.switchRow("Standby automatisch starten", "Wenn das Handy quer steht, lädt und gesperrt ist", auto,
+        group(null) {
+            addView(ui.switchRow("Standby automatisch starten", "Wenn das Handy lädt, gesperrt ist und " +
+                (if (prefs.allowFlat) "quer steht oder flach liegt" else "quer steht"), auto,
                 iconRes = R.drawable.ic_bolt) { on ->
                 prefs.autoStandbyEnabled = on
                 if (on) StandbyMonitorService.start(this@SettingsActivity) else StandbyMonitorService.stop(this@SettingsActivity)
                 build()
             })
-            addView(ui.row("Starten beim Laden", label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto,
+        }
+        group("Wann starten") {
+            addView(ui.row("Beim Laden", label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto,
                 iconRes = R.drawable.ic_plug, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Starten beim Laden", CHARGING_OPTIONS, prefs.allowWiredCharging) {
+                ui.choose("Beim Laden", CHARGING_OPTIONS, prefs.allowWiredCharging) {
                     prefs.allowWiredCharging = it
                     build()
                 }
             })
+            addView(ui.row("Lage", label(POSITION_OPTIONS, prefs.allowFlat), enabled = auto,
+                iconRes = R.drawable.ic_phone, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose("Lage", POSITION_OPTIONS, prefs.allowFlat,
+                    "Flach heißt: mit dem Display nach oben, zum Beispiel auf einem Ladepad. " +
+                        "Liegt das Handy mit dem Display nach unten, startet der Standby nicht.") {
+                    prefs.allowFlat = it
+                    build()
+                }
+            })
+            addView(ui.row("Zeitplan", if (prefs.timeWindowEnabled) windowLabel() else "Immer", enabled = auto,
+                iconRes = R.drawable.ic_moon, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose("Zeitplan", SCHEDULE_OPTIONS, prefs.timeWindowEnabled,
+                    "Außerhalb des Zeitplans startet der Standby nicht von selbst. " +
+                        "Ist er schon offen, bleibt er offen, bis du das Handy abnimmst.") {
+                    prefs.timeWindowEnabled = it
+                    build()
+                }
+            })
+            if (prefs.timeWindowEnabled) {
+                addView(ui.row("Von", hourLabel(prefs.windowStart) + " Uhr", enabled = auto,
+                    iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
+                    ui.choose("Von", HOUR_OPTIONS, prefs.windowStart) { prefs.windowStart = it; build() }
+                })
+                addView(ui.row("Bis", hourLabel(prefs.windowEnd) + " Uhr", enabled = auto,
+                    iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
+                    ui.choose("Bis", HOUR_OPTIONS, prefs.windowEnd) { prefs.windowEnd = it; build() }
+                })
+            }
         }
-        note("Gut zu wissen: Flach liegend startet der Standby nicht, das Handy muss quer stehen. " +
-            "Entsperren allein schließt ihn nicht. Hast du ihn selbst geschlossen, erscheint er erst wieder, " +
-            "wenn du das Handy einmal abnimmst oder hochkant drehst.")
+        note("Gut zu wissen: Entsperren allein schließt den Standby nicht. Hast du ihn selbst geschlossen, " +
+            "erscheint er erst wieder, wenn du das Handy einmal abnimmst oder hochkant drehst.")
         group("Damit es zuverlässig klappt") {
             Permissions.all(this@SettingsActivity).forEach { p ->
                 if (p.granted) addView(ui.row(p.title, "Erledigt · ${p.desc}", trailingIcon = R.drawable.ic_open,
@@ -519,6 +549,11 @@ class SettingsActivity : Activity() {
     }
 
     private val CHARGING_OPTIONS = listOf(true to "Kabellos und per Kabel", false to "Nur kabellos")
+    private val POSITION_OPTIONS = listOf(false to "Nur quer stehend", true to "Quer stehend oder flach liegend")
+    private val SCHEDULE_OPTIONS = listOf(false to "Immer", true to "Nur zu bestimmten Zeiten")
+    private val HOUR_OPTIONS = (0..23).map { it to hourLabel(it) + " Uhr" }
+
+    private fun windowLabel() = "${hourLabel(prefs.windowStart)} bis ${hourLabel(prefs.windowEnd)} Uhr"
 
     private fun label(options: List<Pair<Boolean, String>>, value: Boolean) = options.first { it.first == value }.second
 
@@ -673,7 +708,7 @@ class SettingsActivity : Activity() {
             diag.addView(ui.textButton("Web-Update verwerfen") { Updater.resetWeb(this); build() },
                 ui.lp(wrap = true).apply { leftMargin = ui.dp(4) })
         }
-        diagTitle(R.drawable.ic_bolt, "Live-Status der Automatik")
+        diagTitle(R.drawable.ic_bolt, "Live-Status: automatisch starten")
         liveText = ui.text("", 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE
             setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(16))
@@ -691,6 +726,8 @@ class SettingsActivity : Activity() {
             appendLine("Lädt:              ${yn(s.charging)}")
             appendLine("Kabellos:          ${yn(s.wireless)}")
             appendLine("Querformat:        ${yn(s.landscape)}")
+            appendLine("Flach liegend:     ${yn(s.flat)}")
+            appendLine("Im Zeitplan:       ${yn(s.inWindow)}")
             appendLine("Gesperrt:          ${yn(s.locked)}")
             appendLine("Sensor:            ${s.gravity}")
             append("Letztes Ereignis:  ${s.lastEvent}")

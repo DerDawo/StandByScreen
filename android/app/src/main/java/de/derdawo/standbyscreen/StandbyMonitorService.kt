@@ -27,8 +27,9 @@ import androidx.core.content.ContextCompat
 /**
  * Vordergrund-Dienst, der die drei Bedingungen überwacht:
  *  1. Handy lädt (kabellos, oder per Kabel, wenn erlaubt)
- *  2. Handy steht im Querformat (Beschleunigungssensor)
+ *  2. Handy steht im Querformat (Beschleunigungssensor), oder liegt flach, wenn erlaubt
  *  3. Handy ist gesperrt
+ *  und, wenn eingestellt, die Uhrzeit liegt im Zeitfenster.
  * Sind alle erfüllt, wird [StandbyActivity] über dem Sperrbildschirm geöffnet.
  * Endet das Laden oder wird das Handy hochkant gedreht, schließt sich der Standby wieder.
  */
@@ -58,7 +59,7 @@ class StandbyMonitorService : Service() {
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_MONITOR, "Standby-Überwachung", NotificationManager.IMPORTANCE_MIN).apply {
-                    description = "Dauerhafte Benachrichtigung, solange der automatische Standby aktiv ist."
+                    description = "Dauerhafte Benachrichtigung, solange „Automatisch starten“ eingeschaltet ist."
                     setShowBadge(false)
                 }
             )
@@ -193,16 +194,22 @@ class StandbyMonitorService : Service() {
 
     private fun evaluate() {
         val landscape = orientation.landscape
+        // „Position passt“: quer stehend, oder flach liegend, wenn das erlaubt ist
+        val positionOk = landscape || (prefs.allowFlat && orientation.flat)
+        val inWindow = prefs.inTimeWindow(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
         // „Gesperrt“ heißt auch: Bildschirm aus. Die Sperre selbst greift je nach Einstellung
         // erst Sekunden später, ohne dass Android das meldet.
         val locked = keyguard.isKeyguardLocked || !power.isInteractive
         StandbyStatus.landscape = landscape
+        StandbyStatus.flat = orientation.flat
+        StandbyStatus.inWindow = inWindow
         StandbyStatus.locked = locked
 
         // Nur bei gesperrtem Handy: nie mitten in der Benutzung (z. B. Video im Querformat) öffnen
-        val shouldShow = prefs.autoStandbyEnabled && qualifiesCharging() && landscape && locked
+        // Das Zeitfenster gilt nur fürs Öffnen; ein offener Standby bleibt nach dessen Ende offen.
+        val shouldShow = prefs.autoStandbyEnabled && qualifiesCharging() && positionOk && locked && inWindow
 
-        if (!qualifiesCharging() || !landscape) {
+        if (!qualifiesCharging() || !positionOk) {
             suppressedUntilReset = false
             lastLaunchAt = -60_000L
         }
@@ -218,7 +225,7 @@ class StandbyMonitorService : Service() {
         } else if (StandbyActivity.isShowing && StandbyActivity.startedAutomatically) {
             // Bedingungen weggefallen (Laden beendet / hochkant gedreht) -> Standby beenden.
             // Entsperren allein beendet den Standby nicht.
-            if (!qualifiesCharging() || !landscape) StandbyActivity.finishCurrent()
+            if (!qualifiesCharging() || !positionOk) StandbyActivity.finishCurrent()
         }
     }
 
@@ -270,8 +277,8 @@ class StandbyMonitorService : Service() {
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("Automatischer Standby aktiv")
             .setContentText(
-                if (prefs.allowWiredCharging) "Startet, wenn das Handy quer steht und lädt"
-                else "Startet, wenn das Handy quer steht und kabellos lädt"
+                "Startet, wenn das Handy " + (if (prefs.allowFlat) "quer steht oder flach liegt" else "quer steht") +
+                    (if (prefs.allowWiredCharging) " und lädt" else " und kabellos lädt")
             )
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
