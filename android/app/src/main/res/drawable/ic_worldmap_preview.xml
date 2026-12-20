@@ -2,7 +2,7 @@
 <!-- Vorschau „Weltkarte“ in den Uhr-Stilen: Landmassen als Punktraster (aus src/worldmap.js
      ausgedünnt) und die Tag-Nacht-Grenze als Bogen. Farbe kommt per imageTint -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="56dp" android:height="28dp"
+    android:width="64dp" android:height="32dp"
     android:viewportWidth="40" android:viewportHeight="20">
     <path
         android:fillColor="#FFFFFFFF"

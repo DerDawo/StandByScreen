@@ -25,7 +25,7 @@ class NunitoPreview(context: Context, typeface: Typeface?, private val tint: Int
     }
 
     override fun onDraw(canvas: Canvas) {
-        val fs = height * .88f
+        val fs = height * .95f
         paint.textSize = fs
         val d = resources.displayMetrics.density
         paint.setShadowLayer(3f * d, .6f * d, .6f * d, 0xCC000000.toInt())

@@ -63,6 +63,8 @@ Icon und ein neuer Name.
 - **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
   Punkt im Hauptmenü.
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
+- Die Vorschaubilder der Uhr-Stile sind jetzt alle gleich groß, im selben
+  Strich gezeichnet und stehen sauber untereinander in einer Spalte.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.
 - **Digital-Widget:** Die Ziffern haben jetzt dieselben Proportionen wie die Uhr
