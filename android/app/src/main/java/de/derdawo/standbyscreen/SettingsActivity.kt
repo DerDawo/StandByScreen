@@ -31,6 +31,9 @@ import android.widget.Toast
 class SettingsActivity : Activity() {
 
     companion object {
+        /** Fläche jeder Stil-Vorschau in dp, für alle Stile gleich. */
+        private const val PREVIEW_W = 64
+        private const val PREVIEW_H = 32
         private const val EXTRA_PAGE = "page"
         const val PAGE_STYLE = "style"
         const val PAGE_COLORS = "colors"
@@ -200,24 +203,24 @@ class SettingsActivity : Activity() {
                     leftMargin = ui.dp(8)
                 })
                 val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
-                when {
-                    i == 0 -> addView(
-                        NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED),
-                        LinearLayout.LayoutParams(ui.dp(84), ui.dp(44))
+                // Alle Vorschauen in derselben Fläche, mittig, damit sie eine Spalte bilden.
+                val previewLp = LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H))
+                if (i == 0) addView(
+                    NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED),
+                    previewLp
+                ) else addView(ImageView(this@SettingsActivity).apply {
+                    setImageResource(
+                        when (i) {
+                            DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
+                            DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
+                            DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
+                            DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
+                            else -> R.drawable.ic_analog_preview
+                        }
                     )
-                    i == DisplaySettings.CALENDAR_INDEX || i == DisplaySettings.PHOTOS_INDEX ->
-                        addView(previewWithTime(i == DisplaySettings.PHOTOS_INDEX, previewColor))
-                    else -> addView(ImageView(this@SettingsActivity).apply {
-                        setImageResource(
-                            when (i) {
-                                DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
-                                DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
-                                else -> R.drawable.ic_analog_preview
-                            }
-                        )
-                        imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
-                    }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(28)))
-                }
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
+                }, previewLp)
                 setOnClickListener {
                     if (active[i] && active.count { it } == 1) {
                         Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
@@ -335,30 +338,6 @@ class SettingsActivity : Activity() {
 
     private fun hasLocation() =
         checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-
-    /**
-     * Vorschau für Kalender und Galerie: die Uhrzeit als Text statt Balken, daneben die
-     * Monatskarte (Kalender, rechts) bzw. das Foto (Galerie, links).
-     */
-    private fun previewWithTime(photos: Boolean, color: Int) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        val time = ui.text("12:43", 16f, color).apply {
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        val image = ImageView(this@SettingsActivity).apply {
-            setImageResource(if (photos) R.drawable.ic_photos_preview else R.drawable.ic_calendar_preview)
-            imageTintList = android.content.res.ColorStateList.valueOf(color)
-        }
-        val imageLp = LinearLayout.LayoutParams(ui.dp(if (photos) 35 else 25), ui.dp(28))
-        if (photos) {
-            addView(image, imageLp)
-            addView(time, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = ui.dp(6) })
-        } else {
-            addView(time, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.dp(6) })
-            addView(image, imageLp)
-        }
-    }
 
     /** Die Schriften der Uhren liegen in den Web-Assets (src/). */
     private fun fontPreview(i: Int): Typeface? = runCatching {

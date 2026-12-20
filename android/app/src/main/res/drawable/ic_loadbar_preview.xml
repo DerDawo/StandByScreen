@@ -2,7 +2,7 @@
 <!-- Vorschau „Ladebalken“ in den Uhr-Stilen: Spur am Rand, Balken von 12 Uhr bis etwa 4 Uhr,
      dazu zwei 7-Segment-Ziffern. Farbe kommt per imageTint -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="56dp" android:height="28dp"
+    android:width="64dp" android:height="32dp"
     android:viewportWidth="40" android:viewportHeight="20">
     <!-- Spur -->
     <path
