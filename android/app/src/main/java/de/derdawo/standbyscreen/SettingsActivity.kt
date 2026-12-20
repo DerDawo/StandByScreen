@@ -38,6 +38,9 @@ class SettingsActivity : Activity() {
         const val PAGE_STYLE = "style"
         const val PAGE_COLORS = "colors"
         const val PAGE_ROTATION = "rotation"
+        const val PAGE_CALENDAR = "calendar"
+        const val PAGE_WORLDMAP = "worldmap"
+        const val PAGE_PHOTOS = "photos"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
@@ -140,7 +143,11 @@ class SettingsActivity : Activity() {
     }
 
     private fun title() = when (page) {
-        PAGE_STYLE, PAGE_ROTATION -> "Uhr-Stile"
+        PAGE_STYLE -> "Uhr-Stile"
+        PAGE_ROTATION -> "Nunito"
+        PAGE_CALENDAR -> "Kalender"
+        PAGE_WORLDMAP -> "Weltkarte"
+        PAGE_PHOTOS -> "Galerie"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
         PAGE_AUTOMATIC -> "Automatik"
@@ -154,7 +161,11 @@ class SettingsActivity : Activity() {
         liveText = null
         progressViews = null
         when (page) {
-            PAGE_STYLE, PAGE_ROTATION -> buildStyle()
+            PAGE_STYLE -> buildStyle()
+            PAGE_ROTATION -> buildRotation()
+            PAGE_CALENDAR -> buildCalendar()
+            PAGE_WORLDMAP -> buildWorldmap()
+            PAGE_PHOTOS -> buildPhotos()
             PAGE_COLORS -> buildColors()
             PAGE_DIM -> buildDim()
             PAGE_AUTOMATIC -> buildAutomatic()
@@ -233,37 +244,63 @@ class SettingsActivity : Activity() {
         } }
         note("Zwischen den gewählten Stilen wechselst du im Standby per Wischen nach links oder rechts.")
 
-        buildRotation()
+        // Einstellungen je Stil als Unterseiten, damit alle Zeilen gleich hoch bleiben.
+        group("Einstellungen je Stil") {
+            addView(ui.navRow(R.drawable.ic_rotate, "Nunito",
+                if (clock.rotation) "Ziffern verdreht · " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval)
+                else "Ziffern gerade") { open(PAGE_ROTATION) })
+            addView(ui.navRow(R.drawable.ic_cloud, "Kalender",
+                if (weatherOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_CALENDAR) })
+            addView(ui.navRow(R.drawable.ic_location, "Weltkarte",
+                if (mapLocationOn()) "Mit Standort" else "Zeitzone markiert") { open(PAGE_WORLDMAP) })
+            addView(ui.navRow(R.drawable.ic_add_photo, "Galerie", photoSummary()) { open(PAGE_PHOTOS) })
+        }
+    }
 
-        group("Kalender") { addView(ui.switchRow(
-            "Wetter anzeigen",
-            if (prefs.weatherEnabled && hasLocation()) "Ungefährer Standort · Daten von Open-Meteo"
-            else "Braucht den ungefähren Standort",
-            checked = prefs.weatherEnabled && hasLocation(),
-            iconRes = R.drawable.ic_cloud
-        ) { on ->
-            prefs.weatherEnabled = on
-            if (on && !hasLocation()) {
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
-            } else build()
+    private fun open(target: String) = startActivity(SettingsActivity.intent(this, target))
+
+    private fun weatherOn() = prefs.weatherEnabled && hasLocation()
+    private fun mapLocationOn() = prefs.mapLocationEnabled && hasLocation()
+
+    private fun photoCountLabel(count: Int) = when {
+        PhotoStore.importing -> "Wird übernommen …"
+        count == 0 -> "Noch keine Fotos"
+        count == 1 -> "1 Foto"
+        else -> "$count Fotos"
+    }
+
+    private fun photoSummary() = photoCountLabel(PhotoStore.count(this)) +
+        if (prefs.notificationMode == NotificationListener.MODE_OFF) " · ohne Benachrichtigungen" else " · mit Benachrichtigungen"
+
+    private val ON_OFF = listOf(true to "An", false to "Aus")
+    private fun onOff(on: Boolean) = if (on) "An" else "Aus"
+
+    /** Kalender: Wetter oben links, als Auswahl An/Aus. */
+    private fun buildCalendar() {
+        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud) {
+            ui.choose("Wetter anzeigen", ON_OFF, weatherOn()) { on ->
+                prefs.weatherEnabled = on
+                if (on && !hasLocation()) {
+                    requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
+                } else build()
+            }
         }) }
-        note("Zeigt im Kalender oben links Temperatur und Wetter. Der Akkustand oben rechts kommt direkt vom Gerät.")
+        note("Zeigt im Kalender oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
+            "die Wetterdaten kommen von Open-Meteo. Der Akkustand oben rechts kommt direkt vom Gerät.")
+    }
 
-        group("Weltkarte") { addView(ui.switchRow(
-            "Standort zeigen",
-            if (prefs.mapLocationEnabled && hasLocation()) "Ungefährer Standort · bleibt auf dem Gerät"
-            else "Sonst wird deine Zeitzone markiert",
-            checked = prefs.mapLocationEnabled && hasLocation(),
-            iconRes = R.drawable.ic_location
-        ) { on ->
-            prefs.mapLocationEnabled = on
-            if (on && !hasLocation()) {
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_MAP_LOCATION)
-            } else build()
+    /** Weltkarte: eigener Standort als Punkt, als Auswahl An/Aus. */
+    private fun buildWorldmap() {
+        group("Standort") { addView(ui.row("Standort zeigen", onOff(mapLocationOn()), iconRes = R.drawable.ic_location) {
+            ui.choose("Standort zeigen", ON_OFF, mapLocationOn()) { on ->
+                prefs.mapLocationEnabled = on
+                if (on && !hasLocation()) {
+                    requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_MAP_LOCATION)
+                } else build()
+            }
         }) }
-        note("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Ohne Standort wird der Streifen deiner Zeitzone hervorgehoben.")
-
-        buildPhotos()
+        note("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Der Standort bleibt auf dem Gerät. " +
+            "Ist es aus, wird stattdessen der Streifen deiner Zeitzone hervorgehoben.")
     }
 
     /** Foto-Ansicht (#49): Fotos über den System-Fotopicker, Benachrichtigungen mit Datenschutz-Stufe. */
@@ -272,12 +309,7 @@ class SettingsActivity : Activity() {
         group("Galerie") {
         addView(ui.row(
             "Fotos hinzufügen",
-            when {
-                PhotoStore.importing -> "Wird übernommen …"
-                count == 0 -> "Noch keine Fotos"
-                count == 1 -> "1 Foto"
-                else -> "$count Fotos"
-            },
+            photoCountLabel(count),
             enabled = !PhotoStore.importing,
             trailingIcon = R.drawable.ic_open,
             iconRes = R.drawable.ic_add_photo
@@ -418,9 +450,11 @@ class SettingsActivity : Activity() {
     private fun buildRotation() {
         val on = clock.rotation
         group("Ziffern verdrehen") {
-            addView(ui.switchRow("Verdrehen", "Dreht die Ziffern leicht und spielerisch schräg", on, iconRes = R.drawable.ic_rotate) {
-                clock.rotation = it
-                build()
+            addView(ui.row("Verdrehen", onOff(on), iconRes = R.drawable.ic_rotate) {
+                ui.choose("Ziffern verdrehen", ON_OFF, on) {
+                    clock.rotation = it
+                    build()
+                }
             })
             addView(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval), enabled = on,
                 iconRes = R.drawable.ic_timer) {
@@ -430,7 +464,8 @@ class SettingsActivity : Activity() {
                 }
             })
         }
-        note("Gilt nur für den Uhr-Stil Nunito. Ist es aus, stehen die Ziffern gerade.")
+        note("Dreht die Ziffern der Nunito-Uhr leicht und spielerisch schräg und wechselt die Lage im gewählten " +
+            "Intervall. Ist es aus, stehen die Ziffern gerade.")
     }
 
     private fun buildDim() {
