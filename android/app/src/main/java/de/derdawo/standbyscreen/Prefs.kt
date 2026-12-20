@@ -52,10 +52,15 @@ class Prefs(context: Context) {
         }
     }
 
-    /** Wetter im Kalender und im Stil „Wetter“ anzeigen (braucht den ungefähren Standort). */
+    /** Wetter im Kalender anzeigen (braucht den ungefähren Standort). */
     var weatherEnabled: Boolean
         get() = sp.getBoolean("weather_enabled", false)
         set(v) = sp.edit().putBoolean("weather_enabled", v).apply()
+
+    /** Wetter im Stil „Wetter“ anzeigen (braucht den ungefähren Standort), unabhängig vom Kalender. */
+    var weatherStyleEnabled: Boolean
+        get() = sp.getBoolean("weather_style_enabled", false)
+        set(v) = sp.edit().putBoolean("weather_style_enabled", v).apply()
 
     /** Standort als Punkt auf der Weltkarte zeigen (braucht den ungefähren Standort, sonst Zeitzone). */
     var mapLocationEnabled: Boolean
