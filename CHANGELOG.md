@@ -59,6 +59,8 @@ Icon und ein neuer Name.
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.
+- Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
+  Zurück-Geste schließt den Standby auch dort wie gewohnt.
 
 ### Behoben
 - Der automatische Start beim kabellosen Laden im Querformat klappt jetzt

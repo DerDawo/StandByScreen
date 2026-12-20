@@ -60,7 +60,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: APK bauen
+      - name: APK (GitHub) und App-Bundle (Google Play) bauen
         run: |
           chmod +x gradlew
           # Stand des nativen Teils; die App vergleicht ihn mit update.json
@@ -75,7 +75,8 @@ jobs:
           else
             echo "::warning::Kein Release-Schlüssel in den Secrets, signiere mit dem Debug-Schlüssel"
           fi
-          ./gradlew --no-daemon assembleRelease
+          # github-APK für Releases und Selbst-Update, play-AAB zum Hochladen in die Play Console
+          ./gradlew --no-daemon assembleGithubRelease bundlePlayRelease
           rm -f "$RUNNER_TEMP/release.keystore"
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -84,13 +85,21 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
 
       - name: APK umbenennen
-        run: cp app/build/outputs/apk/release/app-release.apk "StandByScreen-$APP_VERSION_NAME.apk"
+        run: |
+          cp app/build/outputs/apk/github/release/app-github-release.apk "StandByScreen-$APP_VERSION_NAME.apk"
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "Lumo-Play-$APP_VERSION_NAME.aab"
 
       - name: APK als Artefakt hochladen
         uses: actions/upload-artifact@v4
         with:
           name: StandByScreen-${{ env.APP_VERSION_NAME }}
           path: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
+
+      - name: App-Bundle für Google Play als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumo-Play-${{ env.APP_VERSION_NAME }}
+          path: android/Lumo-Play-${{ env.APP_VERSION_NAME }}.aab
 
       - name: Release Notes aus CHANGELOG.md holen
         run: |
@@ -109,7 +118,9 @@ jobs:
         with:
           name: Version ${{ env.APP_VERSION_NAME }}
           body_path: android/notes-version.md
-          files: android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
+          files: |
+            android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
+            android/Lumo-Play-${{ env.APP_VERSION_NAME }}.aab
 
       # Update-Kanal: jeder Push auf main und jeder Versions-Tag landet im Release "Neueste APK"
       - name: Feste Download-Dateien und Web-Update vorbereiten
