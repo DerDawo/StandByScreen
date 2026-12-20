@@ -89,6 +89,8 @@ Icon und ein neuer Name.
   überlappenden, leicht durchscheinenden Ziffern und weichem Schatten, auch in
   der gestapelten Ansicht. Ab 4×2 wird die Schrift nicht mehr größer, und schmale
   hohe Widgets zeigen einen Doppelpunkt statt eines Punkts.
+- Nunito- und Digital-Widget blenden zum Minutenwechsel sanft über, sodass neue
+  Farben und Drehungen nicht mehr hart umspringen.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 

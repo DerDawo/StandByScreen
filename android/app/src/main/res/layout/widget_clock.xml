@@ -1,14 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Homescreen-Widget (#30): die Uhr wird als Bild gezeichnet (WidgetDraw), einmal pro Minute -->
+<!-- Homescreen-Widget (#30): die Uhr wird als Bild gezeichnet (WidgetDraw), einmal pro Minute.
+     Zwei Bilder im ViewFlipper: zum Minutenwechsel blendet das neue über das alte
+     (Farbwechsel und Drehung). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
-        android:id="@+id/widget_image"
+    <ViewFlipper
+        android:id="@+id/widget_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@string/widget_clock_description"
-        android:scaleType="fitCenter" />
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out">
+
+        <ImageView
+            android:id="@+id/widget_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_clock_description"
+            android:scaleType="fitCenter" />
+
+        <ImageView
+            android:id="@+id/widget_image_b"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_clock_description"
+            android:scaleType="fitCenter" />
+    </ViewFlipper>
 </FrameLayout>
