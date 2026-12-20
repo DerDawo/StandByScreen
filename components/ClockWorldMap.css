@@ -98,3 +98,26 @@
 .no-anim #worldmap .dg b {
     transition: none;
 }
+
+/* Laufende Musik (#63): oben rechts als ruhige Zeile über der Karte */
+#worldmap .wm-media {
+    position: absolute;
+    top: 6dvh;
+    right: calc(6dvh + env(safe-area-inset-right, 0px));
+    max-width: 45dvw;
+    padding: 1.4dvh 2.6dvh;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, .6);
+    font-size: 4.4dvh;
+    color: #a9a9b2;
+    opacity: 0;
+    transition: opacity .8s ease;
+}
+
+#worldmap.shown .wm-media {
+    opacity: 1;
+}
+
+#worldmap .wm-media svg {
+    color: var(--c2);
+}

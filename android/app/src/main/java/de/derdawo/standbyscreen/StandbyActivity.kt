@@ -146,6 +146,7 @@ class StandbyActivity : Activity() {
             if (!isDestroyed) webView.evaluateJavascript("window.onNotificationsChanged && window.onNotificationsChanged()", null)
         }
         Updater.checkAsync(this)
+        startMedia()
         handler.postDelayed(periodicCheck, CHECK_INTERVAL_MS)
     }
 
@@ -199,10 +200,25 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getNotifications(): String = NotificationListener.json(this@StandbyActivity)
 
+        /** Laufende Musik für Galerie, Kalender und Weltkarte (#63), siehe [MediaPlayback.json]. */
+        @JavascriptInterface
+        fun getMedia(): String = MediaPlayback.json(this@StandbyActivity)
+
+        /** Knöpfe des Musikplayers in der Galerie: "toggle", "next" oder "prev". */
+        @JavascriptInterface
+        fun mediaAction(what: String) = MediaPlayback.action(this@StandbyActivity, what)
+
         /** Schließen-Button: wie die Zurück-Geste. */
         @JavascriptInterface
         fun close() {
             runOnUiThread { if (!isFinishing) closeByUser() }
+        }
+    }
+
+    /** Musik beobachten und Änderungen sofort an die Web-App melden (#63). */
+    private fun startMedia() {
+        MediaPlayback.start(this) {
+            if (!isDestroyed) webView.evaluateJavascript("window.onMediaChanged && window.onMediaChanged()", null)
         }
     }
 
@@ -255,6 +271,8 @@ class StandbyActivity : Activity() {
         hideSystemBars()
         requestHighestRefreshRate()
         loadWeb()
+        // Zugriff evtl. gerade erst erlaubt: Musik dann ab jetzt beobachten
+        startMedia()
         // Ist die Seite schon geladen (Standby erneut geöffnet), Schließen-Button wieder zeigen
         webView.evaluateJavascript("window.onStandbyShown && window.onStandbyShown()", null)
     }
@@ -312,6 +330,7 @@ class StandbyActivity : Activity() {
         handler.removeCallbacksAndMessages(null)
         Updater.onWebUpdated = null
         NotificationListener.onChanged = null
+        MediaPlayback.stop()
         webView.destroy()
         super.onDestroy()
     }

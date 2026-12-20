@@ -285,3 +285,18 @@
         display: none;
     }
 }
+
+/* Laufende Musik (#63): unten in der linken Spalte, als Gegenstück zur Statuszeile oben */
+#calendar .cal-media {
+    position: absolute;
+    bottom: 0;
+    left: 3dvh;
+    right: 3dvh;
+    justify-content: center;
+    font-size: 4.4dvh;
+    color: #8d8d95;
+}
+
+#calendar .cal-media svg {
+    color: var(--c2);
+}

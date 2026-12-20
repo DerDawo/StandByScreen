@@ -46,8 +46,16 @@ Icon und ein neuer Name.
 - **Update mit Fortschrittsanzeige:** beim App-Update siehst du, wie weit der
   Download ist (MB und Prozent), und der Knopf lässt sich währenddessen nicht
   doppelt antippen.
+- **Musik bei Galerie, Kalender und Weltkarte:** Läuft Musik, zeigt die Galerie
+  neben den Benachrichtigungen einen kleinen Player mit Cover, Titel und Knöpfen
+  für Zurück, Pause und Weiter. Kalender und Weltkarte zeigen dezent, welcher
+  Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
 ### Verbessert
+- **Einstellungsseiten im Stil des Hauptmenüs.** Alle Unterseiten sind jetzt in
+  Themenblöcke mit Überschrift gegliedert, jede Zeile hat ein kleines Icon.
+- **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
+  Punkt im Hauptmenü.
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.
