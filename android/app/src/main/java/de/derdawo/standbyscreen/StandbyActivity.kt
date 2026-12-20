@@ -80,6 +80,12 @@ class StandbyActivity : Activity() {
         clock = DisplaySettings(this)
         isShowing = true // gilt bis onDestroy, damit Bildschirm-aus per Taste nicht sofort neu startet
         startedAutomatically = intent.getBooleanExtra(EXTRA_AUTOMATIC, false)
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Ab Android 16 (targetSdk 36) ruft das System onBackPressed nicht mehr auf
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { closeByUser() }
+        }
         startedAutomaticallyNow = startedAutomatically
         applyWidgetStyle(intent)
 

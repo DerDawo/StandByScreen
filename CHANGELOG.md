@@ -62,6 +62,8 @@ Icon und ein neuer Name.
 - **Digital-Widget:** Die Ziffern haben jetzt dieselben Proportionen wie die Uhr
   in der App und wachsen gleichmäßig mit dem Widget, statt in großen Widgets bis
   an den Rand zu reichen. Im 1×1 zeigt es nur noch die Balken, ohne Ziffern.
+- Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
+  Zurück-Geste schließt den Standby auch dort wie gewohnt.
 
 ### Behoben
 - Der automatische Start beim kabellosen Laden im Querformat klappt jetzt
