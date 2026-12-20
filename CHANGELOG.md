@@ -79,9 +79,18 @@ Icon und ein neuer Name.
   offen, bis du selbst zurückgehst.
 - Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
   landet immer genau auf der nächsten Uhr.
-- **Digital-Widget:** Die Ziffern haben jetzt dieselben Proportionen wie die Uhr
-  in der App und wachsen gleichmäßig mit dem Widget, statt in großen Widgets bis
-  an den Rand zu reichen. Im 1×1 zeigt es nur noch die Balken, ohne Ziffern.
+- **Digital-Widget:** Die Uhrzeit steht in einer Zeile, in schmalen 1×1- bis
+  1×6-Widgets die Stunden über den Minuten, und hat dieselben Proportionen wie
+  die Uhr in der App. Ab 4×2 wird sie nicht mehr größer, statt
+  in großen Widgets bis an den Rand zu reichen. Der innere Balken fällt weg,
+  weil ein Widget keine Sekunden zeigen kann. Das 1×1 zeigt nur die Uhrzeit,
+  ohne Balken und Striche.
+- **Nunito-Widget:** sieht jetzt aus wie die Uhr in der App, mit eng
+  überlappenden, leicht durchscheinenden Ziffern und weichem Schatten, auch in
+  der gestapelten Ansicht. Ab 4×2 wird die Schrift nicht mehr größer, und schmale
+  hohe Widgets zeigen einen Doppelpunkt statt eines Punkts.
+- Nunito- und Digital-Widget blenden zum Minutenwechsel sanft über, sodass neue
+  Farben und Drehungen nicht mehr hart umspringen.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 

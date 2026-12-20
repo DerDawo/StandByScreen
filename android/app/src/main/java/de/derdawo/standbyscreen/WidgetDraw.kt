@@ -105,30 +105,41 @@ object WidgetDraw {
             color = 0x99FFFFFF.toInt()
         }
         val chars = arrayOf(str[0].toString(), str[1].toString(), ":", str[2].toString(), str[3].toString())
+        // Nie größer als im 4×2-Widget, auch wenn es höher oder breiter wird
+        val maxFs = MAX_NUNITO_DP * d
 
+        /** Wie in der App: Palettenfarbe mit leichter Transparenz, weicher Schlagschatten. */
         fun put(s: String, x: Float, y: Float, fs: Float, i: Int) {
             paint.textSize = fs
             paint.color = look.palette[i]
+            paint.setShadowLayer(fs * .024f, fs * .005f, fs * .005f, Color.BLACK)
             c.save()
             c.rotate(look.rotations[i], x, y - fs * .36f)
             c.drawText(s, x, y, paint)
             c.restore()
         }
 
+        // App: Ziffern 0,6 em breit mit je 0,107 em negativem Rand links und rechts, dadurch
+        // überlappen sie; der Doppelpunkt sitzt dazwischen und etwas höher.
+        val dig = .386f
+        val col = .058f
+        val rowW = 4 * dig + col + (.6f - dig) // sichtbare Breite der Zeile in em
+
         fun row(cx: Float, cy: Float, fs: Float) {
-            val adv = floatArrayOf(.56f, .56f, .3f, .56f, .56f)
+            val adv = floatArrayOf(dig, dig, col, dig, dig)
             var x = cx - adv.sum() * fs / 2
             for (i in 0 until 5) {
-                put(chars[i], x + adv[i] * fs / 2, cy + fs * .36f - if (i == 2) fs * .04f else 0f, fs, i)
+                put(chars[i], x + adv[i] * fs / 2, cy + fs * .36f - if (i == 2) fs * .078f else 0f, fs, i)
                 x += adv[i] * fs
             }
         }
 
+        // Gestapelt: Stunden über Minuten, genauso eng überlappend wie in der Zeile
+        val lhS = .66f
         fun stack(cx: Float, cy: Float, fs: Float) {
-            val lh = fs * .84f
             intArrayOf(0, 1, 3, 4).forEachIndexed { k, i ->
-                val x = cx + (if (k % 2 == 1) 1 else -1) * fs * .29f
-                val y = cy + (if (k < 2) -1 else 1) * lh / 2 + fs * .36f
+                val x = cx + (if (k % 2 == 1) 1 else -1) * fs * dig / 2
+                val y = cy + (if (k < 2) -1 else 1) * fs * lhS / 2 + fs * .36f
                 put(chars[i], x, y, fs, i)
             }
         }
@@ -140,35 +151,38 @@ object WidgetDraw {
         }
 
         val ar = W / H
-        // Schmal und hoch (1×3 bis 1×6): jede Ziffer eine Zeile (Entwurf 1C)
+        // Schmal und hoch (1×3 bis 1×6): jede Ziffer eine Zeile, dazwischen der Doppelpunkt
         if (cw == 1 && ch >= 3) {
-            val fs = min(W * .9f / .6f, H * .92f / (4 * .82f + .75f))
+            val fs = minOf(W * .9f / .6f, H * .92f / (4 * .82f + .75f), maxFs)
             val lh = fs * .82f
-            for (i in 0 until 5) put(if (i == 2) "·" else chars[i], W / 2, H / 2 + (i - 2) * lh + fs * .36f, fs, i)
+            for (i in 0 until 5) put(chars[i], W / 2, H / 2 + (i - 2) * lh + fs * .36f - if (i == 2) fs * .06f else 0f, fs, i)
             return
         }
         if (ar >= 1.45f) {
             val withDate = (ch >= 2 && cw >= 3) || (ch == 1 && cw >= 5)
             if (withDate && ch >= 2) {
-                val fs = min(W * .86f / 2.54f, H * .62f / .72f)
+                val fs = minOf(W * .86f / rowW, H * .62f / .72f, maxFs)
                 row(W / 2, H * .43f, fs)
                 date(if (cw >= 4 && ch >= 3) dateLong(now) else dateShort(now), W / 2, H * .43f + fs * .36f + max(16f * d, fs * .3f), max(12f * d, fs * .17f))
             } else if (withDate) {
-                val fs = min(W * .58f / 2.54f, H * .8f / .72f)
+                val fs = minOf(W * .58f / rowW, H * .8f / .72f, maxFs)
                 row(W * .34f, H / 2, fs)
                 date(dateShort(now), W * .66f, H / 2 + fs * .1f, max(12f * d, fs * .26f), Paint.Align.LEFT)
             } else {
-                row(W / 2, H / 2, min(W * .88f / 2.54f, H * .8f / .72f))
+                row(W / 2, H / 2, minOf(W * .88f / rowW, H * .8f / .72f, maxFs))
             }
         } else {
             val withDate = (cw >= 2 && ch >= 3) || (cw >= 3 && ch >= 2)
             val avH = if (withDate) H * .78f else H
-            val fs = min(W * .86f / 1.14f, avH * .88f / 1.56f)
+            val fs = minOf(W * .86f / (dig + .6f), avH * .88f / (lhS + .72f), maxFs)
             val cy = if (withDate) H * .43f else H / 2
             stack(W / 2, cy, fs)
-            if (withDate) date(if (cw >= 3) dateLong(now) else dateShort(now), W / 2, cy + fs * 1.15f, max(12f * d, min(fs * .17f, W / 13f)))
+            if (withDate) date(if (cw >= 3) dateLong(now) else dateShort(now), W / 2, cy + fs * (lhS / 2 + .36f) + max(14f * d, fs * .25f), max(12f * d, min(fs * .17f, W / 13f)))
         }
     }
+
+    /** Größte Schriftgröße der Nunito-Uhr in dp, wie im 4×2-Widget. */
+    private const val MAX_NUNITO_DP = 100f
 
     // ---------------- Analog C5 ----------------
 
@@ -294,6 +308,13 @@ object WidgetDraw {
 
     private fun drawLoadbar(context: Context, c: Canvas, W: Float, H: Float, d: Float, cw: Int, ch: Int, look: Look, now: Calendar) {
         val p = look.palette
+        val cols = intArrayOf(p[0], p[1], p[3], p[4])
+        if (cw == 1 && ch == 1) {
+            // 1×1: keine Balken und Striche, nur Stunden über Minuten mit viel Rand
+            val pad = .2f * min(W, H)
+            stacked(c, W, H, W - 2 * pad, H - 2 * pad, d, timeDigits(context, now), cols)
+            return
+        }
         val s = min(W, H)
         val k = (300f * d / s).coerceIn(1f, 2.2f)
         val u = s / 900f * k
@@ -303,14 +324,12 @@ object WidgetDraw {
         val outer = frame(W, H, oi, R + 2)
         val inner = frame(W, H, ii, R + 2)
         val hf = (now.get(Calendar.MINUTE) + now.get(Calendar.SECOND) / 60f) / 60f
-        // Innen im Standby die Sekunden; ein Widget zeichnet nur minütlich, darum hier die Stunden
-        val inF = ((now.get(Calendar.HOUR) + now.get(Calendar.MINUTE) / 60f) / 12f)
+        // Innen läuft im Standby der Sekundenbalken. Ein Widget zeichnet nur einmal pro Minute,
+        // darum gibt es ihn hier nicht, nur die Striche am inneren Rahmen.
 
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         stroke.color = 0x14FFFFFF; stroke.strokeWidth = 18f * u
         c.drawPath(outer, stroke)
-        stroke.color = 0x10FFFFFF; stroke.strokeWidth = 7f * u
-        c.drawPath(inner, stroke)
 
         // Äußerer Balken im Verlauf p0 -> p1 -> p2, in 60 Stücken
         val om = PathMeasure(outer, false)
@@ -347,71 +366,47 @@ object WidgetDraw {
             c.drawLine(pos[0] + nx * d1, pos[1] + ny * d1, pos[0] + nx * d2, pos[1] + ny * d2, tick)
         }
 
-        // Im 1×1 ist kein Platz für Ziffern: nur Balken und Striche
-        if (cw == 1 && ch == 1) {
-            drawInnerBar(c, im, iL, inF, stroke, p, u)
-            return
-        }
-
-        // Ziffern: breit in einer Zeile, sonst gestapelt, 1×n jede Ziffer eine Zeile.
-        // Größe wie in der App: Ziffernhöhe ein knappes Drittel der kurzen Seite
-        // (290 von 900), damit sie bei großen Widgets nicht bis an den Rand reichen.
-        val app = s * APP_DIGIT / 290f
+        // Ziffern in einer Zeile; nur schmale 1×n-Widgets stapeln Stunden über Minuten.
+        // Größe wie in der App (Ziffernhöhe ein knappes Drittel der kurzen Seite),
+        // höchstens so groß wie im 4×2 (gut 58 dp hoch).
         val str = timeDigits(context, now)
-        val cols = intArrayOf(p[0], p[1], p[3], p[4])
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p[2] }
         val m = ii + 56f * u * .8f + 4f * d
         val aw = W - 2 * m
         val ah = H - 2 * m
-        when {
-            cw == 1 && ch >= 3 -> {
-                val sc = min(aw / 175f, ah / (4 * 330f + 120f))
-                val dw = 145 * sc; val dh = 290 * sc; val tt = 28 * sc; val vg = 40 * sc
-                var y = H / 2 - (4 * dh + 3 * vg + 80 * sc) / 2
-                for (i in 0 until 4) {
-                    seg7(c, W / 2 - dw / 2 + tt / 2, y, dw, dh, tt, str[i], cols[i])
-                    y += dh + vg
-                    if (i == 1) { c.drawCircle(W / 2, y + 20 * sc, tt * .6f, dot); y += 80 * sc }
+        val cap = min(s * APP_DIGIT / 290f, MAX_DIGIT_DP * d / 290f)
+        if (cw == 1) {
+            // Gestapelt: die Breite begrenzt ohnehin, darum ohne App-Verhältnis
+            stacked(c, W, H, aw, ah, d, str, cols)
+        } else {
+            val sc = minOf(aw / 790f, ah / 300f, cap)
+            val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val colw = 58 * sc
+            var x = W / 2 - (4 * dw + 3 * gp + colw) / 2 + tt / 2
+            val y = H / 2 - dh / 2
+            for (i in 0 until 4) {
+                seg7(c, x, y, dw, dh, tt, str[i], cols[i])
+                x += dw + gp
+                if (i == 1) {
+                    for (f in floatArrayOf(.3f, .7f)) c.drawCircle(x + colw / 2 - gp / 2 - 6 * sc, y + dh * f, tt * .55f, dot)
+                    x += colw
                 }
-            }
-            aw / ah >= 1.3f -> {
-                val sc = minOf(aw / 790f, ah / 300f, app)
-                val dw = 145 * sc; val dh = 290 * sc; val tt = 28 * sc; val gp = 44 * sc; val colw = 58 * sc
-                var x = W / 2 - (4 * dw + 3 * gp + colw) / 2 + tt / 2
-                val y = H / 2 - dh / 2
-                for (i in 0 until 4) {
-                    seg7(c, x, y, dw, dh, tt, str[i], cols[i])
-                    x += dw + gp
-                    if (i == 1) {
-                        for (f in floatArrayOf(.3f, .7f)) c.drawCircle(x + colw / 2 - gp / 2 - 6 * sc, y + dh * f, tt * .55f, dot)
-                        x += colw
-                    }
-                }
-            }
-            else -> {
-                val sc = minOf(aw / 360f, ah / 650f, app)
-                val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
-                val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
-                val y0 = H / 2 - (2 * dh + vg) / 2
-                for (i in 0 until 4) seg7(c, x0 + (i % 2) * (dw + gp), y0 + (if (i > 1) dh + vg else 0f), dw, dh, tt, str[i], cols[i])
             }
         }
-
-        drawInnerBar(c, im, iL, inF, stroke, p, u)
     }
 
     /** Ziffernhöhe in der App im Verhältnis zur kurzen Bildschirmseite. */
     private const val APP_DIGIT = 290f / 900f
 
-    /** Innerer Balken über den Strichen. */
-    private fun drawInnerBar(c: Canvas, im: PathMeasure, iL: Float, inF: Float, stroke: Paint, p: IntArray, u: Float) {
-        if (inF <= .002f) return
-        stroke.color = p[4]
-        stroke.strokeWidth = 7f * u
-        stroke.strokeCap = Paint.Cap.ROUND
-        val seg = Path()
-        im.getSegment(0f, inF * iL, seg, true)
-        c.drawPath(seg, stroke)
+    /** Größte Ziffernhöhe in dp, wie im 4×2-Widget; größere Widgets behalten sie. */
+    private const val MAX_DIGIT_DP = 58f
+
+    /** Stunden über Minuten, mittig in einem Bereich von [aw] × [ah]. */
+    private fun stacked(c: Canvas, W: Float, H: Float, aw: Float, ah: Float, d: Float, str: String, cols: IntArray) {
+        val sc = minOf(aw / 360f, ah / 650f, MAX_DIGIT_DP * d / 290f)
+        val dw = 145 * sc; val dh = 290 * sc; val tt = max(1.6f, 28 * sc); val gp = 44 * sc; val vg = 60 * sc
+        val x0 = W / 2 - (2 * dw + gp) / 2 + tt / 2
+        val y0 = H / 2 - (2 * dh + vg) / 2
+        for (i in 0 until 4) seg7(c, x0 + (i % 2) * (dw + gp), y0 + (if (i > 1) dh + vg else 0f), dw, dh, tt, str[i], cols[i])
     }
 
     // ---------------- Farben ----------------

@@ -72,8 +72,12 @@ class WidgetPrefs(context: Context) {
         rot.forEachIndexed { i, v -> putFloat("rot_${id}_$i", v) }
     }.apply()
 
+    /** Welches der beiden Bilder (0 oder 1) gerade zu sehen ist, für die Überblendung. */
+    fun flip(id: Int) = sp.getInt("flip_$id", 0)
+    fun saveFlip(id: Int, v: Int) = sp.edit().putInt("flip_$id", v).apply()
+
     fun remove(id: Int) = sp.edit().apply {
-        listOf("op_", "pal_", "shown_").forEach { remove(it + id) }
+        listOf("op_", "pal_", "shown_", "flip_").forEach { remove(it + id) }
         for (i in 0 until 5) remove("rot_${id}_$i")
     }.apply()
 
@@ -184,6 +188,19 @@ object WidgetClock {
     fun update(context: Context, manager: AppWidgetManager, id: Int, style: Int, advance: Boolean) {
         val size = sizeDp(manager, id)
         val look = look(context, id, style, advance)
+        if (advance && style != WidgetDraw.ANALOG_INDEX) {
+            // Minutenwechsel: neues Bild ins verdeckte Feld und hinüberblenden. Nur eine
+            // Teil-Aktualisierung, damit das alte Bild für die Überblendung stehen bleibt.
+            val wp = WidgetPrefs(context)
+            val next = 1 - wp.flip(id)
+            val rv = RemoteViews(context.packageName, R.layout.widget_clock)
+            rv.setImageViewBitmap(if (next == 0) R.id.widget_image else R.id.widget_image_b,
+                bitmap(context, style, size.width, size.height, look))
+            rv.setDisplayedChild(R.id.widget_flipper, next)
+            manager.partiallyUpdateAppWidget(id, rv)
+            wp.saveFlip(id, next)
+            return
+        }
         manager.updateAppWidget(id, views(context, id, style, size.width, size.height, look))
     }
 
@@ -200,7 +217,13 @@ object WidgetClock {
     private fun views(context: Context, id: Int, style: Int, wDp: Float, hDp: Float, look: WidgetDraw.Look): RemoteViews {
         val analog = style == WidgetDraw.ANALOG_INDEX
         val rv = RemoteViews(context.packageName, if (analog) R.layout.widget_analog else R.layout.widget_clock)
-        rv.setImageViewBitmap(R.id.widget_image, bitmap(context, style, wDp, hDp, look))
+        val bmp = bitmap(context, style, wDp, hDp, look)
+        rv.setImageViewBitmap(R.id.widget_image, bmp)
+        if (!analog) {
+            // Beide Felder gleich, damit die nächste Überblendung vom aktuellen Bild ausgeht
+            rv.setImageViewBitmap(R.id.widget_image_b, bmp)
+            rv.setDisplayedChild(R.id.widget_flipper, WidgetPrefs(context).flip(id))
+        }
         if (analog && Build.VERSION.SDK_INT >= 31) {
             // Sekundenzeiger in der mittleren Palettenfarbe, im 1×1 ausgeblendet
             val small = WidgetDraw.cellsW(wDp) == 1 && WidgetDraw.cellsH(hDp) == 1
