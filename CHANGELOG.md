@@ -117,6 +117,9 @@ Icon und ein neuer Name.
   „Beim Laden“, „Lage“ und „Zeitplan“, wie man es von anderen Handys kennt.
 
 ### Behoben
+- **Wetter-Stil ohne Wetter:** Kam die neue Uhr per Update an, bevor das App-Update
+  installiert war, blieb das Wetter weg. Bis dahin gilt jetzt der Wetter-Schalter
+  des Kalenders.
 - Die App aus GitHub trägt wieder ihre frühere Signatur. Wer zwischendurch die Version
   mit neuer Signatur installiert hatte, muss die App einmal neu installieren.
 - Der automatische Start beim kabellosen Laden im Querformat klappt jetzt

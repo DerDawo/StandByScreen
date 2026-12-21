@@ -2058,12 +2058,21 @@ class WeatherService {
     /** Wetter im Kalender eingeschaltet (und Standort bekannt)? */
     get forCalendar() { return font_slider.fontIds.includes(CALENDAR_INDEX) && !!WeatherService.#read("getLocation"); }
 
+    /**
+     * Standort für den Stil „Wetter“. Die Web-App kommt per Update oft früher an als die App selbst:
+     * Kennt die installierte App den eigenen Schalter noch nicht, gilt der Wetter-Schalter des Kalenders.
+     */
+    static #styleLocation() {
+        const own = nativeBridge && typeof nativeBridge.getWeatherLocation === "function";
+        return WeatherService.#read(own ? "getWeatherLocation" : "getLocation");
+    }
+
     /** Wetter im Stil „Wetter“ eingeschaltet (und Standort bekannt)? */
-    get forStyle() { return font_slider.fontIds.includes(WEATHER_INDEX) && !!WeatherService.#read("getWeatherLocation"); }
+    get forStyle() { return font_slider.fontIds.includes(WEATHER_INDEX) && !!WeatherService.#styleLocation(); }
 
     #location() {
         return (font_slider.fontIds.includes(CALENDAR_INDEX) ? WeatherService.#read("getLocation") : null)
-            || (font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#read("getWeatherLocation") : null);
+            || (font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#styleLocation() : null);
     }
 
     #readCache() {
