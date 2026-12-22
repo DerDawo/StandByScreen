@@ -83,6 +83,9 @@ android {
         }
         create("play") {
             dimension = "store"
+            // Eigene App-ID für Google Play: "de.derdawo.standbyscreen" ist dort schon vergeben.
+            // Klassen und Namespace bleiben gleich, nur die installierte App heißt anders.
+            applicationId = "de.derdawo.lumo"
             buildConfigField("boolean", "PLAY_STORE", "true")
             // Release-Schlüssel (Upload-Schlüssel für die Play Console), lokal ersatzweise Debug
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
