@@ -48,7 +48,8 @@ Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
 Aus demselben Code entstehen zwei Varianten (Product Flavors in `app/build.gradle.kts`):
 
 * **github** (Standard): die APK aus den GitHub-Releases wie oben, mit Selbst-Update der APK.
-* **play**: ein App-Bundle (`.aab`) für Google Play. App-Updates kommen dort nur über Play,
+* **play**: ein App-Bundle (`.aab`) für Google Play, mit eigener App-ID `de.derdawo.lumo`
+  (`de.derdawo.standbyscreen` ist bei Play schon vergeben). App-Updates kommen dort nur über Play,
   deshalb fehlen in dieser Variante die Selbst-Installation (`REQUEST_INSTALL_PACKAGES`,
   `UPDATE_PACKAGES_WITHOUT_USER_ACTION`), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (die App öffnet
   stattdessen die Akku-Liste der Systemeinstellungen) und `USE_EXACT_ALARM` (Widgets nutzen dort
