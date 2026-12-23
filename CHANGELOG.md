@@ -66,12 +66,13 @@ Icon und ein neuer Name.
   Akkustand. Eine eigene Seite unter „Uhr-Stile“ hat einen Schalter für Standort und
   Wetter. Ohne Standort steht der Himmel ungefähr nach deiner Zeitzone.
 - **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit leuchtend blauer
-  Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben links. Tag und Nacht liegen
-  da, wo sie gerade wirklich sind, und auf der Nachtseite leuchten die Städte. Auf
-  Wunsch dreht sich die Erde zu deinem ungefähren Standort und markiert ihn mit
-  einem Punkt. Mit dem Finger kannst du sie samt Sternenhimmel frei drehen und mit
-  zwei Fingern heran- und herauszoomen, nach ein paar Sekunden geht es von selbst
-  zurück. Funktioniert komplett offline.
+  Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben rechts. Weit dahinter
+  ziehen Sonne und Mond, dort, wo sie gerade wirklich stehen, der Mond in seiner
+  echten Phase. Tag und Nacht liegen da, wo sie gerade wirklich sind, und auf der
+  Nachtseite leuchten die Städte. Auf Wunsch dreht sich die Erde zu deinem
+  ungefähren Standort und markiert ihn mit einem Punkt. Mit dem Finger kannst du sie
+  samt Sternenhimmel frei drehen und mit zwei Fingern heran- und herauszoomen, nach
+  ein paar Sekunden geht es von selbst zurück. Funktioniert komplett offline.
 - **Rotationsmodus für „Verspielt“:** Die Ziffern können sich jetzt auch fließend
   drehen, ganz langsam über das gewählte Intervall. Dann beginnt die nächste Drehung.
   Wie bisher geht auch „Einmal pro Intervall“. Zu finden unter „Uhr-Stile › Verspielt“.

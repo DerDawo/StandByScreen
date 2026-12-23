@@ -1,5 +1,5 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
-import { drawSky, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
+import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
 
 /**
@@ -1383,7 +1383,7 @@ class WorldMapClock {
 
 /**
  * Erde: der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
- * mit Atmosphäre und Sternen dahinter. Tag und Nacht folgen dem echten Sonnenstand (wie bei der
+ * mit Atmosphäre, dahinter Sterne, Sonne und Mond (echte Stellung und Phase). Tag und Nacht folgen dem echten Sonnenstand (wie bei der
  * Weltkarte), auf der Nachtseite leuchten die Städte. Mit Standort (nur ungefähr und nur, wenn in
  * der App erlaubt) dreht sich die Kugel dorthin und zeigt ihn als Punkt in der Akzentfarbe, sonst
  * steht die eigene Zeitzone in der Mitte. Gezeichnet wird mit WebGL: beim Öffnen dreht sich die
@@ -1396,7 +1396,7 @@ class EarthClock {
     static #HOME_MS = 1800;
     static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen oder Zoomen stehen
     static #ZOOM = [0.6, 2.2]; // ganz draußen ist die ganze Kugel zu sehen, ganz drinnen etwa ein Kontinent
-    static #TEXTURES = ["day", "lights", "clouds"];
+    static #TEXTURES = { day: "earth/day.webp", lights: "earth/lights.webp", clouds: "earth/clouds.webp", moon: "sky/moon.jpg" };
     static #R = Math.PI / 180;
 
     static #VERTEX = `#version 300 es
@@ -1412,7 +1412,11 @@ class EarthClock {
         uniform float drift;    // Wolken ziehen langsam nach Osten (Anteil einer Umdrehung)
         uniform float fov;      // Blickwinkel des Himmels, Bogenmaß je Kugelradius
         uniform float star;     // Maß für die Größe der Sterne in Pixeln
-        uniform sampler2D day, lights, clouds;
+        uniform vec2 sunAt, moonAt; // Sonne und Mond am Himmel dahinter, Einheit wie p (Kugelradien)
+        uniform vec3 moonSun;   // Richtung zur Sonne, vom Mond aus gesehen
+        uniform vec2 moonUp;    // Norden des Monds auf dem Bildschirm
+        uniform float disc;     // Radius von Sonne und Mond in Kugelradien
+        uniform sampler2D day, lights, clouds, moon;
         out vec4 color;
         const float PI = 3.14159265;
 
@@ -1435,13 +1439,35 @@ class EarthClock {
             vec2 cell = floor(q.yz / a[axis] * CELLS);
             vec2 id = cell + vec2(float(axis) * 64. + 200., side * 64. + 200.);
             if (hash(id) < .86) return vec3(0.);
-            vec2 at = (cell + .25 + .5 * vec2(hash(id + 7.), hash(id + 19.))) / CELLS;
-            vec3 s = normalize(vec3(side, at));
+            vec3 s = normalize(vec3(side, (cell + .25 + .5 * vec2(hash(id + 7.), hash(id + 19.))) / CELLS));
+            s = (axis == 0 ? s : axis == 1 ? s.zxy : s.yzx) * view; // zurück in die Bildschirmrichtung
+            vec2 at = normalize(s.xy) * acos(clamp(-s.z, -1., 1.)) / fov;
             float b = pow(hash(id + 31.), 4.);
-            float size = star * (.022 + .035 * b) * fov / radius;
-            float r = length(q - s) / size;
+            float r = length(p - at) * radius / (star * (.022 + .035 * b));
             vec3 tint = mix(vec3(.75, .85, 1.), vec3(1., .92, .8), hash(id + 43.));
             return tint * (.22 + .78 * b) * exp(-r * r);
+        }
+
+        // Mond in seiner echten Phase: Foto als Kugel, beleuchtet aus der Richtung der Sonne
+        vec3 addMoon(vec3 sky, vec2 p) {
+            vec2 m = (p - moonAt) / disc;
+            float r = length(m);
+            if (r > 6.) return sky;
+            float full = .5 + .5 * moonSun.z;
+            sky += vec3(.30, .36, .48) * full * .28 * exp(-max(r - 1., 0.) * 1.5);
+            if (r > 1.) return sky;
+            vec3 n = vec3(m, sqrt(1. - r * r));
+            vec2 at = vec2(dot(m, vec2(moonUp.y, -moonUp.x)), dot(m, moonUp));
+            vec3 photo = pow(textureLod(moon, .5 + at * vec2(.485, -.485), 0.).rgb, vec3(1.35)) * 1.45;
+            float light = smoothstep(-.04, .30, dot(n, moonSun));
+            return mix(sky, photo * (.035 + light), smoothstep(1., 1. - 1.5 / (disc * radius), r));
+        }
+
+        vec3 sunGlow(vec2 p) {
+            float r = length(p - sunAt) / disc;
+            return vec3(1., .97, .90) * smoothstep(1.12, .88, r)
+                + vec3(1., .86, .62) * .85 * exp(-max(r - .9, 0.) * 1.1)
+                + vec3(1., .66, .36) * .26 * exp(-r * .30);
         }
 
         void main() {
@@ -1458,7 +1484,14 @@ class EarthClock {
             float dusk = exp(-pow((rimSun + .05) / .16, 2.));
             air = mix(air, vec3(1., .56, .30), dusk * .18);
             float glow = .80 * exp(-h / .014) + .50 * exp(-h / .045) + .20 * exp(-h / .13);
-            vec3 space = (r > 1. ? stars(p) : vec3(0.)) * (1. - exp(-h / .06)) + air * glow * (.50 + .70 * lit);
+            vec3 space = vec3(0.);
+            if (r > 1. - 2. * px) {
+                // Sonne und Mond liegen immer hinter der Erde und ihrer Atmosphäre
+                space = addMoon(stars(p), p) * (1. - exp(-h / .06)) + sunGlow(p) * (1. - .6 * exp(-h / .03));
+                space += air * glow * (.50 + .70 * lit);
+                // Steht die Sonne knapp am Rand, glüht die Atmosphäre dort auf
+                space += vec3(1., .72, .42) * exp(-h / .02) * exp(-length(p - sunAt) / .22) * 1.2;
+            }
 
             vec3 globe = vec3(0.);
             if (r < 1.) {
@@ -1732,9 +1765,9 @@ class EarthClock {
     async #load() {
         const C = EarthClock;
         try {
-            const images = await Promise.all(C.#TEXTURES.map(async name => {
+            const images = await Promise.all(Object.values(C.#TEXTURES).map(async file => {
                 const img = new Image();
-                img.src = `./src/earth/${name}.webp`;
+                img.src = `./src/${file}`;
                 await img.decode();
                 return img;
             }));
@@ -1762,15 +1795,15 @@ class EarthClock {
                 gl.activeTexture(gl.TEXTURE0 + i);
                 gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
                 // Lichter und Wolken sind reine Helligkeit: ein Kanal reicht und spart Speicher
-                const [inner, format] = i === 0 ? [gl.RGB8, gl.RGB] : [gl.R8, gl.RED];
+                const [inner, format] = i % 3 === 0 ? [gl.RGB8, gl.RGB] : [gl.R8, gl.RED];
                 gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, img);
                 gl.generateMipmap(gl.TEXTURE_2D);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-                gl.uniform1i(gl.getUniformLocation(program, C.#TEXTURES[i]), i);
+                gl.uniform1i(gl.getUniformLocation(program, Object.keys(C.#TEXTURES)[i]), i);
             });
-            this.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "fov", "star"]
+            this.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "fov", "star", "sunAt", "moonAt", "moonSun", "moonUp", "disc"]
                 .map(n => [n, gl.getUniformLocation(program, n)]));
             this.gl = gl;
             this.draw();
@@ -1823,9 +1856,29 @@ class EarthClock {
         gl.uniform2f(u.centre, cx * dpr, H - cy * dpr);
         gl.uniform1f(u.radius, radius * dpr);
         gl.uniformMatrix3fv(u.view, false, [...east, ...north, ...front]);
-        gl.uniform3fv(u.sun, toScreen(sun.dec, sun.lon));
         gl.uniform1f(u.drift, now.getTime() / 864e5 / 20 % 1); // einmal herum in 20 Tagen
-        gl.uniform1f(u.fov, 0.8 * this.zoom); // Sterne sind so weit weg, dass Zoomen sie nicht verändert
+        // Sonne, Mond und Sterne sind weit weg: beim Zoomen rücken sie nur halb so stark zusammen
+        const depth = Math.sqrt(this.zoom), fov = 0.8 * depth;
+        const sunDir = toScreen(sun.dec, sun.lon), over = moonOverEarth(now.getTime()), moonDir = toScreen(over.dec, over.lon);
+        const inSky = v => {
+            const flat = Math.hypot(v[0], v[1]) || 1e-6, angle = Math.acos(Math.max(-1, Math.min(1, -v[2])));
+            return { angle, x: v[0] / flat, y: v[1] / flat };
+        };
+        const s = inSky(sunDir), m = inSky(moonDir);
+        // Richtungen am Ort des Monds auf den Bildschirm übertragen (vom Bildmittelpunkt weg und quer dazu)
+        const away = [Math.cos(m.angle) * m.x, Math.cos(m.angle) * m.y, Math.sin(m.angle)];
+        const atMoon = v => {
+            const a = v[0] * away[0] + v[1] * away[1] + v[2] * away[2], b = v[1] * m.x - v[0] * m.y;
+            return [a * m.x - b * m.y, a * m.y + b * m.x];
+        };
+        const up = atMoon([0, north[2], front[2]]), upLength = Math.hypot(...up) || 1;
+        gl.uniform3fv(u.sun, sunDir);
+        gl.uniform2f(u.sunAt, s.x * s.angle / fov, s.y * s.angle / fov);
+        gl.uniform2f(u.moonAt, m.x * m.angle / fov, m.y * m.angle / fov);
+        gl.uniform3f(u.moonSun, ...atMoon(sunDir), -sunDir.reduce((sum, v, i) => sum + v * moonDir[i], 0));
+        gl.uniform2f(u.moonUp, up[0] / upLength, up[1] / upLength);
+        gl.uniform1f(u.disc, h * 0.036 * depth / radius);
+        gl.uniform1f(u.fov, fov);
         gl.uniform1f(u.star, h * dpr / 22);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
