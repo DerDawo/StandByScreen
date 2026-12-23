@@ -86,6 +86,7 @@ class App {
                 loadbar_clock.roll();
                 photo_clock.roll();
                 weather_clock.roll();
+                earth_clock.roll();
                 weather.refresh();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
@@ -93,7 +94,7 @@ class App {
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, weather_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, weather_clock, earth_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -124,6 +125,7 @@ class App {
             loadbar_clock.applyNoPalette();
             photo_clock.applyNoPalette();
             weather_clock.applyNoPalette();
+            earth_clock.applyNoPalette();
             return
         }
 
@@ -135,6 +137,7 @@ class App {
         loadbar_clock.applyColorPalette();
         photo_clock.applyColorPalette();
         weather_clock.applyColorPalette();
+        earth_clock.applyColorPalette();
     }
 
 }
@@ -158,7 +161,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter", "Erde"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -1376,6 +1379,323 @@ class WorldMapClock {
     }
 }
 
+/**
+ * Erde: der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
+ * mit Atmosphäre und Sternen dahinter. Tag und Nacht folgen dem echten Sonnenstand (wie bei der
+ * Weltkarte), auf der Nachtseite leuchten die Städte. Mit Standort (nur ungefähr und nur, wenn in
+ * der App erlaubt) dreht sich die Kugel dorthin und zeigt ihn als Punkt in der Akzentfarbe, sonst
+ * steht die eigene Zeitzone in der Mitte. Gezeichnet wird mit WebGL: beim Öffnen dreht sich die
+ * Kugel kurz herein, danach nur noch ein Bild pro Minute. Texturen: tools/earth-textures.py.
+ */
+class EarthClock {
+    static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    static #SPIN_MS = 2400;
+    static #TEXTURES = ["day", "lights", "clouds"];
+    static #R = Math.PI / 180;
+
+    static #VERTEX = `#version 300 es
+        in vec2 p;
+        void main() { gl_Position = vec4(p, 0., 1.); }`;
+
+    static #FRAGMENT = `#version 300 es
+        precision highp float;
+        uniform vec2 centre;    // Mittelpunkt der Kugel in Pixeln (von unten links)
+        uniform float radius;   // Radius in Pixeln
+        uniform mat3 view;      // Bildschirm (Ost, Nord, zum Betrachter) -> Erde
+        uniform vec3 sun;       // Richtung zur Sonne im selben System wie der Bildschirm
+        uniform float drift;    // Wolken ziehen langsam nach Osten (Anteil einer Umdrehung)
+        uniform float star;     // Größe eines Sternenfelds in Pixeln
+        uniform sampler2D day, lights, clouds;
+        out vec4 color;
+        const float PI = 3.14159265;
+
+        float hash(vec2 p) {
+            vec3 q = fract(vec3(p.xyx) * .1031);
+            q += dot(q, q.yzx + 33.33);
+            return fract((q.x + q.y) * q.z);
+        }
+
+        vec3 stars(vec2 p) {
+            vec2 cell = floor(p / star);
+            float h = hash(cell);
+            if (h < .86) return vec3(0.);
+            vec2 at = (cell + .25 + .5 * vec2(hash(cell + 7.), hash(cell + 19.))) * star;
+            float b = pow(hash(cell + 31.), 4.);
+            float size = star * (.022 + .035 * b);
+            float d = length(p - at) / size;
+            vec3 tint = mix(vec3(.75, .85, 1.), vec3(1., .92, .8), hash(cell + 43.));
+            return tint * (.22 + .78 * b) * exp(-d * d);
+        }
+
+        void main() {
+            vec2 p = (gl_FragCoord.xy - centre) / radius;
+            float r = length(p);
+            float px = 1. / radius;
+            vec3 rim = vec3(p / max(r, .001), 0.);
+            float rimSun = dot(rim, sun);
+
+            // Atmosphäre außerhalb der Kugel: heller Saum, nach außen auslaufend
+            float h = max(r - 1., 0.);
+            float lit = smoothstep(-.35, .5, rimSun);
+            vec3 air = mix(vec3(.10, .24, .62), vec3(.36, .64, 1.), lit);
+            float dusk = exp(-pow((rimSun + .05) / .16, 2.));
+            air = mix(air, vec3(1., .56, .30), dusk * .35);
+            float glow = .75 * exp(-h / .010) + .34 * exp(-h / .038) + .10 * exp(-h / .13);
+            vec3 space = stars(gl_FragCoord.xy) * (1. - exp(-h / .06)) + air * glow * (.20 + .95 * lit);
+
+            vec3 globe = vec3(0.);
+            if (r < 1.) {
+                vec3 n = vec3(p, sqrt(1. - r * r));
+                vec3 e = view * n;
+                vec2 uv = vec2(atan(e.y, e.x) / (2. * PI) + .5, .5 - asin(clamp(e.z, -1., 1.)) / PI);
+                // Stufe selbst wählen, sonst entsteht an der Datumsgrenze eine Naht
+                float texel = 4096. / (2. * PI * radius);
+                float lod = log2(max(texel / sqrt(max(n.z, .02)), 1.));
+                float s = dot(n, sun);
+                float light = smoothstep(-.10, .22, s);
+                float shade = light * (.35 + .75 * max(s, 0.));
+
+                vec3 ground = pow(textureLod(day, uv, lod).rgb, vec3(1.9)) * 1.9;
+                float water = smoothstep(.0, .10, ground.b - ground.r * 1.15);
+                vec2 cuv = vec2(uv.x - drift, uv.y);
+                float cloud = textureLod(clouds, cuv, max(lod - 1., 0.)).r;
+                float shadow = textureLod(clouds, cuv - vec2(.0012, .0012), max(lod, 1.)).r;
+
+                vec3 lit3 = ground * (1. - .45 * shadow);
+                // Sonne spiegelt sich im Meer
+                float spec = pow(max(dot(reflect(-sun, n), vec3(0., 0., 1.)), 0.), 26.);
+                lit3 += water * spec * vec3(.34, .30, .22);
+                lit3 = mix(lit3, vec3(.93, .96, 1.), cloud * .88);
+                vec3 warm = mix(vec3(1.), vec3(1.25, .72, .45), exp(-pow((s - .04) / .11, 2.)) * .75);
+                globe = lit3 * shade * warm;
+
+                // Nachtseite: schwaches Mondlicht und die Lichter der Städte
+                float night = 1. - smoothstep(-.16, .04, s);
+                float city = textureLod(lights, uv, lod).r + .7 * textureLod(lights, uv, lod + 2.5).r;
+                globe += (ground * vec3(.026, .037, .072) + cloud * vec3(.007, .010, .019) + vec3(.001, .003, .009)) * (1. - light);
+                globe += vec3(1., .68, .34) * city * 1.25 * night * (1. - .65 * cloud);
+
+                // Dunst zum Rand hin
+                float haze = pow(1. - n.z, 2.6);
+                vec3 hazeColor = mix(vec3(.30, .58, 1.), vec3(1., .55, .32), exp(-pow(s / .13, 2.)) * .5);
+                globe = mix(globe, hazeColor * (.10 + .95 * smoothstep(-.25, .45, s)), haze * .80);
+                globe = pow(clamp(globe, 0., 1.), vec3(1. / 2.05));
+            }
+            vec3 c = mix(globe, space, smoothstep(1. - 1.5 * px, 1., r));
+            // Feines Rauschen gegen sichtbare Stufen im Verlauf
+            c += (hash(gl_FragCoord.xy + .5) - .5) / 255.;
+            color = vec4(c, 1.);
+        }`;
+
+    constructor() {
+        this.element = $id("earth");
+        this.canvas = this.element.querySelector(".ea-globe");
+        this.clock = this.element.querySelector(".ea-clock");
+        this.date = this.element.querySelector(".ea-date");
+        this.marker = this.element.querySelector(".ea-marker");
+        this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
+        this.location = null;
+        this.gl = null;
+        this.spin = 0; // Grad, um die die Kugel beim Öffnen noch zurückgedreht ist
+
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
+        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => this.draw());
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
+        // Android kann den Grafikspeicher zurückfordern: danach neu aufbauen
+        this.canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); this.gl = null; });
+        this.canvas.addEventListener("webglcontextrestored", () => this.#load());
+        this.#updateLocation();
+        this.#updateDate(new Date());
+        const line = this.element.querySelector(".ea-media");
+        media.subscribe(d => MediaInfo.showLine(line, d));
+        // Abgewählt: die Bilder gar nicht erst laden
+        this.ready = font_slider.fontIds.includes(EARTH_INDEX) ? this.#load() : Promise.resolve();
+    }
+
+    roll() {
+        this.started = true;
+        this.updateTime();
+        this.ready.then(() => {
+            this.element.classList.add("shown");
+            if (!this.gl) { this.element.classList.add("landed"); return; }
+            const visible = font_slider.fontIds[font_slider.currentIndex] === EARTH_INDEX;
+            if (visible) this.#spinIn(); else { this.draw(); this.element.classList.add("landed"); }
+        });
+    }
+
+    updateTime() {
+        const now = new Date();
+        if (this.started) {
+            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        }
+        this.#updateLocation();
+        this.#updateDate(now);
+        this.draw(now);
+    }
+
+    /**
+     * Ungefährer Standort aus der App ("lat,lon"), sonst null. Die Web-App kommt per Update oft
+     * früher an als die App selbst: Kennt die den eigenen Schalter noch nicht, gilt der der Weltkarte.
+     */
+    #updateLocation() {
+        this.location = null;
+        if (!nativeBridge) return;
+        const getter = ["getEarthLocation", "getMapLocation"].find(n => typeof nativeBridge[n] === "function");
+        if (!getter) return;
+        try {
+            const parts = String(nativeBridge[getter]() || "").split(",");
+            const [lat, lon] = parts.map(Number);
+            if (parts.length === 2 && Number.isFinite(lat) && Number.isFinite(lon)) this.location = { lat, lon };
+        } catch (e) { /* ältere App-Version */ }
+    }
+
+    #updateDate(d) {
+        const C = EarthClock;
+        const day = C.#DAYS[d.getDay()], date = `${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+        if (this.date.dataset.text === day + date) return;
+        this.date.dataset.text = day + date;
+        const b = document.createElement("b");
+        b.textContent = day;
+        this.date.replaceChildren(b, date);
+    }
+
+    /** Kugel dreht sich beim Öffnen von Westen herein und bremst am Ziel ab. */
+    #spinIn() {
+        const ms = EarthClock.#SPIN_MS, start = performance.now();
+        boostFrameRate(ms + 200);
+        const step = t => {
+            const k = Math.min(1, Math.max(0, (t - start) / ms));
+            this.spin = -75 * Math.pow(1 - k, 4);
+            this.draw();
+            if (k < 1) requestAnimationFrame(step);
+            else this.element.classList.add("landed");
+        };
+        requestAnimationFrame(step);
+    }
+
+    // ---- WebGL ----
+
+    /** Lädt die Texturen und baut das Programm. Ohne WebGL 2 bleibt die schlichte Kugel aus dem CSS. */
+    async #load() {
+        const C = EarthClock;
+        try {
+            const images = await Promise.all(C.#TEXTURES.map(async name => {
+                const img = new Image();
+                img.src = `./src/earth/${name}.webp`;
+                await img.decode();
+                return img;
+            }));
+            const gl = this.canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
+            if (!gl || gl.isContextLost()) return;
+            const program = gl.createProgram();
+            for (const [type, source] of [[gl.VERTEX_SHADER, C.#VERTEX], [gl.FRAGMENT_SHADER, C.#FRAGMENT]]) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+                gl.attachShader(program, shader);
+            }
+            gl.linkProgram(program);
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+            gl.useProgram(program);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+            const p = gl.getAttribLocation(program, "p");
+            gl.enableVertexAttribArray(p);
+            gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+
+            images.forEach((img, i) => {
+                gl.activeTexture(gl.TEXTURE0 + i);
+                gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+                // Lichter und Wolken sind reine Helligkeit: ein Kanal reicht und spart Speicher
+                const [inner, format] = i === 0 ? [gl.RGB8, gl.RGB] : [gl.R8, gl.RED];
+                gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, img);
+                gl.generateMipmap(gl.TEXTURE_2D);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.uniform1i(gl.getUniformLocation(program, C.#TEXTURES[i]), i);
+            });
+            this.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "star"]
+                .map(n => [n, gl.getUniformLocation(program, n)]));
+            this.gl = gl;
+            this.draw();
+        } catch (e) {
+            console.warn("Erde: WebGL nicht verfügbar", e);
+        }
+    }
+
+    draw(now = new Date()) {
+        const w = this.element.clientWidth, h = this.element.clientHeight;
+        if (!w || !h) return; // Uhr-Stil abgewählt
+        const C = EarthClock, R = C.#R;
+        // Kugel ragt vom unteren Rand herein: gut zwei Drittel davon sind zu sehen
+        const radius = Math.min(h * 0.56, w * 0.46), cx = w / 2, cy = h * 0.31 + radius;
+
+        // Der Standort liegt etwas über der Kugelmitte, in der Mitte des sichtbaren Teils
+        const loc = this.location;
+        const lon = loc ? loc.lon : -now.getTimezoneOffset() / 4;
+        const lat = loc ? Math.max(-50, Math.min(35, loc.lat - 24)) : 20;
+        const la = lat * R, lo = (lon + this.spin) * R;
+        const east = [-Math.sin(lo), Math.cos(lo), 0];
+        const north = [-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)];
+        const front = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+        const toScreen = (lat, lon) => {
+            const v = [Math.cos(lat * R) * Math.cos(lon * R), Math.cos(lat * R) * Math.sin(lon * R), Math.sin(lat * R)];
+            return [east, north, front].map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]);
+        };
+
+        this.marker.hidden = !loc;
+        if (loc) {
+            const [x, y] = toScreen(loc.lat, loc.lon);
+            const size = Math.round(h * 0.012) * 2; // gerade Pixelzahl, sonst wird der Punkt oval
+            this.marker.style.width = this.marker.style.height = `${size}px`;
+            this.marker.style.left = `${Math.round(cx + x * radius) - size / 2}px`;
+            this.marker.style.top = `${Math.round(cy - y * radius) - size / 2}px`;
+        }
+
+        const gl = this.gl;
+        if (!gl) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.round(w * dpr), H = Math.round(h * dpr);
+        if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+        gl.viewport(0, 0, W, H);
+        const sun = WorldMapClock.sun(now);
+        const u = this.uniforms;
+        gl.uniform2f(u.centre, cx * dpr, H - cy * dpr);
+        gl.uniform1f(u.radius, radius * dpr);
+        gl.uniformMatrix3fv(u.view, false, [...east, ...north, ...front]);
+        gl.uniform3fv(u.sun, toScreen(sun.dec, sun.lon));
+        gl.uniform1f(u.drift, now.getTime() / 864e5 / 20 % 1); // einmal herum in 20 Tagen
+        gl.uniform1f(u.star, h * dpr / 22);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    // ---- Farben ----
+
+    applyColorPalette() {
+        settings.colorPalettes[settings.colorPaletteId].forEach((c, i) => this.element.style.setProperty(`--c${i}`, c));
+    }
+
+    applyNoPalette() {
+        for (let i = 0; i < 5; i++) this.element.style.setProperty(`--c${i}`, settings.noPalette);
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        close_button.show();
+    }
+}
+
 class NunitoClock extends Clock {
     constructor() {
         super($id("nunito"));
@@ -2266,6 +2586,7 @@ const CALENDAR_INDEX = 2;
 const LOADBAR_INDEX = 4;
 const PHOTOS_INDEX = 5;
 const WEATHER_INDEX = 6;
+const EARTH_INDEX = 7;
 
 // font_slider instance
 const font_slider = new FontSlider();
@@ -2288,6 +2609,7 @@ const world_clock = new WorldMapClock();
 const loadbar_clock = new LoadbarClock();
 const photo_clock = new PhotoClock();
 const weather_clock = new WeatherClock();
+const earth_clock = new EarthClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();
@@ -2304,7 +2626,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); weather_clock.updateTime(); media.refresh(); weather.refresh(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); weather_clock.updateTime(); earth_clock.updateTime(); media.refresh(); weather.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

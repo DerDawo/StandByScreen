@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Lumo
 
-*Stand: 20. Dezember 2026*
+*Stand: 23. Dezember 2026*
 
 Lumo ist eine Standby-Uhr für Android. Die App kommt ohne Konto, ohne Werbung und ohne
 Analyse- oder Tracking-Dienste aus. Was du einstellst, bleibt auf deinem Gerät.
@@ -8,9 +8,9 @@ Analyse- oder Tracking-Dienste aus. Was du einstellst, bleibt auf deinem Gerät.
 ## Welche Daten die App verwendet
 
 **Ungefährer Standort (optional).** Nur wenn du in den Uhr-Stilen das Wetter oder deinen
-Standort auf der Weltkarte einschaltest, fragt die App nach dem ungefähren Standort. Für das
+Standort auf der Weltkarte oder der Erde einschaltest, fragt die App nach dem ungefähren Standort. Für das
 Wetter wird er auf etwa einen Kilometer gerundet an den Wetterdienst
-[Open-Meteo](https://open-meteo.com) geschickt. Für die Weltkarte bleibt er auf dem Gerät.
+[Open-Meteo](https://open-meteo.com) geschickt. Für Weltkarte und Erde bleibt er auf dem Gerät.
 Auf dem Gerät merkt sich die App nur das zuletzt abgerufene Wetter. Der Standort wird nicht mit
 anderen Daten verknüpft und an niemanden sonst weitergegeben.
 

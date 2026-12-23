@@ -12,7 +12,7 @@ Build auf `main` landet als Update in der App.
 
 *Seit 18. Dezember 2026 · ab Build 1.0.0-dev.38*
 
-Das bisher größte Update: sechs neue Uhr-Stile, Homescreen-Widgets, ein neues
+Das bisher größte Update: sieben neue Uhr-Stile, Homescreen-Widgets, ein neues
 Icon und ein neuer Name.
 
 ### Neu
@@ -61,6 +61,10 @@ Icon und ein neuer Name.
   Aufgang bis Untergang, nachts der Mond. Unten stehen das Wetter für heute, was
   gerade läuft und der Akkustand. Hat unter „Uhr-Stile“ eine eigene Seite mit
   eigenem Wetter-Schalter, unabhängig vom Kalender.
+- **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit Atmosphäre,
+  Wolken und Sternen. Tag und Nacht liegen da, wo sie gerade wirklich sind, und auf
+  der Nachtseite leuchten die Städte. Auf Wunsch dreht sich die Erde zu deinem
+  ungefähren Standort und markiert ihn mit einem Punkt. Funktioniert komplett offline.
 
 ### Verbessert
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie

@@ -1,0 +1,155 @@
+/* Erde: Kugel aus dem All über den ganzen Bildschirm (WebGL), Uhr mittig darüber. Maße in dvh wie
+   bei den anderen Uhren. Die Ziffern rollen nur per transform, alles andere blendet per opacity ein. */
+#earth {
+    /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
+    --c0: #ffffffdd;
+    --c1: #ffffffdd;
+    --c2: #ffffffdd;
+    --c3: #ffffffdd;
+    --c4: #ffffffdd;
+    position: relative;
+    width: 100dvw;
+    height: 100dvh;
+    /* Ohne WebGL bleibt diese schlichte Kugel stehen (Maße wie in script.js) */
+    background: radial-gradient(circle at 50% 87dvh, #0d2a55 0, #123a75 50dvh, #5fa4ff 55.8dvh, #1b3f86 57dvh, #000 66dvh);
+    color: #e9e9ee;
+    font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
+    overflow: hidden;
+}
+
+#earth .ea-globe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity .8s ease;
+}
+
+#earth .ea-clock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: min(31dvh, 22dvw);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+}
+
+#earth .ea-clock .dg {
+    flex: none;
+    height: 1em;
+    overflow: hidden;
+}
+
+#earth .ea-clock .dg b {
+    display: flex;
+    flex-direction: column;
+    font-weight: inherit;
+    transition: transform 1s cubic-bezier(.2, .7, .2, 1);
+    will-change: transform;
+}
+
+#earth .ea-clock .dg i {
+    font-style: normal;
+    height: 1em;
+    text-align: center;
+}
+
+#earth .ea-clock .colon {
+    transform: translateY(-.07em);
+    margin: 0 -.03em;
+    color: var(--c2);
+}
+
+/* Datum unten links im freien Weltall neben der Kugel */
+#earth .ea-date {
+    position: absolute;
+    left: calc(6dvh + env(safe-area-inset-left, 0px));
+    bottom: 6dvh;
+    font-size: 5dvh;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #a9a9b2;
+    white-space: nowrap;
+    text-shadow: 0 0 2dvh #000;
+    opacity: 0;
+    transition: opacity .8s ease;
+}
+
+#earth .ea-date b {
+    display: block;
+    font-weight: 700;
+    color: #e9e9ee;
+}
+
+/* Laufende Musik: unten rechts, gegenüber vom Datum, Titel über Interpret */
+#earth .ea-media {
+    position: absolute;
+    right: calc(6dvh + env(safe-area-inset-right, 0px));
+    bottom: 6dvh;
+    display: grid;
+    grid-template-columns: auto minmax(0, auto);
+    column-gap: .4em;
+    /* nur der Platz neben der Kugel */
+    max-width: max(40dvh, calc(50dvw - 64dvh));
+    font-size: 4.6dvh;
+    line-height: 1.25;
+    color: #a9a9b2;
+    text-shadow: 0 0 2dvh #000;
+    opacity: 0;
+    transition: opacity .8s ease;
+}
+
+#earth .ea-media[hidden] {
+    display: none;
+}
+
+#earth .ea-media svg {
+    color: var(--c2);
+}
+
+#earth .ea-media .np-artist {
+    grid-column: 2;
+    max-width: none;
+}
+
+#earth .ea-media .np-artist::before {
+    content: none;
+}
+
+/* Eigener Standort: Punkt in der Akzentfarbe, erscheint, wenn die Kugel zur Ruhe kommt */
+#earth .ea-marker {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--c2);
+    box-shadow: 0 0 1dvh rgba(0, 0, 0, .6), 0 0 3.2dvh .6dvh var(--c2);
+    opacity: 0;
+    transform: scale(.2);
+    transition: opacity .4s ease, transform .6s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+#earth .ea-marker[hidden] {
+    display: none;
+}
+
+#earth.shown .ea-globe,
+#earth.shown .ea-date,
+#earth.shown .ea-media,
+#earth.landed .ea-marker {
+    opacity: 1;
+}
+
+#earth.landed .ea-marker {
+    transform: none;
+}
+
+.no-anim #earth .dg b {
+    transition: none;
+}
