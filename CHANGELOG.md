@@ -61,8 +61,8 @@ Icon und ein neuer Name.
   Aufgang bis Untergang, nachts der Mond. Unten stehen das Wetter für heute, was
   gerade läuft und der Akkustand. Hat unter „Uhr-Stile“ eine eigene Seite mit
   eigenem Wetter-Schalter, unabhängig vom Kalender.
-- **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit Atmosphäre,
-  Wolken und Sternen. Tag und Nacht liegen da, wo sie gerade wirklich sind, und auf
+- **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit leuchtend
+  blauer Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben links. Tag und Nacht liegen da, wo sie gerade wirklich sind, und auf
   der Nachtseite leuchten die Städte. Auf Wunsch dreht sich die Erde zu deinem
   ungefähren Standort und markiert ihn mit einem Punkt. Funktioniert komplett offline.
 

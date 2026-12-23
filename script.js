@@ -1438,11 +1438,11 @@ class EarthClock {
             // Atmosphäre außerhalb der Kugel: heller Saum, nach außen auslaufend
             float h = max(r - 1., 0.);
             float lit = smoothstep(-.35, .5, rimSun);
-            vec3 air = mix(vec3(.10, .24, .62), vec3(.36, .64, 1.), lit);
+            vec3 air = mix(vec3(.10, .32, .95), vec3(.30, .62, 1.), lit);
             float dusk = exp(-pow((rimSun + .05) / .16, 2.));
-            air = mix(air, vec3(1., .56, .30), dusk * .35);
-            float glow = .75 * exp(-h / .010) + .34 * exp(-h / .038) + .10 * exp(-h / .13);
-            vec3 space = stars(gl_FragCoord.xy) * (1. - exp(-h / .06)) + air * glow * (.20 + .95 * lit);
+            air = mix(air, vec3(1., .56, .30), dusk * .18);
+            float glow = .80 * exp(-h / .014) + .50 * exp(-h / .045) + .20 * exp(-h / .13);
+            vec3 space = stars(gl_FragCoord.xy) * (1. - exp(-h / .06)) + air * glow * (.50 + .70 * lit);
 
             vec3 globe = vec3(0.);
             if (r < 1.) {
@@ -1480,6 +1480,8 @@ class EarthClock {
                 float haze = pow(1. - n.z, 2.6);
                 vec3 hazeColor = mix(vec3(.30, .58, 1.), vec3(1., .55, .32), exp(-pow(s / .13, 2.)) * .5);
                 globe = mix(globe, hazeColor * (.10 + .95 * smoothstep(-.25, .45, s)), haze * .80);
+                // Blauer Saum innen am Rand, auch auf der Nachtseite: schließt an den Schein außen an
+                globe += vec3(.07, .24, .80) * pow(1. - n.z, 4.) * .55;
                 globe = pow(clamp(globe, 0., 1.), vec3(1. / 2.05));
             }
             vec3 c = mix(globe, space, smoothstep(1. - 1.5 * px, 1., r));
@@ -1636,8 +1638,8 @@ class EarthClock {
         const w = this.element.clientWidth, h = this.element.clientHeight;
         if (!w || !h) return; // Uhr-Stil abgewählt
         const C = EarthClock, R = C.#R;
-        // Kugel ragt vom unteren Rand herein: gut zwei Drittel davon sind zu sehen
-        const radius = Math.min(h * 0.56, w * 0.46), cx = w / 2, cy = h * 0.31 + radius;
+        // Kugel ragt vom unteren Rand herein: rund drei Viertel davon sind zu sehen
+        const radius = Math.min(h * 0.56, w * 0.46), cx = w / 2, cy = h * 0.16 + radius;
 
         // Der Standort liegt etwas über der Kugelmitte, in der Mitte des sichtbaren Teils
         const loc = this.location;
