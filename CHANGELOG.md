@@ -69,8 +69,9 @@ Icon und ein neuer Name.
   Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben links. Tag und Nacht liegen
   da, wo sie gerade wirklich sind, und auf der Nachtseite leuchten die Städte. Auf
   Wunsch dreht sich die Erde zu deinem ungefähren Standort und markiert ihn mit
-  einem Punkt. Mit dem Finger kannst du sie samt Sternenhimmel frei drehen, nach ein
-  paar Sekunden dreht sie von selbst zurück. Funktioniert komplett offline.
+  einem Punkt. Mit dem Finger kannst du sie samt Sternenhimmel frei drehen und mit
+  zwei Fingern heran- und herauszoomen, nach ein paar Sekunden geht es von selbst
+  zurück. Funktioniert komplett offline.
 
 ### Verbessert
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie
