@@ -1,4 +1,4 @@
-/* Erde: Kugel aus dem All über den ganzen Bildschirm (WebGL), Uhr mittig darüber. Maße in dvh wie
+/* Erde: Kugel aus dem All über den ganzen Bildschirm (WebGL), Uhr oben links daneben. Maße in dvh wie
    bei den anderen Uhren. Die Ziffern rollen nur per transform, alles andere blendet per opacity ein. */
 #earth {
     /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
@@ -11,7 +11,8 @@
     width: 100dvw;
     height: 100dvh;
     /* Ohne WebGL bleibt diese schlichte Kugel stehen (Maße wie in script.js) */
-    background: radial-gradient(circle at 50% 87dvh, #0d2a55 0, #123a75 50dvh, #5fa4ff 55.8dvh, #1b3f86 57dvh, #000 66dvh);
+    touch-action: none; /* Drehen der Kugel und Wischen macht script.js */
+    background: radial-gradient(circle at 50% 72dvh, #0d2a55 0, #123a75 50dvh, #5fa4ff 55.8dvh, #1b3f86 57dvh, #000 66dvh);
     color: #e9e9ee;
     font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
     overflow: hidden;
@@ -28,13 +29,11 @@
 
 #earth .ea-clock {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 2dvh;
+    left: calc(6dvh + env(safe-area-inset-left, 0px));
+    top: 4dvh;
     display: flex;
-    justify-content: center;
     align-items: center;
-    font-size: min(31dvh, 22dvw);
+    font-size: min(22dvh, 10dvw);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -.02em;
@@ -43,6 +42,9 @@
 #earth .ea-clock .dg {
     flex: none;
     height: 1em;
+    /* etwas Luft, sonst wird die 4 rechts abgeschnitten */
+    padding-right: .04em;
+    margin-right: -.04em;
     overflow: hidden;
 }
 
@@ -148,6 +150,11 @@
 
 #earth.landed .ea-marker {
     transform: none;
+}
+
+#earth.landed .ea-marker.behind {
+    opacity: 0;
+    transition-duration: .15s;
 }
 
 .no-anim #earth .dg b {

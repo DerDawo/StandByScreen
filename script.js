@@ -1385,12 +1385,14 @@ class WorldMapClock {
  * Weltkarte), auf der Nachtseite leuchten die Städte. Mit Standort (nur ungefähr und nur, wenn in
  * der App erlaubt) dreht sich die Kugel dorthin und zeigt ihn als Punkt in der Akzentfarbe, sonst
  * steht die eigene Zeitzone in der Mitte. Gezeichnet wird mit WebGL: beim Öffnen dreht sich die
- * Kugel kurz herein, danach nur noch ein Bild pro Minute. Texturen: tools/earth-textures.py.
+ * Kugel kurz herein, danach nur noch ein Bild pro Minute (außer man dreht sie mit dem Finger). Texturen: tools/earth-textures.py.
  */
 class EarthClock {
     static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
     static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     static #SPIN_MS = 2400;
+    static #HOME_MS = 1800;
+    static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen stehen
     static #TEXTURES = ["day", "lights", "clouds"];
     static #R = Math.PI / 180;
 
@@ -1405,7 +1407,7 @@ class EarthClock {
         uniform mat3 view;      // Bildschirm (Ost, Nord, zum Betrachter) -> Erde
         uniform vec3 sun;       // Richtung zur Sonne im selben System wie der Bildschirm
         uniform float drift;    // Wolken ziehen langsam nach Osten (Anteil einer Umdrehung)
-        uniform float star;     // Größe eines Sternenfelds in Pixeln
+        uniform float star;     // Maß für die Größe der Sterne in Pixeln
         uniform sampler2D day, lights, clouds;
         out vec4 color;
         const float PI = 3.14159265;
@@ -1416,16 +1418,27 @@ class EarthClock {
             return fract((q.x + q.y) * q.z);
         }
 
+        // Sterne sitzen fest am Himmel: Blickrichtung des Pixels, Sternenfelder auf einem Würfel
+        // darum herum. Dreht man die Erde, zieht der Himmel dahinter vorbei wie bei einem Flug.
         vec3 stars(vec2 p) {
-            vec2 cell = floor(p / star);
-            float h = hash(cell);
-            if (h < .86) return vec3(0.);
-            vec2 at = (cell + .25 + .5 * vec2(hash(cell + 7.), hash(cell + 19.))) * star;
-            float b = pow(hash(cell + 31.), 4.);
-            float size = star * (.022 + .035 * b);
-            float d = length(p - at) / size;
-            vec3 tint = mix(vec3(.75, .85, 1.), vec3(1., .92, .8), hash(cell + 43.));
-            return tint * (.22 + .78 * b) * exp(-d * d);
+            const float FOV = .8;  // Bogenmaß je Kugelradius
+            const float CELLS = 16.; // Sternenfelder je halber Würfelkante
+            float angle = length(p) * FOV;
+            vec3 d = view * vec3(p / max(length(p), 1e-4) * sin(angle), -cos(angle));
+            vec3 a = abs(d);
+            int axis = a.x > a.y && a.x > a.z ? 0 : a.y > a.z ? 1 : 2;
+            vec3 q = axis == 0 ? d : axis == 1 ? d.yzx : d.zxy;
+            float side = sign(q.x);
+            vec2 cell = floor(q.yz / a[axis] * CELLS);
+            vec2 id = cell + vec2(float(axis) * 64. + 200., side * 64. + 200.);
+            if (hash(id) < .86) return vec3(0.);
+            vec2 at = (cell + .25 + .5 * vec2(hash(id + 7.), hash(id + 19.))) / CELLS;
+            vec3 s = normalize(vec3(side, at));
+            float b = pow(hash(id + 31.), 4.);
+            float size = star * (.022 + .035 * b) * FOV / radius;
+            float r = length(q - s) / size;
+            vec3 tint = mix(vec3(.75, .85, 1.), vec3(1., .92, .8), hash(id + 43.));
+            return tint * (.22 + .78 * b) * exp(-r * r);
         }
 
         void main() {
@@ -1438,11 +1451,11 @@ class EarthClock {
             // Atmosphäre außerhalb der Kugel: heller Saum, nach außen auslaufend
             float h = max(r - 1., 0.);
             float lit = smoothstep(-.35, .5, rimSun);
-            vec3 air = mix(vec3(.10, .24, .62), vec3(.36, .64, 1.), lit);
+            vec3 air = mix(vec3(.10, .32, .95), vec3(.30, .62, 1.), lit);
             float dusk = exp(-pow((rimSun + .05) / .16, 2.));
-            air = mix(air, vec3(1., .56, .30), dusk * .35);
-            float glow = .75 * exp(-h / .010) + .34 * exp(-h / .038) + .10 * exp(-h / .13);
-            vec3 space = stars(gl_FragCoord.xy) * (1. - exp(-h / .06)) + air * glow * (.20 + .95 * lit);
+            air = mix(air, vec3(1., .56, .30), dusk * .18);
+            float glow = .80 * exp(-h / .014) + .50 * exp(-h / .045) + .20 * exp(-h / .13);
+            vec3 space = (r > 1. ? stars(p) : vec3(0.)) * (1. - exp(-h / .06)) + air * glow * (.50 + .70 * lit);
 
             vec3 globe = vec3(0.);
             if (r < 1.) {
@@ -1480,6 +1493,8 @@ class EarthClock {
                 float haze = pow(1. - n.z, 2.6);
                 vec3 hazeColor = mix(vec3(.30, .58, 1.), vec3(1., .55, .32), exp(-pow(s / .13, 2.)) * .5);
                 globe = mix(globe, hazeColor * (.10 + .95 * smoothstep(-.25, .45, s)), haze * .80);
+                // Blauer Saum innen am Rand, auch auf der Nachtseite: schließt an den Schein außen an
+                globe += vec3(.07, .24, .80) * pow(1. - n.z, 4.) * .55;
                 globe = pow(clamp(globe, 0., 1.), vec3(1. / 2.05));
             }
             vec3 c = mix(globe, space, smoothstep(1. - 1.5 * px, 1., r));
@@ -1497,12 +1512,13 @@ class EarthClock {
         this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
         this.location = null;
         this.gl = null;
-        this.spin = 0; // Grad, um die die Kugel beim Öffnen noch zurückgedreht ist
+        this.turn = { lon: 0, lat: 0 }; // Grad, um die die Kugel aus der Ausgangslage gedreht ist
 
         const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
         this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
         this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
 
+        this.#enableDragging(); // vor clockClicked, damit Drehen nicht als Antippen zählt
         this.element.addEventListener("click", this.clockClicked.bind(this));
         window.addEventListener("resize", () => this.draw());
         document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
@@ -1565,18 +1581,119 @@ class EarthClock {
         this.date.replaceChildren(b, date);
     }
 
+    // ---- Drehen ----
+
     /** Kugel dreht sich beim Öffnen von Westen herein und bremst am Ziel ab. */
     #spinIn() {
-        const ms = EarthClock.#SPIN_MS, start = performance.now();
-        boostFrameRate(ms + 200);
-        const step = t => {
-            const k = Math.min(1, Math.max(0, (t - start) / ms));
-            this.spin = -75 * Math.pow(1 - k, 4);
+        this.turn = { lon: -75, lat: 0 };
+        this.#turnHome(EarthClock.#SPIN_MS, 4);
+    }
+
+    /** Zurück zur Ausgangslage, auf dem kürzesten Weg. */
+    #turnHome(ms = EarthClock.#HOME_MS, power = 3) {
+        const from = { lon: ((this.turn.lon % 360) + 540) % 360 - 180, lat: this.turn.lat };
+        this.#animate(ms, t => {
+            const k = Math.min(1, t / ms);
+            const rest = power === 3 ? 1 - k * k * (3 - 2 * k) : Math.pow(1 - k, power);
+            this.turn = { lon: from.lon * rest, lat: from.lat * rest };
+            if (k === 1) this.element.classList.add("landed");
+            return k < 1;
+        });
+    }
+
+    /** Zeichnet jeden Frame, bis `step(ms seit Start, ms seit letztem Frame)` false liefert. */
+    #animate(ms, step) {
+        cancelAnimationFrame(this.frame);
+        boostFrameRate(Math.min(ms + 200, 10000));
+        const start = performance.now();
+        let last = start;
+        const tick = now => {
+            const more = step(Math.max(0, now - start), Math.max(0, now - last));
+            last = now;
             this.draw();
-            if (k < 1) requestAnimationFrame(step);
-            else this.element.classList.add("landed");
+            if (more) this.frame = requestAnimationFrame(tick);
         };
-        requestAnimationFrame(step);
+        this.frame = requestAnimationFrame(tick);
+    }
+
+    /**
+     * Mit dem Finger auf der Kugel drehen, mit etwas Schwung beim Loslassen. Nach ein paar Sekunden
+     * Ruhe dreht sie von selbst zurück. Neben der Kugel wechselt Wischen wie gewohnt den Uhr-Stil.
+     */
+    #enableDragging() {
+        const point = e => e.touches ? e.touches[0] : e;
+        const el = this.element;
+        let drag = null, moved = false;
+
+        const start = e => {
+            moved = false;
+            if (!this.gl || !this.globe || (e.touches && e.touches.length > 1)) return;
+            const { left, top } = el.getBoundingClientRect(), p = point(e), g = this.globe;
+            if (Math.hypot(p.clientX - left - g.cx, p.clientY - top - g.cy) > g.radius) return;
+            e.stopPropagation(); // sonst wechselt der Uhr-Stil
+            cancelAnimationFrame(this.frame);
+            clearTimeout(this.homeTimer);
+            el.classList.add("landed");
+            drag = { x: p.clientX, y: p.clientY, time: performance.now(), vx: 0, vy: 0, way: 0, boosted: 0 };
+        };
+        const move = e => {
+            if (!drag) return;
+            e.stopPropagation();
+            const p = point(e), now = performance.now(), dt = Math.max(1, now - drag.time);
+            const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+            drag.way += Math.hypot(dx, dy);
+            if (drag.way > 8) moved = true;
+            // Geschwindigkeit geglättet, für den Schwung beim Loslassen
+            const f = Math.min(1, dt / 50);
+            drag.vx += (dx / dt - drag.vx) * f;
+            drag.vy += (dy / dt - drag.vy) * f;
+            Object.assign(drag, { x: p.clientX, y: p.clientY, time: now });
+            this.#turnBy(dx, dy);
+            if (now - drag.boosted > 300) { drag.boosted = now; boostFrameRate(1000); }
+            // höchstens einmal pro Frame zeichnen
+            cancelAnimationFrame(this.frame);
+            this.frame = requestAnimationFrame(() => this.draw());
+        };
+        const end = e => {
+            if (!drag) return;
+            e.stopPropagation();
+            let { vx, vy } = drag;
+            const resting = performance.now() - drag.time > 80; // Finger lag schon still
+            drag = null;
+            if (moved) timeout_overlay.reset(); // zählt wie ein Antippen: nicht gleich abdunkeln
+            if (!resting && Math.hypot(vx, vy) > 0.05) {
+                this.#animate(1500, (t, dt) => {
+                    this.#turnBy(vx * dt, vy * dt);
+                    const brake = Math.exp(-dt / 350);
+                    vx *= brake; vy *= brake;
+                    return Math.hypot(vx, vy) > 0.01;
+                });
+            } else if (!this.turn.lon && !this.turn.lat) {
+                return;
+            }
+            clearTimeout(this.homeTimer);
+            this.homeTimer = setTimeout(() => this.#turnHome(), EarthClock.#IDLE_MS);
+        };
+
+        el.addEventListener("touchstart", start, { passive: true });
+        el.addEventListener("touchmove", move, { passive: true });
+        el.addEventListener("touchend", end);
+        el.addEventListener("touchcancel", end);
+        el.addEventListener("mousedown", start);
+        el.addEventListener("mousemove", move);
+        el.addEventListener("mouseup", end);
+        el.addEventListener("mouseleave", end);
+        // Nach dem Drehen ist das Loslassen kein Antippen (würde die Farbe wechseln)
+        el.addEventListener("click", e => { if (moved) { moved = false; e.stopImmediatePropagation(); } }, true);
+    }
+
+    /** Dreht um eine Fingerbewegung in Pixeln, sodass die Erde am Finger bleibt. */
+    #turnBy(dx, dy) {
+        const deg = 1 / this.globe.radius / EarthClock.#R, home = this.globe.lat;
+        this.turn = {
+            lon: this.turn.lon - dx * deg,
+            lat: Math.max(-85, Math.min(85, home + this.turn.lat + dy * deg)) - home,
+        };
     }
 
     // ---- WebGL ----
@@ -1636,14 +1753,15 @@ class EarthClock {
         const w = this.element.clientWidth, h = this.element.clientHeight;
         if (!w || !h) return; // Uhr-Stil abgewählt
         const C = EarthClock, R = C.#R;
-        // Kugel ragt vom unteren Rand herein: gut zwei Drittel davon sind zu sehen
-        const radius = Math.min(h * 0.56, w * 0.46), cx = w / 2, cy = h * 0.31 + radius;
+        // Kugel ragt vom unteren Rand herein: rund drei Viertel davon sind zu sehen
+        const radius = Math.min(h * 0.56, w * 0.46), cx = w / 2, cy = h * 0.16 + radius;
 
         // Der Standort liegt etwas über der Kugelmitte, in der Mitte des sichtbaren Teils
         const loc = this.location;
         const lon = loc ? loc.lon : -now.getTimezoneOffset() / 4;
         const lat = loc ? Math.max(-50, Math.min(35, loc.lat - 24)) : 20;
-        const la = lat * R, lo = (lon + this.spin) * R;
+        this.globe = { cx, cy, radius, lat };
+        const la = (lat + this.turn.lat) * R, lo = (lon + this.turn.lon) * R;
         const east = [-Math.sin(lo), Math.cos(lo), 0];
         const north = [-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)];
         const front = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
@@ -1654,7 +1772,8 @@ class EarthClock {
 
         this.marker.hidden = !loc;
         if (loc) {
-            const [x, y] = toScreen(loc.lat, loc.lon);
+            const [x, y, z] = toScreen(loc.lat, loc.lon);
+            this.marker.classList.toggle("behind", z < 0.05); // auf der Rückseite der Kugel
             const size = Math.round(h * 0.012) * 2; // gerade Pixelzahl, sonst wird der Punkt oval
             this.marker.style.width = this.marker.style.height = `${size}px`;
             this.marker.style.left = `${Math.round(cx + x * radius) - size / 2}px`;
