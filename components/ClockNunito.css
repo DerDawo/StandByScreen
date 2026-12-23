@@ -35,3 +35,13 @@
        auch dann passt, wenn die Schrift kleiner als 100dvh ist (sonst wäre er 1em). */
     margin-bottom: 100dvh;
 }
+
+/* Rotationsmodus „fließend“: script.js setzt die Drehung in winzigen Schritten. Eigene Ebenen,
+   damit die GPU nur dreht und nichts neu gezeichnet wird, und kein Übergang je Schritt. */
+#nunito.gradual>.time-wrapper>.time>p {
+    will-change: transform;
+}
+
+#nunito.drifting>.time-wrapper>.time>p {
+    transition: none;
+}

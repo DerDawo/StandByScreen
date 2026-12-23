@@ -72,6 +72,9 @@ Icon und ein neuer Name.
   einem Punkt. Mit dem Finger kannst du sie samt Sternenhimmel frei drehen und mit
   zwei Fingern heran- und herauszoomen, nach ein paar Sekunden geht es von selbst
   zurück. Funktioniert komplett offline.
+- **Rotationsmodus für „Verspielt“:** Die Ziffern können sich jetzt auch fließend
+  drehen, ganz langsam über das gewählte Intervall. Dann beginnt die nächste Drehung.
+  Wie bisher geht auch „Einmal pro Intervall“. Zu finden unter „Uhr-Stile › Verspielt“.
 
 ### Verbessert
 - **Uhr-Stil „Verspielt“ (vorher „Nunito“):** Die Uhr mit den großen bunten Ziffern
