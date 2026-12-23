@@ -274,7 +274,7 @@ class SettingsActivity : Activity() {
         // Einstellungen je Stil als Unterseiten, damit alle Zeilen gleich hoch bleiben.
         group("Einstellungen je Stil") {
             addView(ui.navRow(R.drawable.ic_rotate, "Verspielt",
-                if (clock.rotation) "Ziffern verdreht · " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval)
+                if (clock.rotation) (if (clock.rotationGradual) "Ziffern drehen sich fließend · " else "Ziffern verdreht · ") + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval)
                 else "Ziffern gerade") { open(PAGE_ROTATION) })
             addView(ui.navRow(R.drawable.ic_cloud, "Kalender",
                 if (weatherOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_CALENDAR) })
@@ -305,6 +305,7 @@ class SettingsActivity : Activity() {
     private fun photoSummary() = photoCountLabel(PhotoStore.count(this)) +
         if (prefs.notificationMode == NotificationListener.MODE_OFF) " · ohne Benachrichtigungen" else " · mit Benachrichtigungen"
 
+    private val ROTATION_MODES = listOf(false to "Einmal pro Intervall", true to "Fließend über das Intervall")
     private val ON_OFF = listOf(true to "An", false to "Aus")
     private fun onOff(on: Boolean) = if (on) "An" else "Aus"
 
@@ -479,6 +480,15 @@ class SettingsActivity : Activity() {
                     build()
                 }
             })
+            addView(ui.row("Rotationsmodus", ROTATION_MODES.first { it.first == clock.rotationGradual }.second, enabled = on,
+                iconRes = R.drawable.ic_style, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose("Rotationsmodus", ROTATION_MODES, clock.rotationGradual,
+                    "Einmal pro Intervall: Die Ziffern springen kurz in eine neue Lage und bleiben dann stehen. " +
+                        "Fließend: Sie drehen sich das ganze Intervall über langsam zur nächsten Lage, danach beginnt die nächste Drehung.") {
+                    clock.rotationGradual = it
+                    build()
+                }
+            })
             addView(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval), enabled = on,
                 iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Neu verdrehen alle", DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) {
@@ -488,7 +498,8 @@ class SettingsActivity : Activity() {
             })
         }
         note("Dreht die Ziffern der verspielten Uhr leicht und spielerisch schräg und wechselt die Lage im gewählten " +
-            "Intervall. Ist es aus, stehen die Ziffern gerade.")
+            "Intervall, auf einmal oder fließend. Ist es aus, stehen die Ziffern gerade. " +
+            "Widgets drehen sich immer nur zum Minutenwechsel.")
     }
 
     private fun buildDim() {

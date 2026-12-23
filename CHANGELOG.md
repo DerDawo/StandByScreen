@@ -7,6 +7,17 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Build 197
+
+*23. Dezember 2026 · Version 1.0.0-dev.197*
+
+### Neu
+- **Rotationsmodus für „Verspielt“:** Die Ziffern können sich jetzt auch fließend
+  drehen, ganz langsam über das gewählte Intervall. Dann beginnt die nächste Drehung.
+  Wie bisher geht auch „Einmal pro Intervall“. Zu finden unter „Uhr-Stile › Verspielt“.
+
+---
+
 ## Build 188
 
 *23. Dezember 2026 · Version 1.0.0-dev.188*

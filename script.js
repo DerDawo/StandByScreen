@@ -37,7 +37,7 @@ class App {
             app.applyCurrentColorPalette();
         }
         if (settings.randomRotationChangeEnabled) {
-            nunito_clock.applyRandomRotation()
+            nunito_clock.applyRandomRotation(3000); // erst nach dem Hochlaufen weiterdrehen
         }
 
         void document.documentElement.offsetWidth; // Stil ohne Übergang übernehmen
@@ -150,6 +150,7 @@ class Settings {
     #timeoutDarkenEnabled = true;
     #colorIntervalTime = 60000; // 1 minute
     #rotationIntervalTime = 60000; // 1 minute
+    #rotationMode = "once"; // "once" = einmal pro Intervall, "gradual" = langsam über das Intervall
     #timeoutDuration = 900000; // 15 minutes
     #colorPalettes = [
         ["#cc5803dd", "#e2711ddd", "#ff9505dd", "#ffb627dd", "#ffc971dd"], //orange
@@ -177,6 +178,7 @@ class Settings {
         this.timeoutDarkenEnabled = this.#timeoutDarkenEnabled;
         this.colorIntervalTime = this.#colorIntervalTime; // 1 minute
         this.rotationIntervalTime = this.#rotationIntervalTime; // 1 minute
+        this.rotationMode = this.#rotationMode;
         this.timeoutDuration = this.#timeoutDuration; // 15 minutes
         this.colorPalettes = this.#colorPalettes; // predefined color palettes
         this.activeColorPalettes = this.#defaultActivePalettes(); // all palettes active
@@ -199,6 +201,7 @@ class Settings {
             timeoutDarkenEnabled: this.timeoutDarkenEnabled,
             colorIntervalTime: this.colorIntervalTime,
             rotationIntervalTime: this.rotationIntervalTime,
+            rotationMode: this.rotationMode,
             timeoutDuration: this.timeoutDuration,
             activeColorPalettes: this.activeColorPalettes,
             colorPaletteId: this.colorPaletteId,
@@ -244,6 +247,7 @@ class Settings {
         this.timeoutDarkenEnabled = bool(data.timeoutDarkenEnabled, this.timeoutDarkenEnabled);
         this.colorIntervalTime = num(data.colorIntervalTime, this.colorIntervalTime);
         this.rotationIntervalTime = num(data.rotationIntervalTime, this.rotationIntervalTime);
+        if (data.rotationMode === "once" || data.rotationMode === "gradual") this.rotationMode = data.rotationMode;
         this.timeoutDuration = num(data.timeoutDuration, this.timeoutDuration);
         if (Array.isArray(data.activeColorPalettes) && data.activeColorPalettes.length === this.colorPalettes.length) {
             this.activeColorPalettes = data.activeColorPalettes.map(v => v === 1 ? 1 : 0);
@@ -445,6 +449,7 @@ class FontSlider {
         this.animationID = requestAnimationFrame(this.animation.bind(this));
         this.slidesContainer.style.transition = 'none';
         this.setOffstage(false);
+        nunito_clock.wake();
         analog_clock.wake();
         loadbar_clock.wake();
         photo_clock.wake();
@@ -507,6 +512,7 @@ class FontSlider {
         this.slidesContainer.style.transition = 'transform 0.3s ease';
         boostFrameRate(800);
         this.setSliderPosition();
+        nunito_clock.wake();
         analog_clock.wake();
         loadbar_clock.wake();
         photo_clock.wake();
@@ -1895,25 +1901,113 @@ class EarthClock {
     }
 }
 
+/**
+ * Uhr-Stil „Verspielt“. Die Ziffern stehen leicht schräg. Rotationsmodus:
+ * - "once": einmal pro Intervall springt jede Ziffer (mit kurzem Übergang) in eine neue Lage.
+ * - "gradual": jede Ziffer dreht sich über das ganze Intervall langsam zu ihrer nächsten Lage,
+ *   mit dem neuen Intervall wird die nächste Lage ausgewürfelt.
+ */
 class NunitoClock extends Clock {
+    static #MAX_DEG = 10;
+    static #MIN_TURN_DEG = 5;   // so weit dreht sich jede Ziffer mindestens, damit keine stehen bleibt
+    static #STEP_PX = 0.2;      // höchstens so weit wandert der Rand einer Ziffer je Zeichenschritt
+    static #ROTATIONS = ["hour-tens", "hour-ones", "dots", "minute-tens", "minute-ones"]
+        .map(name => `--playful-${name}-rotation`);
+
     constructor() {
         super($id("nunito"));
+        this.pose = NunitoClock.#ROTATIONS.map(() => 0);
+        this.drift = null; // { from, to, start, end }, nur im Modus "gradual"
+        this.running = false;
+        document.addEventListener("visibilitychange", () => this.wake());
     }
 
-    applyRandomRotation() {
-        document.documentElement.style.setProperty("--playful-hour-tens-rotation", `${getRandomNumber(-10, 10)}deg`);
-        document.documentElement.style.setProperty("--playful-hour-ones-rotation", `${getRandomNumber(-10, 10)}deg`);
-        document.documentElement.style.setProperty("--playful-dots-rotation", `${getRandomNumber(-10, 10)}deg`);
-        document.documentElement.style.setProperty("--playful-minute-tens-rotation", `${getRandomNumber(-10, 10)}deg`);
-        document.documentElement.style.setProperty("--playful-minute-ones-rotation", `${getRandomNumber(-10, 10)}deg`);
+    #randomPose() {
+        return this.pose.map(() => getRandomNumber(-NunitoClock.#MAX_DEG, NunitoClock.#MAX_DEG));
     }
 
-    applyZeroRotation() {
-        document.documentElement.style.setProperty("--playful-hour-tens-rotation", `0deg`);
-        document.documentElement.style.setProperty("--playful-hour-ones-rotation", `0deg`);
-        document.documentElement.style.setProperty("--playful-dots-rotation", `0deg`);
-        document.documentElement.style.setProperty("--playful-minute-tens-rotation", `0deg`);
-        document.documentElement.style.setProperty("--playful-minute-ones-rotation", `0deg`);
+    #setPose(pose) {
+        this.pose = pose;
+        // Am Element statt am Dokument, damit nur diese Uhr neu berechnet wird
+        pose.forEach((deg, i) => this.element.style.setProperty(NunitoClock.#ROTATIONS[i], `${deg.toFixed(3)}deg`));
+    }
+
+    /**
+     * Sofort eine neue Lage (Start und Antippen). Im Modus "gradual" geht es nach `hold`
+     * Millisekunden von dort langsam weiter, so lange läuft der Übergang bzw. das Hochlaufen.
+     */
+    applyRandomRotation(hold = 1100) {
+        this.element.classList.remove("drifting");
+        this.#setPose(this.#randomPose());
+        this.drift = null;
+        if (settings.rotationMode === "gradual") this.#startDrift(Date.now() + hold);
+    }
+
+    /** Ein neues Intervall beginnt */
+    nextRotation() {
+        if (settings.rotationMode !== "gradual") {
+            this.applyRandomRotation();
+            return;
+        }
+        const now = Date.now();
+        const start = Math.max(now, this.drift ? this.drift.start : now);
+        this.#setPose(this.#poseAt(now));
+        this.#startDrift(start);
+    }
+
+    #startDrift(start) {
+        const from = this.pose;
+        const end = Date.now() + rotationInterval.getNextDelay();
+        // Ist vom Intervall nur noch ein Rest übrig, entsprechend weniger weit drehen (gleiches Tempo)
+        const part = Math.max(0, Math.min(1, (end - start) / settings.rotationIntervalTime));
+        const to = this.#randomPose().map((deg, i) => {
+            while (Math.abs(deg - from[i]) < NunitoClock.#MIN_TURN_DEG) {
+                deg = getRandomNumber(-NunitoClock.#MAX_DEG, NunitoClock.#MAX_DEG);
+            }
+            return from[i] + (deg - from[i]) * part;
+        });
+        this.drift = { from, to, start, end };
+        this.element.classList.add("gradual");
+        this.wake();
+    }
+
+    #poseAt(now) {
+        if (!this.drift) return this.pose;
+        const { from, to, start, end } = this.drift;
+        const p = end > start ? Math.max(0, Math.min(1, (now - start) / (end - start))) : 0;
+        return from.map((deg, i) => deg + (to[i] - deg) * p);
+    }
+
+    /** Pause zwischen zwei Zeichenschritten: je langsamer die Drehung, desto seltener (spart Akku) */
+    #stepMs() {
+        const { from, to, start, end } = this.drift;
+        const deg = Math.max(...from.map((d, i) => Math.abs(to[i] - d)));
+        const px = deg * Math.PI / 180 * window.innerHeight / 2;
+        if (!(px > 0)) return 1000;
+        return Math.max(IDLE_FRAME_MS, Math.min(1000, NunitoClock.#STEP_PX / px * (end - start)));
+    }
+
+    /** Läuft nur, solange die Uhr zu sehen ist */
+    isVisible() {
+        if (document.hidden) return false;
+        if (font_slider.isDragging) return true;
+        return font_slider.fontIds[font_slider.currentIndex] === NUNITO_INDEX;
+    }
+
+    wake() {
+        if (this.running || !this.drift || !this.isVisible()) return;
+        this.running = true;
+        const frame = () => {
+            if (!this.drift || !this.isVisible()) { this.running = false; return; }
+            const now = Date.now();
+            if (now >= this.drift.start) {
+                this.element.classList.add("drifting");
+                this.#setPose(this.#poseAt(now));
+            }
+            const wait = Math.max(this.#stepMs(), this.drift.start - now);
+            setTimeout(() => requestAnimationFrame(frame), Math.min(1000, wait));
+        };
+        requestAnimationFrame(frame);
     }
 
     clockClicked() {
@@ -2791,7 +2885,8 @@ if (nativeBridge) document.documentElement.classList.add("has-native");
 // settings instance
 const settings = new Settings();
 
-// Position der analogen Uhr unter den Uhr-Stilen (Slide-Reihenfolge in index.html)
+// Position der Uhren unter den Uhr-Stilen (Slide-Reihenfolge in index.html)
+const NUNITO_INDEX = 0;
 const ANALOG_INDEX = 1;
 const CALENDAR_INDEX = 2;
 const LOADBAR_INDEX = 4;
@@ -2847,7 +2942,7 @@ const colorInterval = new SyncedInterval(
 );
 const rotationInterval = new SyncedInterval(
     settings.rotationIntervalTime,
-    nunito_clock.applyRandomRotation.bind(nunito_clock),
+    nunito_clock.nextRotation.bind(nunito_clock),
     "Rotation"
 );
 
