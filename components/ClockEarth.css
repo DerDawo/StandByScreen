@@ -11,6 +11,7 @@
     width: 100dvw;
     height: 100dvh;
     /* Ohne WebGL bleibt diese schlichte Kugel stehen (Maße wie in script.js) */
+    touch-action: none; /* Drehen der Kugel und Wischen macht script.js */
     background: radial-gradient(circle at 50% 72dvh, #0d2a55 0, #123a75 50dvh, #5fa4ff 55.8dvh, #1b3f86 57dvh, #000 66dvh);
     color: #e9e9ee;
     font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
@@ -29,10 +30,10 @@
 #earth .ea-clock {
     position: absolute;
     left: calc(6dvh + env(safe-area-inset-left, 0px));
-    top: 3dvh;
+    top: 4dvh;
     display: flex;
     align-items: center;
-    font-size: min(27dvh, 13dvw);
+    font-size: min(22dvh, 10dvw);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -.02em;
@@ -149,6 +150,11 @@
 
 #earth.landed .ea-marker {
     transform: none;
+}
+
+#earth.landed .ea-marker.behind {
+    opacity: 0;
+    transition-duration: .15s;
 }
 
 .no-anim #earth .dg b {
