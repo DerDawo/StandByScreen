@@ -31,8 +31,7 @@ import java.lang.ref.WeakReference
 import org.json.JSONObject
 
 /**
- * Zeigt die bestehende Web-App (Uhren, Farbpaletten …) an – aus den APK-Assets oder,
- * falls neuer, aus dem per [Updater] heruntergeladenen Stand von GitHub –
+ * Zeigt die bestehende Web-App (Uhren, Farbpaletten …) an aus den App-Assets
  * im Vollbild, im Querformat und über dem Sperrbildschirm, ohne dass entsperrt werden muss.
  */
 class StandbyActivity : Activity() {
@@ -70,7 +69,6 @@ class StandbyActivity : Activity() {
     /** Diese Öffnung kam automatisch (beim Laden), nicht vom Nutzer. */
     @Volatile private var startedAutomaticallyNow = false
     private var assetLoader: WebViewAssetLoader? = null
-    private var loadedWebBuild = -1
     private var loadedSettingsVersion = -1
     private lateinit var clock: DisplaySettings
     private val handler = Handler(Looper.getMainLooper())
@@ -144,8 +142,6 @@ class StandbyActivity : Activity() {
         boostFrameRate(OPEN_BOOST_MS)
         loadWeb()
 
-        // Neue Web-Dateien sofort anzeigen, auch wenn der Standby gerade offen ist
-        Updater.onWebUpdated = { if (!isDestroyed) loadWeb() }
         // Neue oder weggewischte Benachrichtigungen sofort in der Foto-Ansicht zeigen
         NotificationListener.onChanged = {
             if (!isDestroyed) webView.evaluateJavascript("window.onNotificationsChanged && window.onNotificationsChanged()", null)
@@ -299,23 +295,17 @@ class StandbyActivity : Activity() {
     }
 
     /**
-     * Lädt die Web-App: die per [Updater] heruntergeladene Version, falls neuer,
-     * sonst die in die APK eingebaute. Lädt nur neu, wenn sich der Stand oder die
+     * Lädt die in die App eingebaute Web-App. Lädt nur neu, wenn sich die
      * Einstellungen in der App geändert haben.
      */
     private fun loadWeb() {
-        val build = Updater.shownWebBuild(this)
         val settingsVersion = clock.version
-        if (assetLoader != null && build == loadedWebBuild && settingsVersion == loadedSettingsVersion) return
+        if (assetLoader != null && settingsVersion == loadedSettingsVersion) return
         loadedSettingsVersion = settingsVersion
         val builder = WebViewAssetLoader.Builder()
-        Updater.activeWebDir(this)?.let {
-            builder.addPathHandler("/assets/web/", WebViewAssetLoader.InternalStoragePathHandler(this, it))
-        }
         builder.addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
         builder.addPathHandler(PhotoStore.URL_PATH, WebViewAssetLoader.InternalStoragePathHandler(this, PhotoStore.dir(this)))
         assetLoader = builder.build()
-        loadedWebBuild = build
         webView.loadUrl(START_URL)
     }
 
@@ -424,7 +414,6 @@ class StandbyActivity : Activity() {
         isShowing = false
         if (current?.get() === this) current = null
         handler.removeCallbacksAndMessages(null)
-        Updater.onWebUpdated = null
         NotificationListener.onChanged = null
         MediaPlayback.stop()
         webView.destroy()

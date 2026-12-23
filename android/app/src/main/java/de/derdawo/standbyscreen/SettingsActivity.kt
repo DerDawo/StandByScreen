@@ -18,7 +18,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.CheckBox
 import android.widget.ScrollView
 import android.widget.TextView
@@ -110,13 +109,11 @@ class SettingsActivity : Activity() {
         }
         handler.post(ticker)
         if (page == PAGE_UPDATES || page == PAGE_INFO) Updater.onStateChanged = { build() }
-        if (page == PAGE_UPDATES) Updater.onProgress = { updateProgress() }
     }
 
     override fun onPause() {
         handler.removeCallbacks(ticker)
         Updater.onStateChanged = null
-        Updater.onProgress = null
         super.onPause()
     }
 
@@ -608,67 +605,36 @@ class SettingsActivity : Activity() {
 
     private fun label(options: List<Pair<Boolean, String>>, value: Boolean) = options.first { it.first == value }.second
 
-    /**
-     * Für Nutzer nur „aktuell“ oder „Update verfügbar“ plus ein Knopf. Ob dahinter ein stilles
-     * Web-Update oder eine neue APK steckt, entscheidet [Updater]; Technik steht unter Info › Diagnose.
-     */
+    /** Status und ein Knopf. Aktualisiert wird immer in Google Play, siehe [Updater]. */
     private fun buildUpdates() {
         val last = Updater.lastCheck(this)
         val available = Updater.updateAvailable(this)
-        val latest = Updater.latestVersion(this)
-        val phase = Updater.phase
+        val version = "Version ${Updater.installedVersion(this)}"
         val (title, summary, color) = when {
-            phase == Updater.Phase.DOWNLOADING -> Triple(
-                if (latest.isEmpty()) "Update wird heruntergeladen" else "Version $latest wird heruntergeladen",
-                Updater.progressText(), Ui.ACCENT_TEXT
-            )
-            phase == Updater.Phase.INSTALLING -> Triple("Update wird installiert", Updater.progressText(), Ui.ACCENT_TEXT)
-            phase == Updater.Phase.CONFIRMING -> Triple("Bitte das Update bestätigen", Updater.progressText(), Ui.WARN)
-            Updater.busy -> Triple(
-                if (available) "Wird aktualisiert …" else "Suche nach Updates …",
-                "Einen Moment.", Ui.TEXT_DIM
-            )
-            available -> Triple(
-                "Update verfügbar",
-                if (latest.isEmpty()) "Eine neue Version ist bereit." else "Version $latest ist bereit.",
-                Ui.ACCENT_TEXT
-            )
-            last == 0L -> Triple("Noch nicht geprüft", "Version ${Updater.shownVersion(this)}", Ui.TEXT_DIM)
-            else -> Triple("Lumo ist auf dem neuesten Stand", "Version ${Updater.shownVersion(this)}", Ui.OK)
+            Updater.moved -> Triple(Updater.MOVED_TITLE, Updater.MOVED_TEXT, Ui.ACCENT_TEXT)
+            Updater.busy -> Triple("Suche nach Updates …", "Einen Moment.", Ui.TEXT_DIM)
+            available -> Triple("Neue Version verfügbar", "Du bekommst sie in Google Play.", Ui.ACCENT_TEXT)
+            last == 0L -> Triple("Noch nicht geprüft", version, Ui.TEXT_DIM)
+            else -> Triple("Lumo ist auf dem neuesten Stand", version, Ui.OK)
         }
-        val statusIcon = when {
-            phase == Updater.Phase.CONFIRMING -> R.drawable.ic_warning
-            phase != Updater.Phase.IDLE || Updater.busy || available || last == 0L -> R.drawable.ic_download
-            else -> R.drawable.ic_check_circle
-        }
+        val upToDate = !Updater.moved && !Updater.busy && !available && last != 0L
         group("Status") {
-            val statusRow = ui.row(title, summary, summaryColor = color, iconRes = statusIcon, iconColor = color)
-            addView(statusRow)
-            if (phase == Updater.Phase.DOWNLOADING || phase == Updater.Phase.INSTALLING) {
-                val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
-                addView(bar, ui.lp().apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16); bottomMargin = ui.dp(12) })
-                // Laufender Download: nur Balken und Text auffrischen, nicht die ganze Seite
-                progressViews = bar to ui.summaryOf(statusRow)
-            }
-            addView(ui.row("Zuletzt geprüft", if (last == 0L) "Nie" else
+            addView(ui.row(title, summary, summaryColor = color,
+                iconRes = if (upToDate) R.drawable.ic_check_circle else R.drawable.ic_download, iconColor = color))
+            if (!Updater.moved) addView(ui.row("Zuletzt geprüft", if (last == 0L) "Nie" else
                 DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
                 iconRes = R.drawable.ic_history))
         }
-        Updater.userMessage?.let { if (!Updater.busy) note(it) }
+        Updater.userMessage?.let { note(it) }
         val buttonLp = ui.lp(top = 16, wrap = true)
         when {
-            phase == Updater.Phase.CONFIRMING ->
-                add(ui.tonalButton("Bestätigung erneut öffnen") { Updater.reopenConfirmation(this) }, buttonLp)
-            phase != Updater.Phase.IDLE ->
-                add(ui.disabledButton(if (phase == Updater.Phase.DOWNLOADING) "Wird heruntergeladen …" else "Wird installiert …"), buttonLp)
-            Updater.busy ->
-                add(ui.disabledButton(if (available) "Wird aktualisiert …" else "Suche läuft …"), buttonLp)
-            available -> add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this); build() }, buttonLp)
-            else -> add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true); build() }, buttonLp)
+            Updater.moved -> add(ui.primaryButton("Google Play öffnen") { Updater.openStore(this) }, buttonLp)
+            Updater.busy -> add(ui.disabledButton("Suche läuft …"), buttonLp)
+            available -> add(ui.primaryButton("In Google Play aktualisieren") { Updater.openStore(this) }, buttonLp)
+            else -> add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true) }, buttonLp)
         }
-        add(ui.note(
-            if (BuildConfig.PLAY_STORE) "Lumo spielt kleine Updates still im Hintergrund ein. Neue App-Versionen kommen über Google Play."
-            else "Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."
+        if (!Updater.moved) add(ui.note(
+            "Lumo sucht regelmäßig nach neuen Versionen und sagt dir Bescheid. Installiert werden sie über Google Play."
         ), ui.lp(top = 8))
         group("Versionen") {
             addView(ui.navRow(R.drawable.ic_news, "Was ist neu", "Release Notes aller Versionen") {
@@ -684,7 +650,7 @@ class SettingsActivity : Activity() {
             add(ui.note("Die Release Notes konnten nicht geladen werden."), ui.lp(top = 8))
             return
         }
-        add(ui.note("Installiert: Version ${Updater.shownVersion(this)}"), ui.lp(top = 4))
+        add(ui.note("Installiert: Version ${Updater.installedVersion(this)}"), ui.lp(top = 4))
         releases.forEachIndexed { i, r ->
             val card = ui.card(highlight = if (i == 0) Ui.ACCENT else null).apply {
                 setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14))
@@ -709,16 +675,6 @@ class SettingsActivity : Activity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
 
-    /** Balken und Fortschrittstext des laufenden APK-Downloads, aktualisiert über [Updater.onProgress]. */
-    private var progressViews: Pair<ProgressBar, TextView?>? = null
-
-    private fun updateProgress() {
-        val (bar, text) = progressViews ?: return
-        if (Updater.phase != Updater.Phase.DOWNLOADING) return
-        with(ui) { bar.setFraction(Updater.downloadFraction) }
-        text?.text = Updater.progressText()
-    }
-
     private fun buildInfo() {
         group("Credits") {
             fun link(icon: Int, title: String, summary: String, url: String) =
@@ -729,7 +685,7 @@ class SettingsActivity : Activity() {
             link(R.drawable.ic_cloud, "Wetterdaten", "Open-Meteo.com", "https://open-meteo.com/")
             link(R.drawable.ic_globe, "Kartendaten", "Natural Earth · gemeinfrei", "https://www.naturalearthdata.com/")
             link(R.drawable.ic_moon, "Sternkarte und Mondfoto", "d3-celestial © Olaf Frohn (BSD) · NASA", "https://github.com/ofrohn/d3-celestial")
-            link(R.drawable.ic_person, "Autor", "DerDawo · GitHub", "https://github.com/DerDawo/")
+            addView(ui.row("Autor", "DerDawo", iconRes = R.drawable.ic_person))
         }
         val diag = group("Diagnose") {}
         fun diagTitle(icon: Int, title: String) = diag.addView(LinearLayout(this).apply {
@@ -744,22 +700,14 @@ class SettingsActivity : Activity() {
         })
         diagTitle(R.drawable.ic_download, "Updates")
         diag.addView(ui.text(buildString {
-            appendLine("Version:           ${Updater.shownVersion(this@SettingsActivity)}")
-            appendLine("App-Build:         ${Updater.installedBuild(this@SettingsActivity)} (${Updater.installedVersion(this@SettingsActivity)})")
-            appendLine("Web-App-Build:     ${Updater.shownWebBuild(this@SettingsActivity)}" +
-                if (Updater.activeWebDir(this@SettingsActivity) != null) " (heruntergeladen)" else " (eingebaut)")
-            appendLine("Neuester Build:    ${Updater.latestBuild(this@SettingsActivity).takeIf { it > 0 } ?: "–"}" +
-                Updater.latestVersion(this@SettingsActivity).let { if (it.isEmpty()) "" else " ($it)" })
-            appendLine("APK nötig:         ${if (Updater.nativeUpdateAvailable(this@SettingsActivity)) "ja" else "nein"}")
+            appendLine("Version:           ${Updater.installedVersion(this@SettingsActivity)}")
+            appendLine("App-Build:         ${Updater.installedBuild(this@SettingsActivity)}")
+            appendLine("Neuer Build:       ${Updater.latestBuild(this@SettingsActivity).takeIf { it > 0 } ?: "–"}")
             append("Letzte Meldung:    ${Updater.lastDetail}")
         }, 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE
             setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(4))
         })
-        if (Updater.activeWebDir(this) != null) {
-            diag.addView(ui.textButton("Web-Update verwerfen") { Updater.resetWeb(this); build() },
-                ui.lp(wrap = true).apply { leftMargin = ui.dp(4) })
-        }
         diagTitle(R.drawable.ic_bolt, "Live-Status: automatisch starten")
         liveText = ui.text("", 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE

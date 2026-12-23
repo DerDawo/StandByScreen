@@ -63,7 +63,7 @@ jobs:
       - name: APK (GitHub) und App-Bundle (Google Play) bauen
         run: |
           chmod +x gradlew
-          # Stand des nativen Teils; die App vergleicht ihn mit update.json
+          # Stand des nativen Teils für update.json; frühere GitHub-Versionen erkennen daran eine neue APK
           export NATIVE_TREE=$(git rev-parse HEAD:android)
           echo "NATIVE_TREE=$NATIVE_TREE" >> "$GITHUB_ENV"
           # GitHub-APK wie früher als Debug-Build mit dem Debug-Schlüssel aus dem Repo,
@@ -75,7 +75,7 @@ jobs:
           else
             echo "::warning::Kein Release-Schlüssel in den Secrets, signiere mit dem Debug-Schlüssel"
           fi
-          # github-APK für Releases und Selbst-Update, play-AAB zum Hochladen in die Play Console
+          # github-APK zum Testen und für Releases, play-AAB zum Hochladen in die Play Console
           ./gradlew --no-daemon assembleGithubDebug bundlePlayRelease
           rm -f "$RUNNER_TEMP/release.keystore"
         env:
@@ -122,6 +122,8 @@ jobs:
             android/StandByScreen-${{ env.APP_VERSION_NAME }}.apk
             android/Lumo-Play-${{ env.APP_VERSION_NAME }}.aab
 
+      # Nur noch für frühere GitHub-Installationen: Darüber bekommen sie die letzte Version mit dem
+      # Hinweis auf Google Play. Kann weg, sobald das Repo privat ist.
       # Update-Kanal: jeder Push auf main und jeder Versions-Tag landet im Release "Neueste APK"
       - name: Feste Download-Dateien und Web-Update vorbereiten
         id: channel

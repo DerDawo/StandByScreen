@@ -121,14 +121,4 @@ object Permissions {
     } catch (_: SecurityException) {
         false
     }
-
-    /** App-Update installieren; Android verlangt einmalig "Unbekannte Apps installieren". */
-    fun installNativeUpdate(a: Activity) {
-        if (BuildConfig.PLAY_STORE) return
-        if (!a.packageManager.canRequestPackageInstalls()) {
-            openSettings(a, Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-            return
-        }
-        Updater.installNativeUpdate(a)
-    }
 }

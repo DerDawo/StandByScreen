@@ -14,49 +14,37 @@ Neu und nativ ist die **Automatik**: Lädt das Handy (kabellos oder per Kabel, e
 gesperrt, öffnet sich der Standby automatisch über dem Sperrbildschirm (ohne Entsperren).
 Wird das Laden beendet oder das Handy hochkant gedreht, schließt er sich wieder.
 
-## APK bekommen
+## App bekommen
 
-**Direkter Download der neuesten Version:**
-https://github.com/DerDawo/StandByScreen/releases/latest/download/StandByScreen.apk
-(wird bei jedem Push auf `main` automatisch neu gebaut und ersetzt).
+Nutzer installieren Lumo aus Google Play:
+https://play.google.com/store/apps/details?id=de.derdawo.lumo
 
-* GitHub → **Actions** → „Android APK“ → letzter Lauf → Artefakt **StandByScreen-<Version>** herunterladen
-  (ZIP entpacken, `.apk` aufs Handy, installieren, „Unbekannte Apps installieren“ erlauben).
-* Oder ein Versions-Tag pushen (siehe unten): dann hängt die APK zusätzlich an einem GitHub-Release.
-* Lokal: `cd android && ./gradlew assembleGithubDebug` (Android SDK nötig, z. B. über Android Studio).
+Zum Testen: GitHub → **Actions** → „Android APK“ → letzter Lauf → Artefakt **StandByScreen-<Version>**,
+oder lokal `cd android && ./gradlew assembleGithubDebug` (Android SDK nötig, z. B. über Android Studio).
 
-Alle Builds sind mit demselben (öffentlichen) Debug-Schlüssel `app/debug.keystore` signiert,
-damit neue APKs als Update über die alte installiert werden können.
+## Updates
 
-## Updates ohne neue APK
-
-Die App aktualisiert sich nach einem Push auf `main` weitgehend selbst:
-
-* **Web-App (Uhren, Farben, `script.js` …):** Die Action legt `web.zip` und `update.json`
-  ins Release „Neueste APK“. Die App prüft beim Öffnen, beim Auflegen aufs Ladepad und stündlich
-  während der Standby läuft, lädt neue Web-Dateien still herunter und zeigt sie sofort an.
-  Ohne Internet läuft die zuletzt geladene bzw. die in der APK eingebaute Version.
-* **Nativer Teil (`android/`):** Geht nur per neuer APK. Die App erkennt das selbst (Benachrichtigung
-  und Knopf „App-Update installieren“ unter **Updates**) und installiert sie nach einer Bestätigung.
-  Beim ersten Mal fragt Android nach „Unbekannte Apps installieren“ für StandBy.
-* In der App gibt es dafür nur ein Konzept: **Updates** zeigt „auf dem neuesten Stand“ oder
-  „Update verfügbar“ mit dem Knopf **Jetzt aktualisieren**. Ob dahinter Web-Update oder APK steckt,
-  entscheidet die App. Technische Details (App-Build, Web-Build, „Web-Update verwerfen“) stehen
-  unter **Info › Diagnose**.
+Die App lädt und installiert selbst nichts. Sie fragt Google Play über die In-App-Updates-Schnittstelle,
+ob es eine neuere Version gibt (beim Öffnen, beim Auflegen aufs Ladepad und stündlich im Standby, höchstens
+alle 30 Minuten). Falls ja, kommt je Version eine Benachrichtigung, dazu ein Hinweis im Startscreen und
+unter **Updates**. Antippen öffnet den Play-Eintrag. Das klappt nur bei Installationen aus Google Play.
+Auch Änderungen an der Web-App (Uhren, Farben) kommen erst mit der nächsten Play-Version an.
 
 ## Google Play
 
 Aus demselben Code entstehen zwei Varianten (Product Flavors in `app/build.gradle.kts`):
 
-* **github** (Standard): die APK aus den GitHub-Releases wie oben, mit Selbst-Update der APK.
-* **play**: ein App-Bundle (`.aab`) für Google Play, mit eigener App-ID `de.derdawo.lumo`
-  (`de.derdawo.standbyscreen` ist bei Play schon vergeben). App-Updates kommen dort nur über Play,
-  deshalb fehlen in dieser Variante die Selbst-Installation (`REQUEST_INSTALL_PACKAGES`,
-  `UPDATE_PACKAGES_WITHOUT_USER_ACTION`), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (die App öffnet
-  stattdessen die Akku-Liste der Systemeinstellungen) und `USE_EXACT_ALARM` (Widgets nutzen dort
-  `SCHEDULE_EXACT_ALARM`, ohne die Erlaubnis ein 5-Sekunden-Fenster). Siehe `app/src/play/AndroidManifest.xml`.
-  Web-Updates gibt es weiter, aber nur, wenn der native Stand (`nativeTree`) zur installierten
-  App passt; sonst bleibt die eingebaute Web-App bis zum nächsten Play-Update.
+* **play**: das App-Bundle (`.aab`) für Google Play, mit eigener App-ID `de.derdawo.lumo`
+  (`de.derdawo.standbyscreen` ist bei Play schon vergeben). Es fehlen `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`
+  (die App öffnet stattdessen die Akku-Liste der Systemeinstellungen) und `USE_EXACT_ALARM` (Widgets nutzen
+  dort `SCHEDULE_EXACT_ALARM`, ohne die Erlaubnis ein 5-Sekunden-Fenster).
+  Siehe `app/src/play/AndroidManifest.xml`.
+* **github** (Standard): APK zum Testen und zugleich die letzte Version für alle, die Lumo von GitHub
+  installiert haben. Sie aktualisiert sich nicht mehr, sondern weist auf Google Play hin.
+
+Damit frühere GitHub-Installationen diese letzte Version noch bekommen, veröffentlicht die CI weiter das
+Release „Neueste APK“ (`StandByScreen.apk`, `web.zip`, `update.json`). Ohne Anmeldung abrufbar ist es
+nur, solange das Repo öffentlich ist. Danach kann der Kanal aus `android.yml` entfernt werden.
 
 Die CI baut bei jedem Lauf beide: Artefakt **Lumo-Play-<Version>** enthält das AAB, bei
 Versions-Tags hängt es zusätzlich am GitHub-Release. Signiert ist es mit dem Release-Schlüssel
@@ -89,7 +77,7 @@ Hochzählen: **Major** (2.0.0) für große Umbauten, **Minor** (1.1.0) für neue
 **Patch** (1.0.1) für Bugfixes und kleine Anpassungen.
 
 Intern läuft `versionCode` weiter als GitHub-Run-Nummer (Android verlangt, dass sie bei jedem
-Update steigt); Updates werden darüber erkannt, angezeigt wird sie nur in der Diagnose.
+Update steigt); Google Play erkennt Updates daran, angezeigt wird sie nur in der Diagnose.
 
 ## Einrichtung auf dem Samsung
 
@@ -123,5 +111,5 @@ weil Routinen keine Lage-Erkennung (Querformat) als Bedingung haben.
 | `OrientationDetector.kt` | Querformat über den Lagesensor (Display-Rotation ist bei gesperrtem Handy nicht nutzbar) |
 | `MainActivity.kt` | Einrichtung, Berechtigungen, Live-Status |
 | `BootReceiver.kt` | Startet die Überwachung nach Neustart/Update neu |
-| `Updater.kt` | Prüft `update.json`, lädt `web.zip` (Web-Update) bzw. die neue APK (App-Update) |
-| `InstallResultReceiver.kt` | Rückmeldung des System-Installers beim App-Update |
+| `Updater.kt` | Meldet neue Versionen und öffnet Google Play |
+| `UpdateSource.kt` | Je Variante: `play` fragt Google Play, `github` kennt nur den Umzugshinweis |

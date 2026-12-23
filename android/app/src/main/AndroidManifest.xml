@@ -9,12 +9,10 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Updates: Web-App und neue APK von GitHub laden und installieren -->
+    <!-- Wetter von Open-Meteo -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Ungefährer Standort fürs Wetter im Kalender (#23), nur wenn in den Uhr-Stilen eingeschaltet -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Homescreen-Widgets (#30): Minutentakt ohne das Handy zu wecken (RTC-Wecker) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -102,10 +100,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name=".InstallResultReceiver"
-            android:exported="false" />
 
         <!-- Homescreen-Widgets (#30): je Uhr ein Widget -->
         <receiver

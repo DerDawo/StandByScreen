@@ -7,9 +7,7 @@ import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.TextView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 /**
@@ -22,10 +20,6 @@ class MainActivity : Activity() {
     private lateinit var clock: DisplaySettings
     private lateinit var ui: Ui
     private lateinit var content: LinearLayout
-
-    // Teile, die der Update-Fortschritt aktualisiert, ohne alles neu aufzubauen
-    private var updateBar: ProgressBar? = null
-    private var updateText: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Splash-Screen (Android 12+ System-API, davor Nachbau aus androidx). Er verschwindet,
@@ -56,16 +50,11 @@ class MainActivity : Activity() {
         build()
         if (prefs.autoStandbyEnabled && !StandbyStatus.serviceRunning) StandbyMonitorService.start(this)
         Updater.onStateChanged = { build() }
-        Updater.onProgress = {
-            updateBar?.let { bar -> with(ui) { bar.setFraction(Updater.downloadFraction) } }
-            updateText?.text = Updater.progressText()
-        }
         Updater.checkAsync(this)
     }
 
     override fun onPause() {
         Updater.onStateChanged = null
-        Updater.onProgress = null
         super.onPause()
     }
 
@@ -78,7 +67,6 @@ class MainActivity : Activity() {
 
     private fun build() {
         content.removeAllViews()
-        updateBar = null; updateText = null
 
         val auto = prefs.autoStandbyEnabled
         val missing = Permissions.missing(this)
@@ -94,42 +82,14 @@ class MainActivity : Activity() {
             startActivity(StandbyActivity.intent(this, automatic = false))
         }, ui.lp(top = 20).apply { height = ui.dp(52) })
 
-        // Update nur zeigen, wenn eins bereitsteht, das der Nutzer anstoßen muss
-        // (reine Web-Updates laufen still im Hintergrund)
-        val phase = Updater.phase
-        if (phase != Updater.Phase.IDLE) {
-            // Update läuft: Fortschritt zeigen, Karte nicht mehr antippbar (außer Bestätigung erneut öffnen)
-            content.addView(ui.card(highlight = Ui.ACCENT).apply {
-                val title = when (phase) {
-                    Updater.Phase.DOWNLOADING -> "Update wird heruntergeladen"
-                    Updater.Phase.INSTALLING -> "Update wird installiert"
-                    else -> "Bitte das Update bestätigen"
-                }
-                if (phase == Updater.Phase.CONFIRMING) {
-                    addView(ui.row(title, Updater.progressText() + " Tippen, um den Dialog erneut zu öffnen.",
-                        summaryColor = Ui.WARN) { Updater.reopenConfirmation(this@MainActivity) })
-                } else {
-                    val row = ui.row(title, Updater.progressText(), summaryColor = Ui.ACCENT_TEXT)
-                    addView(row)
-                    val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
-                    addView(bar, ui.lp().apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16); bottomMargin = ui.dp(12) })
-                    updateBar = bar
-                    updateText = ui.summaryOf(row)
-                }
-            }, ui.lp(top = 12))
-        } else if (Updater.nativeUpdateAvailable(this)) {
+        // Neue Version bei Google Play bzw. Umzugshinweis der früheren APK; Antippen öffnet Google Play
+        if (Updater.moved || Updater.updateAvailable(this)) {
             content.addView(ui.card(highlight = Ui.ACCENT).apply {
                 addView(ui.row(
-                    "Update verfügbar",
-                    Updater.latestVersion(this@MainActivity).let {
-                        if (it.isEmpty()) "Tippen zum Aktualisieren." else "Version $it ist bereit. Tippen zum Aktualisieren."
-                    },
+                    if (Updater.moved) Updater.MOVED_TITLE else "Neue Version verfügbar",
+                    if (Updater.moved) Updater.MOVED_TEXT else "Tippen, um Lumo in Google Play zu aktualisieren.",
                     summaryColor = Ui.ACCENT_TEXT
-                ) {
-                    Updater.updateNow(this@MainActivity)
-                    // Sofort sperren und Fortschritt zeigen, nicht erst nach der ersten Rückmeldung
-                    build()
-                })
+                ) { Updater.openStore(this@MainActivity) })
             }, ui.lp(top = 12))
         }
 
@@ -173,7 +133,7 @@ class MainActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_info, "Info", "Credits, Diagnose") { open(SettingsActivity.PAGE_INFO) })
         })
 
-        content.addView(ui.text("Version ${Updater.shownVersion(this)}", 12f, Ui.TEXT_DISABLED).apply {
+        content.addView(ui.text("Version ${Updater.installedVersion(this)}", 12f, Ui.TEXT_DISABLED).apply {
             gravity = Gravity.CENTER
         }, ui.lp(top = 20))
 
@@ -182,9 +142,13 @@ class MainActivity : Activity() {
     private fun open(page: String) = startActivity(SettingsActivity.intent(this, page))
 
     private fun updateSummary(): String {
-        if (Updater.updateAvailable(this)) return "Update verfügbar"
-        if (Updater.lastCheck(this) == 0L) return "Version ${Updater.shownVersion(this)}"
-        return "Auf dem neuesten Stand · Version ${Updater.shownVersion(this)}"
+        val version = "Version ${Updater.installedVersion(this)}"
+        return when {
+            Updater.moved -> "Jetzt über Google Play"
+            Updater.updateAvailable(this) -> "Neue Version verfügbar"
+            Updater.lastCheck(this) == 0L -> version
+            else -> "Auf dem neuesten Stand · $version"
+        }
     }
 
 }

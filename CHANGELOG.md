@@ -3,8 +3,7 @@
 Alle Versionen von Lumo (früher StandByScreen), die neueste zuerst.
 
 Die Versionen vor 1.0.0 wurden nachträglich nummeriert, damals gab es noch keine
-Versions-Tags. Die Build-Nummern sind die Nummern der automatischen Builds; jeder
-Build auf `main` landet als Update in der App.
+Versions-Tags. Die Build-Nummern sind die Nummern der automatischen Builds.
 
 ---
 
@@ -43,9 +42,12 @@ Icon und ein neuer Name.
   echte Vorschau.
 - **Was ist neu:** alle Release Notes jetzt auch in der App, auf dem Startscreen
   unter „App“ und auf der Updates-Seite.
-- **Update mit Fortschrittsanzeige:** beim App-Update siehst du, wie weit der
-  Download ist (MB und Prozent), und der Knopf lässt sich währenddessen nicht
-  doppelt antippen.
+- **Updates über Google Play:** Gibt es eine neue Version, bekommst du eine
+  Benachrichtigung, und ein Tipp darauf öffnet Lumo in Google Play. Von selbst
+  lädt die App nichts mehr herunter.
+- **Umzug zu Google Play:** Wer Lumo noch als Datei von GitHub installiert hat,
+  bekommt einen Hinweis. Diese Version erhält keine Updates mehr. Installiere Lumo
+  aus Google Play, richte es dort neu ein und deinstalliere danach die alte App.
 - **Musik bei Galerie, Kalender und Weltkarte:** Läuft Musik, zeigt die Galerie
   neben den Benachrichtigungen einen kleinen Player mit Cover, Titel und Knöpfen
   für Zurück, Pause und Weiter. Kalender und Weltkarte zeigen dezent, welcher
