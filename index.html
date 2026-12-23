@@ -240,21 +240,28 @@
                 </div>
             </div>
             <div class="slide">
-                <!-- Wetter „Himmel“: Himmel passend zu Wetter und Tageszeit, Sonnenbogen, Uhr, unten Wetter, Musik und Akku -->
+                <!-- Himmel: Sonne, Mond und Sterne über dem Standort (zeichnet src/sky/sky.js), unten Uhr, Datum, Musik, Wetter und Akku -->
                 <div class="stand-by-screen-wrapper" id="weather">
-                    <div class="wx-sky"></div>
-                    <svg class="wx-arc" viewBox="0 0 2000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-                    <div class="wx-clock"></div>
-                    <div class="wx-date wx-fade"></div>
-                    <div class="wx-foot wx-fade">
-                        <span class="wx-now" hidden></span>
-                        <span class="wx-off" hidden>Wetter in der App unter Uhr-Stile › Wetter einschalten</span>
-                        <div class="wx-media np-line" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/></svg><img class="wx-art" alt="" hidden><span class="np-title"></span><span class="np-artist"></span></div>
-                        <span class="wx-battery" hidden>
-                            <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>
-                            <span class="tube"><i></i></span>
-                            <span class="level"></span>
-                        </span>
+                    <canvas class="wx-sky" aria-hidden="true"></canvas>
+                    <div class="wx-foot">
+                        <div class="wx-clock"></div>
+                        <div class="wx-middle wx-fade">
+                            <div class="wx-date"></div>
+                            <div class="wx-media np-line" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/></svg><img class="wx-art" alt="" hidden><span class="np-title"></span><span class="np-artist"></span></div>
+                            <div class="wx-info"></div>
+                        </div>
+                        <div class="wx-side wx-fade">
+                            <span class="wx-now" hidden></span>
+                            <span class="wx-off" hidden>Standort in der App unter Uhr‑Stile einschalten</span>
+                            <div class="wx-row">
+                                <span class="wx-range" hidden></span>
+                                <span class="wx-battery" hidden>
+                                    <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>
+                                    <span class="tube"><i></i></span>
+                                    <span class="level"></span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

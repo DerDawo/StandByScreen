@@ -128,7 +128,7 @@ class SettingsActivity : Activity() {
         }
         if (requestCode == REQ_WEATHER_LOCATION && !hasLocation()) {
             prefs.weatherStyleEnabled = false
-            Toast.makeText(this, "Ohne Standort kann der Stil „Wetter“ kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ohne Standort zeigt der Stil „Himmel“ kein Wetter und die Sterne nur ungefähr.", Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_MAP_LOCATION && !hasLocation()) {
             prefs.mapLocationEnabled = false
@@ -165,7 +165,7 @@ class SettingsActivity : Activity() {
         PAGE_STYLE -> "Uhr-Stile"
         PAGE_ROTATION -> "Nunito"
         PAGE_CALENDAR -> "Kalender"
-        PAGE_WEATHER -> "Wetter"
+        PAGE_WEATHER -> "Himmel"
         PAGE_WORLDMAP -> "Weltkarte"
         PAGE_EARTH -> "Erde"
         PAGE_PHOTOS -> "Galerie"
@@ -281,8 +281,8 @@ class SettingsActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_location, "Weltkarte",
                 if (mapLocationOn()) "Mit Standort" else "Zeitzone markiert") { open(PAGE_WORLDMAP) })
             addView(ui.navRow(R.drawable.ic_add_photo, "Galerie", photoSummary()) { open(PAGE_PHOTOS) })
-            addView(ui.navRow(R.drawable.ic_moon, "Wetter",
-                if (weatherStyleOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_WEATHER) })
+            addView(ui.navRow(R.drawable.ic_moon, "Himmel",
+                if (weatherStyleOn()) "Mit Standort und Wetter" else "Ohne Standort") { open(PAGE_WEATHER) })
             addView(ui.navRow(R.drawable.ic_globe, "Erde",
                 if (earthLocationOn()) "Mit Standort" else "Ohne Standort") { open(PAGE_EARTH) })
         }
@@ -321,18 +321,18 @@ class SettingsActivity : Activity() {
             "die Wetterdaten kommen von Open-Meteo. Der Akkustand oben rechts kommt direkt vom Gerät.")
     }
 
-    /** Stil „Wetter“: eigener Wetter-Schalter An/Aus, unabhängig vom Kalender. */
+    /** Stil „Himmel“: eigener Schalter für Standort und Wetter, unabhängig vom Kalender. */
     private fun buildWeather() {
-        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherStyleOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Wetter anzeigen", ON_OFF, weatherStyleOn()) { on ->
+        group("Standort") { addView(ui.row("Standort und Wetter", onOff(weatherStyleOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose("Standort und Wetter", ON_OFF, weatherStyleOn()) { on ->
                 prefs.weatherStyleEnabled = on
                 pendingLocationRequest = if (on && !hasLocation()) REQ_WEATHER_LOCATION else null
                 build()
             }
         }) }
-        note("Zeigt unten Temperatur und Wetter für heute, oben den Bogen von Sonnenauf- bis -untergang, " +
-            "und färbt den Himmel passend zum Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
-            "die Wetterdaten kommen von Open-Meteo. Ohne Wetter bleiben Uhr, Musik und Akku.")
+        note("Zeigt Sonne, Mond, Sternbilder und Wolken so, wie sie gerade über dir stehen, und unten das Wetter für heute. " +
+            "Dafür braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo. " +
+            "Ist es aus, steht der Himmel nur ungefähr nach deiner Zeitzone und ohne Wetter.")
     }
 
     /** Weltkarte: eigener Standort als Punkt, als Auswahl An/Aus. */
@@ -728,6 +728,7 @@ class SettingsActivity : Activity() {
             link(R.drawable.ic_text, "Schriften", "Nunito · Google Fonts", "https://fonts.google.com/")
             link(R.drawable.ic_cloud, "Wetterdaten", "Open-Meteo.com", "https://open-meteo.com/")
             link(R.drawable.ic_globe, "Kartendaten", "Natural Earth · gemeinfrei", "https://www.naturalearthdata.com/")
+            link(R.drawable.ic_moon, "Sternkarte und Mondfoto", "d3-celestial © Olaf Frohn (BSD) · NASA", "https://github.com/ofrohn/d3-celestial")
             link(R.drawable.ic_person, "Autor", "DerDawo · GitHub", "https://github.com/DerDawo/")
         }
         val diag = group("Diagnose") {}

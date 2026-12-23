@@ -1,6 +1,6 @@
-/* Wetter „Himmel“ (Entwurf 5): ein dunkler Himmel, dessen Farbe zum Wetter und zur Tageszeit
-   passt, darüber der Sonnenbogen von Aufgang bis Untergang (nachts der Mond bis zum nächsten
-   Aufgang). In der Mitte die große Uhr, unten Wetter, laufende Musik und Akku in einer Zeile.
+/* Himmel (früher „Wetter“): der Himmel über dem Standort füllt den Bildschirm, gezeichnet auf ein
+   Canvas (src/sky/sky.js). Unten auf der dunklen Landschaft stehen links die Uhr, in der Mitte
+   Datum und Musik (sonst Sternbild und Mondphase), rechts Wetter und Akku.
    Maße in dvh, damit es auf jedem Querformat passt. Ziffern rollen wie beim Kalender. */
 #weather {
     /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
@@ -9,14 +9,11 @@
     --c2: #ffffffdd;
     --c3: #ffffffdd;
     --c4: #ffffffdd;
-    /* Himmelsfarben, setzt script.js je nach Wetter und Tageszeit */
-    --sky-a: #1a2236;
-    --sky-b: #0b0f1a;
     position: relative;
     width: 100dvw;
     height: 100dvh;
     background: #000;
-    color: #e9e9ee;
+    color: #f3f6fc;
     font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
     overflow: hidden;
 }
@@ -24,42 +21,37 @@
 #weather .wx-sky {
     position: absolute;
     inset: 0;
-    background: radial-gradient(120% 90% at 50% 120%, var(--sky-a) 0%, var(--sky-b) 45%, #000 80%);
-    transition: opacity 1.2s ease-out;
-}
-
-#weather .wx-arc {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 4dvh;
     width: 100%;
-    height: 60dvh;
+    height: 100%;
 }
 
-#weather .wx-arc text {
-    font-family: 'NunitoCal', 'Nunito', sans-serif;
-    font-weight: 700;
-    fill: #8d8d95;
-}
-
-#weather .wx-arc .body {
-    transition: transform 1.2s cubic-bezier(.2, .7, .2, 1);
-}
-
-/* Uhr in der Mitte */
-#weather .wx-clock {
+#weather .wx-foot {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 20dvh;
+    left: 7dvh;
+    right: 7dvh;
+    bottom: 4dvh;
     display: flex;
-    justify-content: center;
+    align-items: flex-end;
+    gap: 5dvh;
+    font-size: 4.3dvh;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+#weather .wx-foot [hidden] {
+    display: none;
+}
+
+#weather .wx-clock {
+    flex: none;
+    display: flex;
     align-items: center;
-    font-size: min(36dvh, 22dvw);
+    font-size: min(27dvh, 15dvw);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -.02em;
+    margin-bottom: -.1em;
 }
 
 #weather .wx-clock .dg {
@@ -88,35 +80,50 @@
     color: var(--c2);
 }
 
-#weather .wx-date {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 57dvh;
-    text-align: center;
-    font-size: 5dvh;
-    font-weight: 600;
-    color: #8d8d95;
-    white-space: nowrap;
-}
-
-/* Fußzeile: Wetter links, Musik in der Mitte, Akku rechts */
-#weather .wx-foot {
-    position: absolute;
-    left: 6dvh;
-    right: 6dvh;
-    bottom: 5dvh;
+/* Mitte: Datum, darunter Musik oder, wenn nichts läuft, was am Himmel steht */
+#weather .wx-middle {
+    flex: 1;
+    min-width: 0;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    gap: 4dvh;
-    font-size: 4.6dvh;
-    font-weight: 700;
-    white-space: nowrap;
+    gap: .9dvh;
 }
 
-#weather .wx-foot [hidden] {
+#weather .wx-date,
+#weather .wx-info {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#weather .wx-date {
+    font-size: 5dvh;
+}
+
+#weather .wx-info {
+    min-height: 1.25em;
+    color: #d5dce9;
+    white-space: pre;
+}
+
+#weather .wx-media:not([hidden]) + .wx-info {
     display: none;
+}
+
+/* Rechts: Wetter, darunter Höchst-/Tiefstwert und Akku */
+#weather .wx-side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .9dvh;
+}
+
+#weather .wx-row {
+    display: flex;
+    align-items: center;
+    gap: 2.6dvh;
 }
 
 #weather .wx-now {
@@ -125,7 +132,7 @@
     gap: .25em;
     font-size: 7dvh;
     font-weight: 800;
-    min-width: 0;
+    line-height: 1.1;
 }
 
 #weather .wx-now svg {
@@ -136,27 +143,28 @@
 }
 
 #weather .wx-now small {
-    font-size: 4dvh;
-    font-weight: 600;
-    color: #a8a8b0;
-    margin-left: .3em;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 4.3dvh;
+    font-weight: 700;
+    color: #d5dce9;
+    margin-left: .2em;
+}
+
+#weather .wx-range {
+    color: #d5dce9;
 }
 
 #weather .wx-off {
-    font-size: 3.8dvh;
-    font-weight: 600;
-    color: #6c6c74;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: 52dvh;
+    font-size: 3.6dvh;
+    color: #d5dce9;
+    text-align: right;
+    white-space: normal;
 }
 
 #weather .wx-media {
     min-width: 0;
-    flex: 0 1 auto;
-    max-width: 50%;
-    color: #8d8d95;
+    max-width: 100%;
+    color: #d5dce9;
 }
 
 #weather .wx-media svg {
@@ -191,8 +199,8 @@
     width: 2.1em;
     height: 1em;
     border-radius: .5em;
-    background: #1c1c21;
-    box-shadow: inset 0 0 0 .09em #34343b;
+    background: #00000055;
+    box-shadow: inset 0 0 0 .09em #ffffff55;
     overflow: hidden;
 }
 
@@ -223,14 +231,26 @@
 
 /* Schmalere Bildschirme (unter 2:1): Beschreibung weg, Höchst-/Tiefstwert bleibt */
 @media (max-aspect-ratio: 2/1) {
-    #weather .wx-foot {
-        font-size: 4dvh;
-        left: 4dvh;
-        right: 4dvh;
+    #weather .wx-now small {
+        display: none;
     }
 
-    #weather .wx-now .desc {
-        display: none;
+    #weather .wx-foot {
+        left: 5dvh;
+        right: 5dvh;
+        gap: 3dvh;
+    }
+
+    #weather .wx-clock {
+        font-size: min(27dvh, 13dvw);
+    }
+
+    #weather .wx-date {
+        font-size: 4.3dvh;
+    }
+
+    #weather .wx-row {
+        gap: 1.8dvh;
     }
 }
 
