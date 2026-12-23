@@ -1,5 +1,5 @@
-/* Schließen-Button im Standby: beim Öffnen kurz sichtbar, danach nach Antippen für ein paar Sekunden */
-.close-standby {
+/* Menü-Button im Standby: beim Öffnen kurz sichtbar, danach nach Antippen für ein paar Sekunden */
+.open-menu {
     position: fixed;
     z-index: 3;
     top: calc(16px + env(safe-area-inset-top, 0px));
@@ -24,12 +24,12 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Nur in der App sichtbar (im Browser gibt es nichts zu schließen) */
-.has-native .close-standby {
+/* Nur in der App sichtbar (im Browser gibt es kein Menü) */
+.has-native .open-menu {
     display: flex;
 }
 
-.close-standby.show {
+.open-menu.show {
     opacity: 1;
     pointer-events: auto;
     transform: none;
@@ -38,7 +38,7 @@
 
 /* Tipp-Puls: ein Ring wie ein Fingertipp, kurz bevor der Button verschwindet.
    Deutet an, dass Antippen ihn zurückholt. Nur transform/opacity (läuft auf der GPU). */
-.close-standby::after {
+.open-menu::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -48,16 +48,16 @@
     pointer-events: none;
 }
 
-.close-standby.pulse::after {
-    animation: close-tap-pulse 0.8s ease-out;
+.open-menu.pulse::after {
+    animation: menu-tap-pulse 0.8s ease-out;
 }
 
-@keyframes close-tap-pulse {
+@keyframes menu-tap-pulse {
     0%   { opacity: 0.7; transform: scale(1); }
     100% { opacity: 0;   transform: scale(1.35); }
 }
 
-.close-standby svg {
+.open-menu svg {
     width: 20px;
     height: 20px;
     fill: none;
@@ -68,7 +68,7 @@
 }
 
 /* Hinweis beim allerersten Öffnen: wie man den Button zurückholt */
-.close-hint {
+.menu-hint {
     position: fixed;
     z-index: 3;
     top: calc(68px + env(safe-area-inset-top, 0px));
@@ -84,7 +84,7 @@
     transition: opacity 0.5s ease 0.45s, transform 0.5s ease 0.45s;
 }
 
-.close-hint.show {
+.menu-hint.show {
     opacity: 0.85;
     transform: none;
     transition: opacity 0.3s ease, transform 0.3s ease;

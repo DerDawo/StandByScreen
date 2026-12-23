@@ -2,6 +2,7 @@ package de.derdawo.standbyscreen
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -56,12 +57,16 @@ class StandbyActivity : Activity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
 
         fun finishCurrent() {
-            current?.get()?.let { it.runOnUiThread { it.closedBySystem = true; it.finish() } }
+            current?.get()?.let { it.runOnUiThread { it.closeBySystem() } }
         }
     }
 
     private lateinit var webView: WebView
     private var closedBySystem = false
+    /** Menü angetippt, das Handy wird gerade entsperrt: Standby so lange offen halten. */
+    private var unlockingForMenu = false
+    /** Während des Entsperrens sollte der Standby enden (z. B. vom Lader genommen). */
+    private var closeAfterUnlock = false
     /** Diese Öffnung kam automatisch (beim Laden), nicht vom Nutzer. */
     @Volatile private var startedAutomaticallyNow = false
     private var assetLoader: WebViewAssetLoader? = null
@@ -132,7 +137,7 @@ class StandbyActivity : Activity() {
         }
         // target="_blank"-Links ebenfalls extern öffnen
         webView.settings.setSupportMultipleWindows(false)
-        // Einstellungen und Schließen-Button der Web-App (siehe Bridge)
+        // Einstellungen und Menü-Button der Web-App (siehe Bridge)
         webView.addJavascriptInterface(Bridge(), "StandbyNative")
         setContentView(webView)
         // Hochlaufen nach dem Öffnen flüssig, auch bevor die Web-App selbst nachfragt
@@ -225,10 +230,10 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun mediaAction(what: String) = MediaPlayback.action(this@StandbyActivity, what)
 
-        /** Schließen-Button: wie die Zurück-Geste. */
+        /** Menü-Button: zurück ins Hauptmenü der App. */
         @JavascriptInterface
-        fun close() {
-            runOnUiThread { if (!isFinishing) closeByUser() }
+        fun openMenu() {
+            runOnUiThread { if (!isFinishing) this@StandbyActivity.openMenu() }
         }
     }
 
@@ -237,6 +242,54 @@ class StandbyActivity : Activity() {
         MediaPlayback.start(this) {
             if (!isDestroyed) webView.evaluateJavascript("window.onMediaChanged && window.onMediaChanged()", null)
         }
+    }
+
+    /**
+     * Ins Hauptmenü. Über dem Sperrbildschirm muss dafür erst entsperrt werden;
+     * bricht der Nutzer das ab, bleibt der Standby offen.
+     */
+    private fun openMenu() {
+        if (unlockingForMenu) return
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isKeyguardLocked) {
+            showMenu()
+            return
+        }
+        unlockingForMenu = true
+        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() {
+                unlockingForMenu = false
+                showMenu()
+            }
+
+            override fun onDismissCancelled() = unlockFailed()
+            override fun onDismissError() = unlockFailed()
+        })
+    }
+
+    private fun unlockFailed() {
+        unlockingForMenu = false
+        if (closeAfterUnlock) closeBySystem()
+    }
+
+    private fun showMenu() {
+        // Ist die App schon offen, zum bestehenden Hauptmenü zurück statt ein zweites zu öffnen
+        startActivity(
+            Intent(this, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        )
+        closeByUser()
+    }
+
+    /** Laden beendet oder Handy hochkant gedreht. */
+    private fun closeBySystem() {
+        if (unlockingForMenu) {
+            closeAfterUnlock = true
+            return
+        }
+        closedBySystem = true
+        finish()
     }
 
     private fun closeByUser() {
@@ -290,7 +343,7 @@ class StandbyActivity : Activity() {
         loadWeb()
         // Zugriff evtl. gerade erst erlaubt: Musik dann ab jetzt beobachten
         startMedia()
-        // Ist die Seite schon geladen (Standby erneut geöffnet), Schließen-Button wieder zeigen
+        // Ist die Seite schon geladen (Standby erneut geöffnet), Menü-Button wieder zeigen
         webView.evaluateJavascript("window.onStandbyShown && window.onStandbyShown()", null)
     }
 
@@ -359,7 +412,7 @@ class StandbyActivity : Activity() {
         // In den Hintergrund geschickt (Home, App-Wechsel), während der Bildschirm an ist:
         // schließen, sonst gilt der Standby weiter als offen und startet nie wieder von selbst.
         // Bildschirm aus per Taste lässt ihn offen (dann ist das Display nicht mehr interaktiv).
-        if (!isFinishing && !isChangingConfigurations &&
+        if (!isFinishing && !isChangingConfigurations && !unlockingForMenu &&
             getSystemService(PowerManager::class.java).isInteractive
         ) {
             closeByUser()

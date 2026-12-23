@@ -121,6 +121,9 @@ Icon und ein neuer Name.
 
 - Die Einstellung „Automatik“ heißt jetzt „Automatisch starten“, mit den Punkten
   „Beim Laden“, „Lage“ und „Zeitplan“, wie man es von anderen Handys kennt.
+- **„Menü“ statt „Schließen“:** Der Knopf oben links im Standby bringt dich jetzt
+  immer ins Hauptmenü von Lumo, statt die App zu schließen. Ist das Handy gesperrt,
+  entsperrst du es vorher kurz.
 
 ### Behoben
 - **Wetter-Stil ohne Wetter:** Kam die neue Uhr per Update an, bevor das App-Update
