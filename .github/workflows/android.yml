@@ -53,6 +53,14 @@ jobs:
           echo "APP_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
           echo "Version $VERSION (versionCode ${{ github.run_number }})"
 
+      - name: Release Notes dieses Builds eintragen (Push auf main)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        working-directory: .
+        run: |
+          # "## Nächster Build" wird zu "## Build <Nummer>", bevor APK und web.zip gebaut werden
+          cp CHANGELOG.md "$RUNNER_TEMP/changelog-built.md"
+          python3 tools/changelog.py stamp CHANGELOG.md --build ${{ github.run_number }} --version "$APP_VERSION_NAME"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -103,7 +111,7 @@ jobs:
 
       - name: Release Notes aus CHANGELOG.md holen
         run: |
-          # Abschnitt "## <Version>" für Tag-Builds, sonst der oberste Abschnitt (Neu seit ...)
+          # Abschnitt "## <Version>" für Tag-Builds, sonst der oberste Abschnitt (dieser Build)
           extract() { awk -v h="$1" '
             /^## / { if (found) exit; if (h == "" || $0 == "## " h || index($0, "## " h " ") == 1) { found = 1; next } }
             found && !/^---$/ { print }' ../CHANGELOG.md; }
@@ -168,3 +176,29 @@ jobs:
             android/StandByScreen.apk
             android/web.zip
             android/update.json
+
+      - name: Release Notes nach main zurückschreiben
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        working-directory: .
+        continue-on-error: true
+        run: |
+          # Nichts eingetragen (keine Einträge unter "Nächster Build")
+          git diff --quiet HEAD -- CHANGELOG.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          # Auf dem neuesten main eintragen; nur die Einträge, die in diesem Build stecken
+          for i in 1 2 3 4; do
+            git fetch -q origin main
+            DIR="$RUNNER_TEMP/changelog-$i"
+            git worktree add -f -q --detach "$DIR" origin/main
+            if (cd "$DIR" \
+                && python3 "$GITHUB_WORKSPACE/tools/changelog.py" stamp CHANGELOG.md \
+                     --build ${{ github.run_number }} --version "$APP_VERSION_NAME" \
+                     --only-from "$RUNNER_TEMP/changelog-built.md" \
+                && { git diff --quiet || { git commit -q -am "Release Notes: Build ${{ github.run_number }} [skip ci]" \
+                     && git push -q origin HEAD:main; }; }); then
+              exit 0
+            fi
+            sleep $((i * 5))
+          done
+          echo "::warning::Release Notes konnten nicht nach main geschrieben werden"
