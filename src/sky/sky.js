@@ -1,6 +1,6 @@
 /**
  * Zeichnet den Himmel für den Uhr-Stil „Himmel“: Sonne, Mond (mit echter Phase), Sterne,
- * Sternbilder, Milchstraße und Wolken so, wie sie am Standort gerade stehen. Der Blick geht nach
+ * Sternbilder und Milchstraße so, wie sie am Standort gerade stehen (bewegtes Wetter: weather.js). Der Blick geht nach
  * Süden (auf der Südhalbkugel nach Norden) und nach oben, der Horizont wölbt sich als runder
  * Ausschnitt am unteren Rand. Alles wird auf dem Gerät gerechnet, ohne Netz.
  *
@@ -103,7 +103,7 @@ function createView(W, H, azimuth) {
     const right = [cos(azimuth), -sin(azimuth), 0];
     const up = [-sin(VIEW_ALT) * sin(azimuth), -sin(VIEW_ALT) * cos(azimuth), cos(VIEW_ALT)];
     return {
-        W, H, u,
+        W, H, u, scale, cx, cy, forward, right, up,
         project(direction) {
             const v = toVector(direction), w = 1 + dot(v, forward);
             return w < .06 ? null : [cx + 2 * scale * dot(v, right) / w, cy - 2 * scale * dot(v, up) / w];
@@ -117,14 +117,14 @@ function createView(W, H, azimuth) {
     };
 }
 
-// ---- Rauschen für Wolken und Milchstraße ----
+// ---- Rauschen für Milchstraße und Wolken (auch in weather.js) ----
 
 function random(seed) {
     let s = seed;
     return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-const NOISE = (() => {
+export const NOISE = (() => {
     const r = random(7), a = new Float32Array(65536);
     for (let i = 0; i < a.length; i++) a[i] = r();
     return a;
@@ -192,11 +192,11 @@ function groundColor(state) {
     return mix(night, season, smooth(-9, 14, alt) * (["rain", "storm"].includes(state.weather) ? .62 : .86));
 }
 
-// ---- Himmel und Wolken: klein gerechnet, weich vergrößert ----
+// ---- Himmel: klein gerechnet, weich vergrößert ----
 
 const GRID_H = 135;
 const layer = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-const skyLayer = layer(1, GRID_H), cloudLayer = layer(1, GRID_H);
+const skyLayer = layer(1, GRID_H);
 
 const equatorialVector = ([ra, dec]) => [cos(dec) * cos(ra), cos(dec) * sin(ra), sin(dec)];
 const GALAXY_POLE = equatorialVector([192.86, 27.13]);
@@ -220,6 +220,7 @@ function milkyWay(v, lst, lat) {
     return Math.max(0, glow - dust);
 }
 
+/** Himmelsfarben und Milchstraße; gibt zurück, wie die Wolken dazu aussehen (null = keine) */
 function renderAtmosphere(view, state) {
     const { sun, moon, lit, lst } = state.sky, alt = sun[0], w = WEATHER[state.weather];
     const [top, middle, cool, warm] = skyColors(alt);
@@ -234,12 +235,11 @@ function renderAtmosphere(view, state) {
     const cloudLight = w && mix(mix([30, 36, 52], w.light, day), [255, 176, 128], tint * .6).map(v => v + 26 * moonlight);
     const cloudDark = w && mix(mix([9, 12, 20], w.dark, day), [104, 86, 120], tint * .5);
     const sunV = toVector(sun), moonV = toVector(moon), sunFlat = Math.hypot(sunV[0], sunV[1]) || 1;
-    const drift = state.time / 6e4 * .0022 % 256; // Wolken ziehen langsam
 
     const gw = Math.min(400, Math.round(GRID_H * view.W / view.H)), gh = GRID_H;
-    for (const c of [skyLayer, cloudLayer]) if (c.width !== gw) c.width = gw;
-    const skyCtx = skyLayer.getContext("2d", { willReadFrequently: true }), cloudCtx = cloudLayer.getContext("2d");
-    const skyData = skyCtx.createImageData(gw, gh), cloudData = cloudCtx.createImageData(gw, gh);
+    if (skyLayer.width !== gw) skyLayer.width = gw;
+    const skyCtx = skyLayer.getContext("2d", { willReadFrequently: true });
+    const skyData = skyCtx.createImageData(gw, gh);
 
     for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
         const v = view.unproject((x + .5) / gw * view.W, (y + .5) / gh * view.H);
@@ -256,31 +256,15 @@ function renderAtmosphere(view, state) {
             skyData.data[o + j] = c + (glowColor[j] - c * .35) * glow + stars * [.86, .92, 1.12][j] + moonGlow * (j + 3);
         }
         skyData.data[o + 3] = 255;
-        if (!w) continue;
-
-        let alpha, shade;
-        if (state.weather === "fog") {
-            alpha = (.72 + .25 * fractalNoise(v[0] * 3 + drift * 3, v[2] * 9, 3)) * (1 - .35 * smooth(20, 60, e));
-            shade = .8;
-        } else {
-            const z = 1.5 / (Math.max(0, v[2]) + .2) * 1.25, px = v[0] * z + drift * 1.25 + 62, py = v[1] * z + 62;
-            const density = fractalNoise(px, py, 6), partly = state.weather === "partly";
-            // Zur Sonne hin dünner = beschienene Kante
-            const toSun = fractalNoise(px + sunV[0] / sunFlat * .2, py + sunV[1] / sunFlat * .2, 4);
-            alpha = smooth(w.from, w.from + (partly ? .17 : .3), density);
-            shade = clamp(.62 + (density - toSun) * 3.2 - (alpha - .5) * (partly ? .35 : .2), 0, 1);
-            if (partly) alpha *= smooth(1, 11, e) * .94;
-            else {
-                alpha = .45 + .55 * alpha;
-                shade = .55 + (shade - .55) * (.12 + .88 * smooth(4, 34, e)) * .85;
-            }
-        }
-        const shine = .5 * Math.exp(-away / 9) * glowAmount + .25 * (1 - gray) * Math.exp(-away / 6) * smooth(-3, 2, alt);
-        for (let j = 0; j < 3; j++) cloudData.data[o + j] = lerp(cloudDark[j], cloudLight[j], shade) + shine * glowColor[j];
-        cloudData.data[o + 3] = 255 * alpha * (1 - .14 * (1 - day));
     }
     skyCtx.putImageData(skyData, 0, 0);
-    cloudCtx.putImageData(cloudData, 0, 0);
+    return w && {
+        sun: sunV, light: cloudLight, dark: cloudDark, glow: glowColor, from: w.from,
+        kind: { partly: 0, fog: 2 }[state.weather] ?? 1,
+        opacity: 1 - .14 * (1 - day),
+        sunGlow: glowAmount, sunShine: .25 * (1 - gray) * smooth(-3, 2, alt),
+        flash: .45 + .55 * day, // nachts blitzt es gedämpft
+    };
 }
 
 // ---- Sterne und Sternbilder ----
@@ -492,7 +476,7 @@ function drawSunPath(ctx, view, state) {
     ctx.restore();
 }
 
-// ---- Landschaft und Niederschlag ----
+// ---- Landschaft ----
 
 const hills = az => .8 + .8 * sin(az * 7) + .7 * sin(az * 13 + 40);
 
@@ -522,61 +506,26 @@ function drawGround(ctx, view, state) {
     ctx.fill("evenodd");
 }
 
-function drawPrecipitation(ctx, view, state) {
-    const { W, H, u } = view, r = random(Math.floor(state.time / 6e4) % 9973 + 5);
-    ctx.save();
-    ctx.lineCap = "round";
-    if (state.weather === "rain" || state.weather === "storm") {
-        ctx.strokeStyle = css(mix([130, 150, 185], [225, 233, 242], smooth(-10, 4, state.sky.sun[0])));
-        for (let i = 0; i < 260; i++) {
-            const near = r(), x = r() * W * 1.05, y = r() * H, length = (2 + near * 6) * u;
-            ctx.globalAlpha = .1 + near * .24;
-            ctx.lineWidth = (.1 + near * .16) * u;
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x - length * .16, y + length);
-            ctx.stroke();
-        }
-    }
-    if (state.weather === "snow") for (let i = 0; i < 420; i++) {
-        const near = r() ** 2.2, size = (.35 + near * 1.7) * u;
-        ctx.globalAlpha = .9 - near * .45;
-        ctx.drawImage(softDot, r() * W - size, r() * H - size, 2 * size, 2 * size);
-    }
-    if (state.weather === "storm") {
-        const bolt = (x, y, steps, width) => {
-            for (let i = 0; i < steps; i++) {
-                const nx = x + (r() - .46) * 5 * u, ny = y + (2 + r() * 3) * u;
-                ctx.lineWidth = width * u;
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.lineTo(nx, ny);
-                ctx.stroke();
-                [x, y] = [nx, ny];
-                if (width > .3 && r() < .3) bolt(x, y, 4, .14);
-            }
-        };
-        ctx.globalAlpha = .95;
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = "#f2efff";
-        ctx.shadowColor = "#b9b4ff";
-        ctx.shadowBlur = 5 * u;
-        bolt(W * .72, 4 * u, 13, .42);
-    }
-    ctx.restore();
-}
-
-/**
- * Zeichnet den ganzen Himmel auf das Canvas (Größe in CSS-Pixeln, ratio = Pixeldichte).
- * weather: clear, partly, cloud, rain, snow, fog oder storm.
- * Gibt zurück, was gerade zu sehen ist: {constellation, sky}.
- */
-export function drawSky(canvas, { width, height, ratio, time, lat, lon, weather }) {
+function prepare(canvas, { width, height, ratio }) {
     const pw = Math.round(width * ratio), ph = Math.round(height * ratio);
     if (canvas.width !== pw || canvas.height !== ph) Object.assign(canvas, { width: pw, height: ph });
     const ctx = canvas.getContext("2d");
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
     ctx.imageSmoothingQuality = "high";
+    return ctx;
+}
+
+/**
+ * Zeichnet den ganzen Himmel: back = Himmel mit Sonne, Mond und Sternen, front = Landschaft und
+ * Name des Sternbilds. Dazwischen liegen die Wolken aus weather.js.
+ * options: Größe in CSS-Pixeln, ratio = Pixeldichte, time, lat, lon und
+ * weather = clear, partly, cloud, rain, snow, fog oder storm.
+ * Gibt zurück, was gerade zu sehen ist: {constellation, sky, scene (für den WeatherLayer)}.
+ */
+export function drawSky(back, front, options) {
+    const { width, height, time, lat, lon, weather } = options;
+    const ctx = prepare(back, options), over = prepare(front, options);
 
     const sky = skyAt(time, lat, lon), state = { time, lat, lon, weather, sky }, alt = sky.sun[0];
     // Blick zur Tagseite des Himmels; steht die Sonne weit im Osten oder Westen, dreht er sich mit
@@ -586,7 +535,7 @@ export function drawSky(canvas, { width, height, ratio, time, lat, lon, weather 
     const gray = WEATHER[weather] ? WEATHER[weather].gray : 0;
     const starlight = (1 - smooth(-13, -5, alt)) * (1 - gray * .35);
 
-    renderAtmosphere(view, state);
+    const clouds = renderAtmosphere(view, state);
     ctx.drawImage(skyLayer, 0, 0, width, height);
 
     let current = null;
@@ -599,14 +548,21 @@ export function drawSky(canvas, { width, height, ratio, time, lat, lon, weather 
     if (sky.moon[0] > -2) drawMoon(ctx, view, state, 1 - gray * .6);
     const sun = alt > -3 && view.project(sky.sun);
     if (sun) drawSun(ctx, sun, view.u, alt, 1 - gray * .55);
-    if (WEATHER[weather]) ctx.drawImage(cloudLayer, 0, 0, width, height);
+
     if (current && starlight > .1) {
-        ctx.font = `700 ${3.4 * view.u}px NunitoCal, Nunito, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.fillStyle = css([255, 255, 255], starlight * .72);
-        ctx.fillText(current.name, current.x, current.bottom + 4.6 * view.u);
+        over.font = `700 ${3.4 * view.u}px NunitoCal, Nunito, sans-serif`;
+        over.textAlign = "center";
+        over.fillStyle = css([255, 255, 255], starlight * .72);
+        over.fillText(current.name, current.x, current.bottom + 4.6 * view.u);
     }
-    drawGround(ctx, view, state);
-    drawPrecipitation(ctx, view, state);
-    return { constellation: current && starlight > .1 ? current.name : "", sky };
+    drawGround(over, view, state);
+
+    return {
+        constellation: current && starlight > .1 ? current.name : "", sky,
+        scene: {
+            width, height, view, clouds: clouds || null,
+            falling: ["rain", "storm", "snow"].includes(weather) ? weather : "",
+            rainColor: css(mix([130, 150, 185], [225, 233, 242], smooth(-10, 4, alt))), flake: softDot,
+        },
+    };
 }

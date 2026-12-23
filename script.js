@@ -1,5 +1,6 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
-import { drawSky, moonPhaseName, moonReady } from "./src/sky/sky.js";
+import { drawSky, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
+import { WeatherLayer } from "./src/sky/weather.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -952,7 +953,8 @@ class CalendarClock {
  * Himmel (früher „Wetter“): der Himmel über dem eigenen Standort mit Sonne, Mond in seiner echten
  * Phase, Sternen und Wolken, am unteren Rand der Horizont als runder Ausschnitt. Darauf die Uhr
  * (Ziffern rollen wie beim Kalender), Datum, Musik, Wetter und Akku. Gezeichnet wird in
- * src/sky/sky.js, einmal pro Minute. Wetter vom WeatherService; ohne Standort steht der Himmel
+ * src/sky/sky.js, einmal pro Minute; Wolken, Regen, Schnee und Blitze bewegen sich darüber
+ * (src/sky/weather.js), solange der Stil zu sehen ist. Wetter vom WeatherService; ohne Standort steht der Himmel
  * ungefähr nach der Zeitzone und unten ein Hinweis.
  */
 class SkyClock {
@@ -962,6 +964,9 @@ class SkyClock {
     constructor() {
         this.element = $id("weather");
         this.canvas = this.element.querySelector(".wx-sky");
+        this.front = this.element.querySelector(".wx-front");
+        this.weatherLayer = new WeatherLayer(this.element.querySelector(".wx-clouds"),
+            this.element.querySelector(".wx-drops"), NOISE, () => this.isVisible());
         this.clock = this.element.querySelector(".wx-clock");
         this.date = this.element.querySelector(".wx-date");
         this.info = this.element.querySelector(".wx-info");
@@ -1063,6 +1068,10 @@ class SkyClock {
         return icon === "sun" ? "clear" : icon;
     }
 
+    isVisible() {
+        return this.started && !document.hidden && font_slider.fontIds[font_slider.currentIndex] === WEATHER_INDEX;
+    }
+
     /** Nur wenn der Stil zu sehen oder einen Wisch entfernt ist, und höchstens einmal pro Minute */
     draw() {
         const index = font_slider.fontIds.indexOf(WEATHER_INDEX);
@@ -1074,11 +1083,13 @@ class SkyClock {
         const key = [Math.floor(time / 60000), width, height, place.lat, place.lon, kind].join();
         if (key !== this.drawnKey) {
             this.drawnKey = key;
-            this.seen = drawSky(this.canvas, {
+            this.seen = drawSky(this.canvas, this.front, {
                 width, height, ratio: Math.min(2, window.devicePixelRatio || 1),
                 time, lat: place.lat, lon: place.lon, weather: kind,
             });
+            this.weatherLayer.setScene(this.seen.scene);
         }
+        this.weatherLayer.wake();
 
         const { sky, constellation } = this.seen, moonUp = sky.moon[0] > 0 && sky.lit > .015;
         const moon = moonUp ? moonPhaseName(sky.elongation) : "";

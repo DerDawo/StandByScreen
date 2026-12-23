@@ -18,11 +18,16 @@
     overflow: hidden;
 }
 
-#weather .wx-sky {
+/* Von hinten nach vorn: Himmel, bewegte Wolken, Landschaft, Regen oder Schnee (src/sky/) */
+#weather canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+}
+
+#weather canvas[hidden] {
+    display: none;
 }
 
 #weather .wx-foot {
