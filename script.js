@@ -54,7 +54,7 @@ class App {
         timeout_overlay.setDuration(settings.timeoutDuration);
         timeout_overlay.setEnabled(settings.timeoutDarkenEnabled);
 
-        close_button.showOnOpen();
+        menu_button.showOnOpen();
         this.startRoll();
     }
 
@@ -602,7 +602,7 @@ class Clock {
         if (settings.randomRotationChangeEnabled) {
             nunito_clock.applyRandomRotation();
         }
-        close_button.show();
+        menu_button.show();
     }
 
     cycleThroughColorPalettes() {
@@ -809,7 +809,7 @@ class AnalogClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
@@ -943,7 +943,7 @@ class CalendarClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 /**
@@ -1136,7 +1136,7 @@ class WeatherClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
@@ -1375,7 +1375,7 @@ class WorldMapClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
@@ -1811,7 +1811,7 @@ class EarthClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
@@ -1843,24 +1843,33 @@ class NunitoClock extends Clock {
         if (settings.randomRotationChangeEnabled) {
             this.applyRandomRotation();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
 /**
- * Dezenter Schließen-Button oben links. Beim Öffnen des Standby sofort sichtbar und nach
- * ca. 3 Sekunden mit einem Tipp-Puls ausgeblendet, danach erscheint er nach Antippen der Uhr.
+ * Dezenter Menü-Button oben links, führt ins Hauptmenü der App. Beim Öffnen des Standby
+ * sofort sichtbar und nach ca. 3 Sekunden mit einem Tipp-Puls ausgeblendet, danach erscheint er nach Antippen der Uhr.
  */
-class CloseButton {
+class MenuButton {
     static #HINT_KEY = "standbyscreen-close-hint-seen";
 
     constructor(element, hint) {
         this.element = element;
         this.hint = hint;
         this.timeout = null;
+        // Ältere App-Versionen (Web-Update kam vor dem App-Update) können nur schließen
+        this.opensMenu = !nativeBridge || typeof nativeBridge.openMenu === "function";
+        if (!this.opensMenu) {
+            this.element.querySelector("span").textContent = "Schließen";
+            this.element.setAttribute("aria-label", "Standby schließen");
+            this.hint.textContent = "Bildschirm antippen holt „Schließen“ zurück";
+        }
         this.element.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (nativeBridge) nativeBridge.close();
+            if (!nativeBridge) return;
+            if (this.opensMenu) nativeBridge.openMenu();
+            else nativeBridge.close();
         });
         this.element.addEventListener("animationend", () => this.element.classList.remove("pulse"));
     }
@@ -1879,8 +1888,8 @@ class CloseButton {
 
         let firstTime = false;
         try {
-            firstTime = !localStorage.getItem(CloseButton.#HINT_KEY);
-            if (firstTime) localStorage.setItem(CloseButton.#HINT_KEY, "1");
+            firstTime = !localStorage.getItem(MenuButton.#HINT_KEY);
+            if (firstTime) localStorage.setItem(MenuButton.#HINT_KEY, "1");
         } catch (e) { /* Speicher nicht verfügbar */ }
         this.show(firstTime ? 5000 : 3000, firstTime);
     }
@@ -2156,7 +2165,7 @@ class LoadbarClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
@@ -2305,7 +2314,7 @@ class PhotoClock {
         this.player.querySelectorAll("button").forEach(b => {
             this.buttons[b.dataset.action] = b;
             b.addEventListener("click", e => {
-                // Kein Farbwechsel und kein Schließen-Button, nur die Abdunklung zurücksetzen
+                // Kein Farbwechsel und kein Menü-Button, nur die Abdunklung zurücksetzen
                 e.stopPropagation();
                 timeout_overlay.reset();
                 const what = b.dataset.action;
@@ -2426,7 +2435,7 @@ class PhotoClock {
         if (settings.randomColorChangeEnabled) {
             app.applyRandomColorPalette();
         }
-        close_button.show();
+        menu_button.show();
     }
 }
 
@@ -2734,10 +2743,10 @@ const earth_clock = new EarthClock();
 const timeout_overlay = new TimeoutOverlay();
 timeout_overlay.setDuration(settings.timeoutDuration);
 
-// close button instance
-const close_button = new CloseButton($id("close-standby"), $id("close-hint"));
+// menu button instance
+const menu_button = new MenuButton($id("open-menu"), $id("menu-hint"));
 // Die App ruft das auf, wenn der schon geladene Standby erneut geöffnet wird
-window.onStandbyShown = () => close_button.showOnOpen();;
+window.onStandbyShown = () => menu_button.showOnOpen();;
 
 // Application instance
 const app = new App();

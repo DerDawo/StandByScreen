@@ -7,7 +7,8 @@ Kein Hosting, keine PWA, läuft komplett offline.
 
 Alle Einstellungen liegen gebündelt im Startscreen der App (Uhr: Uhr-Stil, Farben, Ziffern verdrehen,
 Abdunkeln; App: Automatik, Updates, Info), jeweils auf einer eigenen Seite. Der Standby selbst
-ist eine reine Anzeige: Wischen wechselt den Uhr-Stil, Antippen blendet kurz „Schließen“ ein.
+ist eine reine Anzeige: Wischen wechselt den Uhr-Stil, Antippen blendet kurz „Menü“ ein
+(führt zurück in den Startscreen).
 
 Neu und nativ ist die **Automatik**: Lädt das Handy (kabellos oder per Kabel, einstellbar), steht es im Querformat und ist es
 gesperrt, öffnet sich der Standby automatisch über dem Sperrbildschirm (ohne Entsperren).

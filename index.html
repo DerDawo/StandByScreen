@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
-    <link rel="stylesheet" href="./components/CloseButton.css">
+    <link rel="stylesheet" href="./components/MenuButton.css">
     <!-- Schriften sofort laden, damit sie vor dem Hochlaufen der Ziffern bereit sind -->
     <link rel="preload" href="./src/Nunito-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
     <script src="script.js" type="module" defer></script>
@@ -100,12 +100,12 @@
     <div id="timeout-overlay" class="hide hidden">
         <p>Zum Aktivieren tippen</p>
     </div>
-    <!-- Schließen-Button: beim Öffnen kurz sichtbar, danach nach Antippen (nur in der App). -->
-    <button id="close-standby" class="close-standby" type="button" aria-label="Standby schließen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
-        <span>Schließen</span>
+    <!-- Menü-Button: beim Öffnen kurz sichtbar, danach nach Antippen (nur in der App). -->
+    <button id="open-menu" class="open-menu" type="button" aria-label="Menü öffnen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Menü</span>
     </button>
-    <p id="close-hint" class="close-hint" aria-hidden="true">Bildschirm antippen holt „Schließen“ zurück</p>
+    <p id="menu-hint" class="menu-hint" aria-hidden="true">Bildschirm antippen holt „Menü“ zurück</p>
     <div class="slider">
         <div class="slides">
             <div class="slide">
