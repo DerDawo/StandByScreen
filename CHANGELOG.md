@@ -37,7 +37,7 @@ Icon und ein neuer Name.
   drei Benachrichtigungen daneben. Fotos werden über den System-Fotopicker
   ausgewählt, ohne Zugriff auf die ganze Galerie. Wie viel von Benachrichtigungen
   zu sehen ist, lässt sich einstellen; geheime Inhalte bleiben immer verborgen.
-- **Homescreen-Widgets** für Nunito, Analog und Digital, frei skalierbar von 1×1
+- **Homescreen-Widgets** für Verspielt, Analog und Digital, frei skalierbar von 1×1
   bis 6×6. Antippen öffnet den Standby mit genau dieser Uhr. Hintergrund-Deckkraft
   und Farbpalette lassen sich je Widget einstellen. Die Widget-Auswahl zeigt eine
   echte Vorschau.
@@ -74,6 +74,8 @@ Icon und ein neuer Name.
   zurück. Funktioniert komplett offline.
 
 ### Verbessert
+- **Uhr-Stil „Verspielt“ (vorher „Nunito“):** Die Uhr mit den großen bunten Ziffern
+  hat einen neuen Namen, auch als Widget. Aussehen und Einstellungen bleiben gleich.
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie
   die Uhr-Stile, mit Häkchen, Name und einer kleinen Farbvorschau rechts, statt
   als Kacheln.
@@ -99,7 +101,7 @@ Icon und ein neuer Name.
 - Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
 - Die Vorschaubilder der Uhr-Stile sind jetzt alle gleich groß, im selben
   Strich gezeichnet und stehen sauber untereinander in einer Spalte.
-- **Uhr-Stile aufgeräumt:** Die Einstellungen für Nunito, Kalender, Weltkarte und
+- **Uhr-Stile aufgeräumt:** Die Einstellungen für Verspielt, Kalender, Weltkarte und
   Galerie stecken jetzt in eigenen Unterseiten. Dort wählst du An oder Aus aus
   einer Liste und bekommst mehr Erklärung, die Hauptseite bleibt übersichtlich.
 - **Eigene Auswahlseiten statt Pop-ups und Schalter:** Ob Intervall, An/Aus oder
@@ -115,11 +117,11 @@ Icon und ein neuer Name.
   in großen Widgets bis an den Rand zu reichen. Der innere Balken fällt weg,
   weil ein Widget keine Sekunden zeigen kann. Das 1×1 zeigt nur die Uhrzeit,
   ohne Balken und Striche.
-- **Nunito-Widget:** sieht jetzt aus wie die Uhr in der App, mit eng
+- **Verspielt-Widget:** sieht jetzt aus wie die Uhr in der App, mit eng
   überlappenden, leicht durchscheinenden Ziffern und weichem Schatten, auch in
   der gestapelten Ansicht. Ab 4×2 wird die Schrift nicht mehr größer, und schmale
   hohe Widgets zeigen einen Doppelpunkt statt eines Punkts.
-- Nunito- und Digital-Widget blenden zum Minutenwechsel sanft über, sodass neue
+- Verspielt- und Digital-Widget blenden zum Minutenwechsel sanft über, sodass neue
   Farben und Drehungen nicht mehr hart umspringen.
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
