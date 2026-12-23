@@ -77,6 +77,12 @@ export function skyAt(time, lat, lon) {
     };
 }
 
+/** Punkt der Erde, über dem der Mond im Zenit steht (Grad), für den Uhr-Stil „Erde“ */
+export function moonOverEarth(time) {
+    const n = daysSince2000(time), [ra, dec] = eclipticToEquatorial(...moonEcliptic(n), n);
+    return { dec, lon: mod(ra - siderealTime(time, 0) + 180, 360) - 180 };
+}
+
 export function moonPhaseName(e) {
     if (e < 10 || e > 350) return "Neumond";
     if (e < 80) return "Zunehmende Sichel";

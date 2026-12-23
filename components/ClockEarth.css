@@ -1,4 +1,4 @@
-/* Erde: Kugel aus dem All über den ganzen Bildschirm (WebGL), Uhr oben links daneben. Maße in dvh wie
+/* Erde: Kugel aus dem All über den ganzen Bildschirm (WebGL), Uhr oben rechts daneben. Maße in dvh wie
    bei den anderen Uhren. Die Ziffern rollen nur per transform, alles andere blendet per opacity ein. */
 #earth {
     /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
@@ -29,7 +29,7 @@
 
 #earth .ea-clock {
     position: absolute;
-    left: calc(6dvh + env(safe-area-inset-left, 0px));
+    right: calc(6dvh + env(safe-area-inset-right, 0px));
     top: 4dvh;
     display: flex;
     align-items: center;
