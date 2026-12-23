@@ -177,7 +177,6 @@ class SettingsActivity : Activity() {
     private fun build() {
         content.removeAllViews()
         liveText = null
-        progressViews = null
         when (page) {
             PAGE_STYLE -> buildStyle()
             PAGE_ROTATION -> buildRotation()
