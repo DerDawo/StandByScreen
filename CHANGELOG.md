@@ -61,10 +61,10 @@ Icon und ein neuer Name.
   lang, im Winter flach und kurz. Nachts stehen Sterne, Milchstraße und feine
   Sternbilder da, wo sie am Himmel zu sehen sind, das auffälligste mit Namen. Der
   Mond erscheint in seiner aktuellen Phase, wenn er über dem Horizont steht. Dazu
-  passen Wolken, Regen, Schnee, Nebel und Gewitter zum Wetter bei dir. Unten stehen
-  Uhr, Datum, Musik, Wetter und Akkustand. Eine eigene Seite unter „Uhr-Stile“ hat
-  einen Schalter für Standort und Wetter. Ohne Standort steht der Himmel ungefähr
-  nach deiner Zeitzone.
+  passt das Wetter bei dir, in Bewegung: Wolken und Nebel ziehen, Regen und Schnee
+  fallen, bei Gewitter blitzt es. Unten stehen Uhr, Datum, Musik, Wetter und
+  Akkustand. Eine eigene Seite unter „Uhr-Stile“ hat einen Schalter für Standort und
+  Wetter. Ohne Standort steht der Himmel ungefähr nach deiner Zeitzone.
 - **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit leuchtend blauer
   Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben links. Tag und Nacht liegen
   da, wo sie gerade wirklich sind, und auf der Nachtseite leuchten die Städte. Auf
