@@ -39,7 +39,7 @@ class StandbyActivity : Activity() {
     companion object {
         private const val EXTRA_AUTOMATIC = "automatic"
         private const val START_URL = "https://appassets.androidplatform.net/assets/web/index.html"
-        /** Solange der Standby offen ist, stündlich nach Web-Updates schauen. */
+        /** Solange der Standby offen ist, stündlich nach einer neuen Version schauen. */
         private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
         /** So lange nach dem Öffnen flüssig: Laden der Seite plus Hochlaufen der Uhr. */
         private const val OPEN_BOOST_MS = 4_000L
