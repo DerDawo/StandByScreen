@@ -11,11 +11,11 @@ import android.os.Looper
 import java.util.Locale
 
 /**
- * Ungefährer Standort fürs Wetter im Kalender (#23) und im Stil „Wetter“ sowie für die Weltkarte (#44), nur,
+ * Ungefährer Standort fürs Wetter im Kalender (#23) und im Stil „Wetter“ sowie für Weltkarte (#44) und Erde, nur,
  * wenn in der App eingeschaltet. Nimmt den letzten bekannten Standort
  * (kostet keinen Akku). Kennt Android noch keinen, wird einmalig einer angefragt; die Web-App
  * fragt beim nächsten Abruf erneut nach. Fürs Wetter auf zwei Nachkommastellen gerundet (~1 km),
- * für die Karte auf eine (~10 km). Der Standort verlässt das Gerät nur für die Wetterabfrage.
+ * für Karte und Erde auf eine (~10 km). Der Standort verlässt das Gerät nur für die Wetterabfrage.
  */
 object WeatherLocation {
     @Volatile private var fresh: Location? = null
@@ -35,8 +35,14 @@ object WeatherLocation {
     }
 
     /** Für die Weltkarte reicht eine Nachkommastelle. */
-    fun forMap(context: Context): String {
-        if (!Prefs(context).mapLocationEnabled) return ""
+    fun forMap(context: Context): String =
+        if (Prefs(context).mapLocationEnabled) coarse(context) else ""
+
+    /** Für den Stil „Erde“, mit eigenem Schalter. */
+    fun forEarth(context: Context): String =
+        if (Prefs(context).earthLocationEnabled) coarse(context) else ""
+
+    private fun coarse(context: Context): String {
         val best = locate(context) ?: return ""
         return String.format(Locale.US, "%.1f,%.1f", best.latitude, best.longitude)
     }

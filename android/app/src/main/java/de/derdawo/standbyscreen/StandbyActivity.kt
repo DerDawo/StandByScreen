@@ -205,6 +205,10 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getMapLocation(): String = WeatherLocation.forMap(this@StandbyActivity)
 
+        /** Wie [getMapLocation], aber für den Stil „Erde“ mit eigenem Schalter. */
+        @JavascriptInterface
+        fun getEarthLocation(): String = WeatherLocation.forEarth(this@StandbyActivity)
+
         /** Fotos für die Foto-Ansicht als JSON-Liste von Adressen unter /photos/ (#49). */
         @JavascriptInterface
         fun getPhotos(): String = PhotoStore.json(this@StandbyActivity)
@@ -213,7 +217,7 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getNotifications(): String = NotificationListener.json(this@StandbyActivity)
 
-        /** Laufende Musik für Galerie, Kalender und Weltkarte (#63), siehe [MediaPlayback.json]. */
+        /** Laufende Musik für Galerie, Kalender, Weltkarte, Wetter und Erde (#63), siehe [MediaPlayback.json]. */
         @JavascriptInterface
         fun getMedia(): String = MediaPlayback.json(this@StandbyActivity)
 

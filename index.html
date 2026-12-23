@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./components/ClockLoadbar.css">
     <link rel="stylesheet" href="./components/ClockPhotos.css">
     <link rel="stylesheet" href="./components/ClockWeather.css">
+    <link rel="stylesheet" href="./components/ClockEarth.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
@@ -255,6 +256,16 @@
                             <span class="level"></span>
                         </span>
                     </div>
+                </div>
+            </div>
+            <div class="slide">
+                <!-- Erde: Kugel mit Atmosphäre und Sternen zeichnet script.js (WebGL), Uhr darüber, Standort als Punkt -->
+                <div class="stand-by-screen-wrapper" id="earth">
+                    <canvas class="ea-globe" aria-hidden="true"></canvas>
+                    <i class="ea-marker" hidden></i>
+                    <div class="ea-clock"></div>
+                    <div class="ea-date"></div>
+                    <div class="ea-media np-line" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/></svg><span class="np-title"></span><span class="np-artist"></span></div>
                 </div>
             </div>
         </div>

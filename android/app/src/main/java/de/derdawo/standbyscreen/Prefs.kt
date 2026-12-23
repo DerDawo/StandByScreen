@@ -68,6 +68,14 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("map_location_enabled", v).apply()
 
     /**
+     * Standort als Punkt auf der Erdkugel zeigen (braucht den ungefähren Standort, sonst Zeitzone).
+     * Nie eingestellt: wie bei der Weltkarte.
+     */
+    var earthLocationEnabled: Boolean
+        get() = sp.getBoolean("earth_location_enabled", mapLocationEnabled)
+        set(v) = sp.edit().putBoolean("earth_location_enabled", v).apply()
+
+    /**
      * Was die Foto-Ansicht von Benachrichtigungen zeigt (#49): aus, nur Anzahl je App,
      * Absender ohne Text (Standard) oder mit Text. Siehe [NotificationListener].
      */
@@ -196,17 +204,18 @@ class DisplaySettings(context: Context) {
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, das Wetter als siebter.
+         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, das Wetter als siebter, die Erde als achter.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter", "Erde")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null
+            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null
         )
         const val CALENDAR_INDEX = 2
         const val WORLDMAP_INDEX = 3
         const val LOADBAR_INDEX = 4
         const val PHOTOS_INDEX = 5
         const val WEATHER_INDEX = 6
+        const val EARTH_INDEX = 7
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

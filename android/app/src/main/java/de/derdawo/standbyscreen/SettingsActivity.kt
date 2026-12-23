@@ -41,6 +41,7 @@ class SettingsActivity : Activity() {
         const val PAGE_CALENDAR = "calendar"
         const val PAGE_WEATHER = "weather"
         const val PAGE_WORLDMAP = "worldmap"
+        const val PAGE_EARTH = "earth"
         const val PAGE_PHOTOS = "photos"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
@@ -50,6 +51,7 @@ class SettingsActivity : Activity() {
         private const val REQ_LOCATION = 23
         private const val REQ_MAP_LOCATION = 44
         private const val REQ_WEATHER_LOCATION = 81
+        private const val REQ_EARTH_LOCATION = 85
         private const val REQ_PHOTOS = 49
 
         fun intent(context: Context, page: String) =
@@ -132,6 +134,10 @@ class SettingsActivity : Activity() {
             prefs.mapLocationEnabled = false
             Toast.makeText(this, "Ohne Standort markiert die Weltkarte deine Zeitzone.", Toast.LENGTH_SHORT).show()
         }
+        if (requestCode == REQ_EARTH_LOCATION && !hasLocation()) {
+            prefs.earthLocationEnabled = false
+            Toast.makeText(this, "Ohne Standort zeigt die Erde deine Zeitzone.", Toast.LENGTH_SHORT).show()
+        }
         build()
     }
 
@@ -161,6 +167,7 @@ class SettingsActivity : Activity() {
         PAGE_CALENDAR -> "Kalender"
         PAGE_WEATHER -> "Wetter"
         PAGE_WORLDMAP -> "Weltkarte"
+        PAGE_EARTH -> "Erde"
         PAGE_PHOTOS -> "Galerie"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
@@ -180,6 +187,7 @@ class SettingsActivity : Activity() {
             PAGE_CALENDAR -> buildCalendar()
             PAGE_WEATHER -> buildWeather()
             PAGE_WORLDMAP -> buildWorldmap()
+            PAGE_EARTH -> buildEarth()
             PAGE_PHOTOS -> buildPhotos()
             PAGE_COLORS -> buildColors()
             PAGE_DIM -> buildDim()
@@ -245,6 +253,7 @@ class SettingsActivity : Activity() {
                         DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
                         DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
                         DisplaySettings.WEATHER_INDEX -> R.drawable.ic_weather_preview
+                        DisplaySettings.EARTH_INDEX -> R.drawable.ic_earth_preview
                         else -> R.drawable.ic_analog_preview
                     }
                 )
@@ -274,6 +283,8 @@ class SettingsActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_add_photo, "Galerie", photoSummary()) { open(PAGE_PHOTOS) })
             addView(ui.navRow(R.drawable.ic_moon, "Wetter",
                 if (weatherStyleOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_WEATHER) })
+            addView(ui.navRow(R.drawable.ic_globe, "Erde",
+                if (earthLocationOn()) "Mit Standort" else "Ohne Standort") { open(PAGE_EARTH) })
         }
     }
 
@@ -282,6 +293,7 @@ class SettingsActivity : Activity() {
     private fun weatherOn() = prefs.weatherEnabled && hasLocation()
     private fun weatherStyleOn() = prefs.weatherStyleEnabled && hasLocation()
     private fun mapLocationOn() = prefs.mapLocationEnabled && hasLocation()
+    private fun earthLocationOn() = prefs.earthLocationEnabled && hasLocation()
 
     private fun photoCountLabel(count: Int) = when {
         PhotoStore.importing -> "Wird übernommen …"
@@ -334,6 +346,19 @@ class SettingsActivity : Activity() {
         }) }
         note("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Der Standort bleibt auf dem Gerät. " +
             "Ist es aus, wird stattdessen der Streifen deiner Zeitzone hervorgehoben.")
+    }
+
+    /** Erde: eigener Standort als Punkt auf der Kugel, unabhängig von der Weltkarte. */
+    private fun buildEarth() {
+        group("Standort") { addView(ui.row("Standort zeigen", onOff(earthLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose("Standort zeigen", ON_OFF, earthLocationOn()) { on ->
+                prefs.earthLocationEnabled = on
+                pendingLocationRequest = if (on && !hasLocation()) REQ_EARTH_LOCATION else null
+                build()
+            }
+        }) }
+        note("Dreht die Erde zu deinem ungefähren Standort und markiert ihn mit einem Punkt. Der Standort bleibt auf dem Gerät. " +
+            "Ist es aus, zeigt die Erde die Seite mit deiner Zeitzone.")
     }
 
     /** Foto-Ansicht (#49): Fotos über den System-Fotopicker, Benachrichtigungen mit Datenschutz-Stufe. */
