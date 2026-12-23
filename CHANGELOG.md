@@ -56,11 +56,15 @@ Icon und ein neuer Name.
   zum Beispiel auf einem Ladepad. Standard bleibt „Nur quer stehend“.
 - **Zeitplan:** Der Standby startet auf Wunsch nur zu bestimmten Zeiten von selbst,
   zum Beispiel von 21 bis 7 Uhr. Ein offener Standby bleibt nach dem Ende offen.
-- **Uhr-Stil „Wetter“:** große Uhr unter einem dunklen Himmel, dessen Farbe zum
-  Wetter und zur Tageszeit passt. Darüber wandert die Sonne auf einem Bogen von
-  Aufgang bis Untergang, nachts der Mond. Unten stehen das Wetter für heute, was
-  gerade läuft und der Akkustand. Hat unter „Uhr-Stile“ eine eigene Seite mit
-  eigenem Wetter-Schalter, unabhängig vom Kalender.
+- **Uhr-Stil „Himmel“ (vorher „Wetter“):** der Himmel über dir, so wie er gerade
+  wirklich aussieht. Tagsüber wandert die Sonne ihre echte Bahn, im Sommer hoch und
+  lang, im Winter flach und kurz. Nachts stehen Sterne, Milchstraße und feine
+  Sternbilder da, wo sie am Himmel zu sehen sind, das auffälligste mit Namen. Der
+  Mond erscheint in seiner aktuellen Phase, wenn er über dem Horizont steht. Dazu
+  passen Wolken, Regen, Schnee, Nebel und Gewitter zum Wetter bei dir. Unten stehen
+  Uhr, Datum, Musik, Wetter und Akkustand. Eine eigene Seite unter „Uhr-Stile“ hat
+  einen Schalter für Standort und Wetter. Ohne Standort steht der Himmel ungefähr
+  nach deiner Zeitzone.
 - **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit leuchtend blauer
   Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben links. Tag und Nacht liegen
   da, wo sie gerade wirklich sind, und auf der Nachtseite leuchten die Städte. Auf
@@ -123,7 +127,7 @@ Icon und ein neuer Name.
   „Beim Laden“, „Lage“ und „Zeitplan“, wie man es von anderen Handys kennt.
 
 ### Behoben
-- **Wetter-Stil ohne Wetter:** Kam die neue Uhr per Update an, bevor das App-Update
+- **Himmel-Stil ohne Wetter:** Kam die neue Uhr per Update an, bevor das App-Update
   installiert war, blieb das Wetter weg. Bis dahin gilt jetzt der Wetter-Schalter
   des Kalenders.
 - Die App aus GitHub trägt wieder ihre frühere Signatur. Wer zwischendurch die Version

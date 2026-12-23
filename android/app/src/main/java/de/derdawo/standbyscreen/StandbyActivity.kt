@@ -194,7 +194,7 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getLocation(): String = WeatherLocation.get(this@StandbyActivity)
 
-        /** Wie [getLocation], aber für den Stil „Wetter“ mit eigenem Schalter. */
+        /** Wie [getLocation], aber für den Stil „Himmel“ mit eigenem Schalter. */
         @JavascriptInterface
         fun getWeatherLocation(): String = WeatherLocation.forWeatherStyle(this@StandbyActivity)
 

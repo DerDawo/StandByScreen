@@ -57,7 +57,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("weather_enabled", false)
         set(v) = sp.edit().putBoolean("weather_enabled", v).apply()
 
-    /** Wetter im Stil „Wetter“ anzeigen (braucht den ungefähren Standort), unabhängig vom Kalender. */
+    /** Standort und Wetter im Stil „Himmel“ nutzen (braucht den ungefähren Standort), unabhängig vom Kalender. */
     var weatherStyleEnabled: Boolean
         get() = sp.getBoolean("weather_style_enabled", false)
         set(v) = sp.edit().putBoolean("weather_style_enabled", v).apply()
@@ -204,9 +204,9 @@ class DisplaySettings(context: Context) {
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, das Wetter als siebter, die Erde als achter.
+         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, der Himmel (früher „Wetter“) als siebter, die Erde als achter.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter", "Erde")
+        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde")
         val FONT_FILES = listOf(
             "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null
         )

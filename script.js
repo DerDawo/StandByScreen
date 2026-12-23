@@ -1,4 +1,5 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
+import { drawSky, moonPhaseName, moonReady } from "./src/sky/sky.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -85,7 +86,7 @@ class App {
                 world_clock.roll();
                 loadbar_clock.roll();
                 photo_clock.roll();
-                weather_clock.roll();
+                sky_clock.roll();
                 earth_clock.roll();
                 weather.refresh();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
@@ -94,7 +95,7 @@ class App {
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, weather_clock, earth_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, sky_clock, earth_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -124,7 +125,7 @@ class App {
             world_clock.applyNoPalette();
             loadbar_clock.applyNoPalette();
             photo_clock.applyNoPalette();
-            weather_clock.applyNoPalette();
+            sky_clock.applyNoPalette();
             earth_clock.applyNoPalette();
             return
         }
@@ -136,7 +137,7 @@ class App {
         world_clock.applyColorPalette();
         loadbar_clock.applyColorPalette();
         photo_clock.applyColorPalette();
-        weather_clock.applyColorPalette();
+        sky_clock.applyColorPalette();
         earth_clock.applyColorPalette();
     }
 
@@ -161,7 +162,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Wetter", "Erde"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -500,6 +501,7 @@ class FontSlider {
         analog_clock.wake();
         loadbar_clock.wake();
         photo_clock.wake();
+        sky_clock.draw();
     }
 }
 
@@ -947,35 +949,24 @@ class CalendarClock {
     }
 }
 /**
- * Wetter „Himmel“ (Entwurf 5). Der Himmel färbt sich nach Wetter und Tageszeit (klar, bewölkt,
- * Regen, Schnee, Gewitter, Dämmerung, Nacht), darüber läuft die Sonne auf einem Bogen von
- * Aufgang bis Untergang, nachts der Mond bis zum nächsten Aufgang. Uhr in der Mitte (Ziffern
- * rollen wie beim Kalender), unten Wetter, laufende Musik und Akku. Wetter vom WeatherService;
- * ohne Standort bleibt der Bogen weg und unten steht ein Hinweis.
+ * Himmel (früher „Wetter“): der Himmel über dem eigenen Standort mit Sonne, Mond in seiner echten
+ * Phase, Sternen und Wolken, am unteren Rand der Horizont als runder Ausschnitt. Darauf die Uhr
+ * (Ziffern rollen wie beim Kalender), Datum, Musik, Wetter und Akku. Gezeichnet wird in
+ * src/sky/sky.js, einmal pro Minute. Wetter vom WeatherService; ohne Standort steht der Himmel
+ * ungefähr nach der Zeitzone und unten ein Hinweis.
  */
-class WeatherClock {
+class SkyClock {
     static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
     static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-    // Himmelsfarben [Horizont, Mitte], bewusst dunkel für den Standby
-    static #SKIES = {
-        night: ["#1a2236", "#0b0f1a"],
-        clear: ["#2b4f86", "#13233f"],
-        cloud: ["#3a4250", "#181c24"],
-        rain: ["#27364a", "#10161f"],
-        snow: ["#3c4656", "#1a1f28"],
-        storm: ["#2e2440", "#120e1c"],
-        dusk: ["#6a3a2a", "#24182a"],
-    };
-    // Sonnenbogen im viewBox 2000×600
-    static #X0 = 300; static #X1 = 1700; static #YB = 520; static #RY = 434;
-    static #MOON = '<path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>';
 
     constructor() {
         this.element = $id("weather");
+        this.canvas = this.element.querySelector(".wx-sky");
         this.clock = this.element.querySelector(".wx-clock");
         this.date = this.element.querySelector(".wx-date");
-        this.arc = this.element.querySelector(".wx-arc");
+        this.info = this.element.querySelector(".wx-info");
         this.now = this.element.querySelector(".wx-now");
+        this.range = this.element.querySelector(".wx-range");
         this.off = this.element.querySelector(".wx-off");
         this.battery = this.element.querySelector(".wx-battery");
         this.mediaLine = this.element.querySelector(".wx-media");
@@ -983,17 +974,21 @@ class WeatherClock {
         this.started = false;
         this.dayKey = "";
         this.data = null;
-        this.arcKey = "";
+        this.palette = null;
+        this.night = true;
+        this.drawnKey = "";
 
         const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
         this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
         this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
 
         this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => this.draw());
         document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
         this.updateBattery();
         media.subscribe(d => this.#showMedia(d));
-        weather.subscribe(w => { this.data = w; this.#showWeather(); });
+        weather.subscribe(w => { this.data = w; this.#showWeather(); this.draw(); });
+        moonReady.then(() => { this.drawnKey = ""; this.draw(); });
     }
 
     roll() {
@@ -1006,7 +1001,7 @@ class WeatherClock {
         const now = new Date();
         if (now.toDateString() !== this.dayKey) {
             this.dayKey = now.toDateString();
-            const C = WeatherClock;
+            const C = SkyClock;
             this.date.textContent = `${C.#DAY_NAMES[now.getDay()]}, ${now.getDate()}. ${C.#MONTHS[now.getMonth()]}`;
         }
         if (this.started) {
@@ -1014,7 +1009,8 @@ class WeatherClock {
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.updateBattery();
-        this.#showWeather(); // zeichnet auch den Himmel
+        this.#showWeather();
+        this.draw();
     }
 
     updateBattery() {
@@ -1040,95 +1036,76 @@ class WeatherClock {
     }
 
     #showWeather() {
-        const on = weather.forStyle;
-        const w = on ? this.data : null;
+        const on = weather.forStyle, w = on ? this.data : null;
         this.now.hidden = !w;
-        // Hinweis nur, wenn das Wetter in der App aus ist (nicht bloß noch am Laden)
+        this.range.hidden = !w;
+        // Hinweis nur, wenn der Standort in der App aus ist (nicht bloß noch am Laden)
         this.off.hidden = on;
-        if (w) {
-            const [icon, text] = WeatherService.describe(w.code, w.day !== false);
-            const minus = WeatherService.minus;
-            this.now.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small><span class="desc"></span><span class="range"></span></small>`;
-            this.now.querySelector("span").textContent = `${minus(w.temp)}°`;
-            this.now.querySelector(".desc").textContent = text ? `${text} · ` : "";
-            this.now.querySelector(".range").textContent = `H ${minus(w.hi)}° T ${minus(w.lo)}°`;
-        }
-        this.arcKey = "";
-        this.#drawSky();
+        if (!w) return;
+        const [icon, text] = WeatherService.describe(w.code, w.day !== false);
+        const minus = WeatherService.minus;
+        this.now.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small></small>`;
+        this.now.querySelector("span").textContent = `${minus(w.temp)}°`;
+        this.now.querySelector("small").textContent = text;
+        this.range.textContent = `H ${minus(w.hi)}° T ${minus(w.lo)}°`;
     }
 
-    static #minutes(hhmm) {
-        const m = /^(\d\d):(\d\d)$/.exec(hhmm || "");
-        return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    /** Ohne Standort: Längengrad aus der Zeitzone, Breitengrad grob aus der Sommerzeit */
+    static #zonePlace() {
+        const y = new Date().getFullYear();
+        const jan = new Date(y, 0, 1).getTimezoneOffset(), jul = new Date(y, 6, 1).getTimezoneOffset();
+        return { lat: jan === jul ? 20 : jan > jul ? 50 : -34, lon: -Math.max(jan, jul) / 4 };
     }
 
-    /** Himmelsfarbe und Sonnen- bzw. Mondbogen für die aktuelle Minute */
-    #drawSky() {
-        const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
-        const w = weather.forStyle ? this.data : null, C = WeatherClock;
-        const sr = w ? C.#minutes(w.sunrise) : null, ss = w ? C.#minutes(w.sunset) : null;
-        const known = sr !== null && ss !== null && ss > sr;
-        const isDay = known ? m >= sr && m < ss : (w ? w.day !== false : m >= 7 * 60 && m < 18 * 60);
+    static #weatherKind(w) {
+        if (!w || w.code === 0) return "clear";
+        const [icon] = WeatherService.describe(w.code, true);
+        return icon === "sun" ? "clear" : icon;
+    }
 
-        // Himmel
-        let sky = isDay ? "clear" : "night";
-        if (w) {
-            const [icon] = WeatherService.describe(w.code, isDay);
-            if (icon === "storm") sky = "storm";
-            else if (isDay && (icon === "cloud" || icon === "fog" || icon === "partly")) sky = icon === "partly" ? "clear" : "cloud";
-            else if (isDay && icon === "rain") sky = "rain";
-            else if (isDay && icon === "snow") sky = "snow";
+    /** Nur wenn der Stil zu sehen oder einen Wisch entfernt ist, und höchstens einmal pro Minute */
+    draw() {
+        const index = font_slider.fontIds.indexOf(WEATHER_INDEX);
+        if (index < 0 || Math.abs(index - font_slider.currentIndex) > 1 || document.hidden) return;
+        const width = this.element.clientWidth, height = this.element.clientHeight;
+        if (!width || !height) return;
+        const place = weather.styleLocation || SkyClock.#zonePlace();
+        const w = weather.forStyle ? this.data : null, kind = SkyClock.#weatherKind(w), time = Date.now();
+        const key = [Math.floor(time / 60000), width, height, place.lat, place.lon, kind].join();
+        if (key !== this.drawnKey) {
+            this.drawnKey = key;
+            this.seen = drawSky(this.canvas, {
+                width, height, ratio: Math.min(2, window.devicePixelRatio || 1),
+                time, lat: place.lat, lon: place.lon, weather: kind,
+            });
         }
-        if (known && sky !== "storm" && (Math.abs(m - sr) < 45 || Math.abs(m - ss) < 45)) sky = "dusk";
-        const [a, b] = C.#SKIES[sky];
-        this.element.style.setProperty("--sky-a", a);
-        this.element.style.setProperty("--sky-b", b);
 
-        // Bogen: tagsüber Sonne von Aufgang bis Untergang, nachts Mond bis zum nächsten Aufgang
-        if (!known) { this.arc.innerHTML = ""; this.arcKey = ""; return; }
-        let p;
-        if (isDay) p = (m - sr) / (ss - sr);
-        else p = ((m >= ss ? m - ss : m + 1440 - ss)) / (sr + 1440 - ss);
-        if (!this.started) p = 0;
-        const key = `${isDay}|${sr}|${ss}`;
-        if (key !== this.arcKey) {
-            this.arcKey = key;
-            const X0 = C.#X0, X1 = C.#X1, YB = C.#YB, R = (X1 - X0) / 2, RY = C.#RY;
-            const left = isDay ? `↑ ${w.sunrise}` : `↓ ${w.sunset}`;
-            const right = isDay ? `↓ ${w.sunset}` : `↑ ${w.sunrise}`;
-            const body = isDay
-                ? '<circle r="34" fill="var(--c3)"/>'
-                : `<g color="#c9c9d6" transform="translate(-34 -34) scale(2.8)">${C.#MOON}</g>`;
-            this.arc.innerHTML =
-                `<path d="M${X0},${YB} A${R},${RY} 0 0 1 ${X1},${YB}" fill="none" stroke="${isDay ? "#2c3442" : "#1e2432"}" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/>`
-                + `<line x1="150" x2="1850" y1="${YB}" y2="${YB}" stroke="#1d2430" stroke-width="3"/>`
-                + `<text x="${X0 - 40}" y="${YB - 24}" font-size="44" text-anchor="end"></text>`
-                + `<text x="${X1 + 40}" y="${YB - 24}" font-size="44" text-anchor="start"></text>`
-                + `<g class="body">${body}</g>`;
-            const t = this.arc.querySelectorAll("text");
-            t[0].textContent = left;
-            t[1].textContent = right;
-            this.body = this.arc.querySelector(".body");
-            this.body.style.transform = `translate(${X0}px, ${YB}px)`; // startet am Horizont
-            void this.arc.getBoundingClientRect();
-        }
-        const ang = Math.PI * (1 - Math.max(0, Math.min(1, p)));
-        const x = 1000 + (C.#X1 - C.#X0) / 2 * Math.cos(ang), y = C.#YB - C.#RY * Math.sin(ang);
-        this.body.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        const { sky, constellation } = this.seen, moonUp = sky.moon[0] > 0 && sky.lit > .015;
+        const moon = moonUp ? moonPhaseName(sky.elongation) : "";
+        const times = !constellation && !moon && w && w.sunrise && w.sunset ? `↑ ${w.sunrise}   ↓ ${w.sunset}` : "";
+        this.info.textContent = [constellation, moon].filter(Boolean).join(" · ") || times;
+
+        const night = sky.sun[0] < -6;
+        if (night !== this.night) { this.night = night; this.#paintDigits(); }
     }
 
     applyColorPalette() {
-        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+        this.palette = settings.colorPalettes[settings.colorPaletteId];
+        this.#paintDigits();
     }
 
     applyNoPalette() {
-        this.#color(null);
+        this.palette = null;
+        this.#paintDigits();
     }
 
-    #color(palette) {
+    /** Nachts leuchten die Palettenfarben, am hellen Tag sind sie stark aufgehellt und so gut lesbar */
+    #paintDigits() {
         for (let i = 0; i < 5; i++) {
-            if (palette) this.element.style.setProperty(`--c${i}`, palette[i]);
-            else this.element.style.removeProperty(`--c${i}`);
+            if (!this.palette) { this.element.style.removeProperty(`--c${i}`); continue; }
+            const rgb = [1, 3, 5].map(k => parseInt(this.palette[i].slice(k, k + 2), 16));
+            const color = this.night ? this.palette[i] : `rgb(${rgb.map(v => Math.round(v + (255 - v) * .75))})`;
+            this.element.style.setProperty(`--c${i}`, color);
         }
     }
 
@@ -2449,10 +2426,10 @@ function readBattery(cb) {
 }
 
 /**
- * Gemeinsamer Wetterdienst für Kalender und Wetter-Uhr. Daten von Open-Meteo (ohne Konto) mit
+ * Gemeinsamer Wetterdienst für Kalender und Himmel. Daten von Open-Meteo (ohne Konto) mit
  * dem ungefähren Standort aus der App, alle 30 Minuten neu, dazwischen aus dem Speicher.
  * Ohne Standort (Wetter in der App aus oder nicht erlaubt) bekommen die Uhren null.
- * Geladen wird nur, wenn Kalender oder Wetter unter den gewählten Uhr-Stilen sind.
+ * Geladen wird nur, wenn Kalender oder Himmel unter den gewählten Uhr-Stilen sind.
  */
 class WeatherService {
     static #KEY = "standbyscreen-weather-v2";
@@ -2485,7 +2462,7 @@ class WeatherService {
         this.listeners.forEach(fn => fn(d));
     }
 
-    /** Standort aus der App als {lat, lon}; Kalender und Wetter-Stil haben je einen eigenen Schalter. */
+    /** Standort aus der App als {lat, lon}; Kalender und Himmel haben je einen eigenen Schalter. */
     static #read(fn) {
         if (!nativeBridge || typeof nativeBridge[fn] !== "function") return null;
         try {
@@ -2498,7 +2475,7 @@ class WeatherService {
     get forCalendar() { return font_slider.fontIds.includes(CALENDAR_INDEX) && !!WeatherService.#read("getLocation"); }
 
     /**
-     * Standort für den Stil „Wetter“. Die Web-App kommt per Update oft früher an als die App selbst:
+     * Standort für den Stil „Himmel“. Die Web-App kommt per Update oft früher an als die App selbst:
      * Kennt die installierte App den eigenen Schalter noch nicht, gilt der Wetter-Schalter des Kalenders.
      */
     static #styleLocation() {
@@ -2506,8 +2483,11 @@ class WeatherService {
         return WeatherService.#read(own ? "getWeatherLocation" : "getLocation");
     }
 
-    /** Wetter im Stil „Wetter“ eingeschaltet (und Standort bekannt)? */
-    get forStyle() { return font_slider.fontIds.includes(WEATHER_INDEX) && !!WeatherService.#styleLocation(); }
+    /** Wetter im Stil „Himmel“ eingeschaltet (und Standort bekannt)? */
+    get forStyle() { return !!this.styleLocation; }
+
+    /** Standort für den Stil „Himmel“, null wenn er abgewählt oder der Standort aus ist */
+    get styleLocation() { return font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#styleLocation() : null; }
 
     #location() {
         return (font_slider.fontIds.includes(CALENDAR_INDEX) ? WeatherService.#read("getLocation") : null)
@@ -2716,7 +2696,7 @@ const font_snackbar = new FontSnackBar();
 // laufende Musik (#63), vor den Uhren, die sich dafür anmelden
 const media = new MediaInfo();
 
-// gemeinsames Wetter für Kalender und Wetter-Uhr, vor den Uhren, die sich dafür anmelden
+// gemeinsames Wetter für Kalender und Himmel, vor den Uhren, die sich dafür anmelden
 const weather = new WeatherService();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) weather.refresh(); });
 
@@ -2727,7 +2707,7 @@ const calendar_clock = new CalendarClock();
 const world_clock = new WorldMapClock();
 const loadbar_clock = new LoadbarClock();
 const photo_clock = new PhotoClock();
-const weather_clock = new WeatherClock();
+const sky_clock = new SkyClock();
 const earth_clock = new EarthClock();
 
 // timeout overlay instance
@@ -2745,7 +2725,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); weather_clock.updateTime(); earth_clock.updateTime(); media.refresh(); weather.refresh(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); media.refresh(); weather.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

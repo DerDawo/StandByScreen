@@ -11,7 +11,7 @@ import android.os.Looper
 import java.util.Locale
 
 /**
- * Ungefährer Standort fürs Wetter im Kalender (#23) und im Stil „Wetter“ sowie für Weltkarte (#44) und Erde, nur,
+ * Ungefährer Standort fürs Wetter im Kalender (#23) und im Stil „Himmel“ sowie für Weltkarte (#44) und Erde, nur,
  * wenn in der App eingeschaltet. Nimmt den letzten bekannten Standort
  * (kostet keinen Akku). Kennt Android noch keinen, wird einmalig einer angefragt; die Web-App
  * fragt beim nächsten Abruf erneut nach. Fürs Wetter auf zwei Nachkommastellen gerundet (~1 km),
@@ -25,7 +25,7 @@ object WeatherLocation {
     fun get(context: Context): String =
         if (Prefs(context).weatherEnabled) rounded(context) else ""
 
-    /** Für den Stil „Wetter“, mit eigenem Schalter. */
+    /** Für den Stil „Himmel“, mit eigenem Schalter. */
     fun forWeatherStyle(context: Context): String =
         if (Prefs(context).weatherStyleEnabled) rounded(context) else ""
 
