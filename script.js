@@ -483,6 +483,14 @@ class FontSlider {
         this.setSlidePositionByIndex()
     }
 
+    /** Wischen abbrechen, ohne die Uhr zu wechseln (ein zweiter Finger zoomt die Erde). */
+    cancelDrag() {
+        if (!this.isDragging) return;
+        cancelAnimationFrame(this.animationID);
+        this.isDragging = false;
+        this.setSlidePositionByIndex();
+    }
+
     /** index = Uhr-Stil insgesamt; ist er abgewählt, startet der erste gewählte. */
     restore(index) {
         this.currentIndex = Math.max(0, this.fontIds.indexOf(index));
@@ -1362,14 +1370,15 @@ class WorldMapClock {
  * Weltkarte), auf der Nachtseite leuchten die Städte. Mit Standort (nur ungefähr und nur, wenn in
  * der App erlaubt) dreht sich die Kugel dorthin und zeigt ihn als Punkt in der Akzentfarbe, sonst
  * steht die eigene Zeitzone in der Mitte. Gezeichnet wird mit WebGL: beim Öffnen dreht sich die
- * Kugel kurz herein, danach nur noch ein Bild pro Minute (außer man dreht sie mit dem Finger). Texturen: tools/earth-textures.py.
+ * Kugel kurz herein, danach nur noch ein Bild pro Minute (außer man dreht oder zoomt sie mit den Fingern). Texturen: tools/earth-textures.py.
  */
 class EarthClock {
     static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
     static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     static #SPIN_MS = 2400;
     static #HOME_MS = 1800;
-    static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen stehen
+    static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen oder Zoomen stehen
+    static #ZOOM = [0.6, 2.2]; // ganz draußen ist die ganze Kugel zu sehen, ganz drinnen etwa ein Kontinent
     static #TEXTURES = ["day", "lights", "clouds"];
     static #R = Math.PI / 180;
 
@@ -1384,6 +1393,7 @@ class EarthClock {
         uniform mat3 view;      // Bildschirm (Ost, Nord, zum Betrachter) -> Erde
         uniform vec3 sun;       // Richtung zur Sonne im selben System wie der Bildschirm
         uniform float drift;    // Wolken ziehen langsam nach Osten (Anteil einer Umdrehung)
+        uniform float fov;      // Blickwinkel des Himmels, Bogenmaß je Kugelradius
         uniform float star;     // Maß für die Größe der Sterne in Pixeln
         uniform sampler2D day, lights, clouds;
         out vec4 color;
@@ -1398,9 +1408,8 @@ class EarthClock {
         // Sterne sitzen fest am Himmel: Blickrichtung des Pixels, Sternenfelder auf einem Würfel
         // darum herum. Dreht man die Erde, zieht der Himmel dahinter vorbei wie bei einem Flug.
         vec3 stars(vec2 p) {
-            const float FOV = .8;  // Bogenmaß je Kugelradius
             const float CELLS = 16.; // Sternenfelder je halber Würfelkante
-            float angle = length(p) * FOV;
+            float angle = length(p) * fov;
             vec3 d = view * vec3(p / max(length(p), 1e-4) * sin(angle), -cos(angle));
             vec3 a = abs(d);
             int axis = a.x > a.y && a.x > a.z ? 0 : a.y > a.z ? 1 : 2;
@@ -1412,7 +1421,7 @@ class EarthClock {
             vec2 at = (cell + .25 + .5 * vec2(hash(id + 7.), hash(id + 19.))) / CELLS;
             vec3 s = normalize(vec3(side, at));
             float b = pow(hash(id + 31.), 4.);
-            float size = star * (.022 + .035 * b) * FOV / radius;
+            float size = star * (.022 + .035 * b) * fov / radius;
             float r = length(q - s) / size;
             vec3 tint = mix(vec3(.75, .85, 1.), vec3(1., .92, .8), hash(id + 43.));
             return tint * (.22 + .78 * b) * exp(-r * r);
@@ -1490,6 +1499,7 @@ class EarthClock {
         this.location = null;
         this.gl = null;
         this.turn = { lon: 0, lat: 0 }; // Grad, um die die Kugel aus der Ausgangslage gedreht ist
+        this.zoom = 1;
 
         const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
         this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
@@ -1568,11 +1578,13 @@ class EarthClock {
 
     /** Zurück zur Ausgangslage, auf dem kürzesten Weg. */
     #turnHome(ms = EarthClock.#HOME_MS, power = 3) {
+        const zoom = this.zoom;
         const from = { lon: ((this.turn.lon % 360) + 540) % 360 - 180, lat: this.turn.lat };
         this.#animate(ms, t => {
             const k = Math.min(1, t / ms);
             const rest = power === 3 ? 1 - k * k * (3 - 2 * k) : Math.pow(1 - k, power);
             this.turn = { lon: from.lon * rest, lat: from.lat * rest };
+            this.zoom = Math.pow(zoom, rest);
             if (k === 1) this.element.classList.add("landed");
             return k < 1;
         });
@@ -1594,37 +1606,56 @@ class EarthClock {
     }
 
     /**
-     * Mit dem Finger auf der Kugel drehen, mit etwas Schwung beim Loslassen. Nach ein paar Sekunden
-     * Ruhe dreht sie von selbst zurück. Neben der Kugel wechselt Wischen wie gewohnt den Uhr-Stil.
+     * Mit einem Finger auf der Kugel drehen, mit etwas Schwung beim Loslassen, mit zwei Fingern
+     * zoomen. Nach ein paar Sekunden Ruhe geht es von selbst zurück. Neben der Kugel wechselt Wischen wie gewohnt den Uhr-Stil.
      */
     #enableDragging() {
-        const point = e => e.touches ? e.touches[0] : e;
+        // Mitte der Finger und ihr Abstand (0 bei nur einem Finger oder der Maus)
+        const point = e => {
+            const [a, b] = e.touches || [e];
+            if (!b) return { x: a.clientX, y: a.clientY, spread: 0 };
+            return {
+                x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+                spread: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+            };
+        };
         const el = this.element;
         let drag = null, moved = false;
 
         const start = e => {
-            moved = false;
-            if (!this.gl || !this.globe || (e.touches && e.touches.length > 1)) return;
-            const { left, top } = el.getBoundingClientRect(), p = point(e), g = this.globe;
-            if (Math.hypot(p.clientX - left - g.cx, p.clientY - top - g.cy) > g.radius) return;
+            if (!this.gl || !this.globe) return;
+            const p = point(e);
+            if (p.spread) {
+                // Zoomen geht überall, auch wenn der erste Finger neben der Kugel lag
+                font_slider.cancelDrag();
+                moved = true;
+            } else {
+                moved = false;
+                const { left, top } = el.getBoundingClientRect(), g = this.globe;
+                if (Math.hypot(p.x - left - g.cx, p.y - top - g.cy) > g.radius) return;
+            }
             e.stopPropagation(); // sonst wechselt der Uhr-Stil
             cancelAnimationFrame(this.frame);
             clearTimeout(this.homeTimer);
             el.classList.add("landed");
-            drag = { x: p.clientX, y: p.clientY, time: performance.now(), vx: 0, vy: 0, way: 0, boosted: 0 };
+            drag = { ...p, time: performance.now(), vx: 0, vy: 0, way: 0, boosted: 0 };
         };
         const move = e => {
             if (!drag) return;
             e.stopPropagation();
             const p = point(e), now = performance.now(), dt = Math.max(1, now - drag.time);
-            const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+            const dx = p.x - drag.x, dy = p.y - drag.y;
+            if (p.spread && drag.spread) {
+                const [min, max] = EarthClock.#ZOOM;
+                this.zoom = Math.max(min, Math.min(max, this.zoom * p.spread / drag.spread));
+            }
             drag.way += Math.hypot(dx, dy);
             if (drag.way > 8) moved = true;
             // Geschwindigkeit geglättet, für den Schwung beim Loslassen
             const f = Math.min(1, dt / 50);
             drag.vx += (dx / dt - drag.vx) * f;
             drag.vy += (dy / dt - drag.vy) * f;
-            Object.assign(drag, { x: p.clientX, y: p.clientY, time: now });
+            Object.assign(drag, p, { time: now });
             this.#turnBy(dx, dy);
             if (now - drag.boosted > 300) { drag.boosted = now; boostFrameRate(1000); }
             // höchstens einmal pro Frame zeichnen
@@ -1634,6 +1665,11 @@ class EarthClock {
         const end = e => {
             if (!drag) return;
             e.stopPropagation();
+            if (e.touches && e.touches.length) {
+                // Ein Finger liegt noch: ohne Sprung und ohne Schwung vom Zoomen weiterdrehen
+                Object.assign(drag, point(e), { time: performance.now(), vx: 0, vy: 0 });
+                return;
+            }
             let { vx, vy } = drag;
             const resting = performance.now() - drag.time > 80; // Finger lag schon still
             drag = null;
@@ -1645,7 +1681,7 @@ class EarthClock {
                     vx *= brake; vy *= brake;
                     return Math.hypot(vx, vy) > 0.01;
                 });
-            } else if (!this.turn.lon && !this.turn.lat) {
+            } else if (!this.turn.lon && !this.turn.lat && this.zoom === 1) {
                 return;
             }
             clearTimeout(this.homeTimer);
@@ -1717,7 +1753,7 @@ class EarthClock {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
                 gl.uniform1i(gl.getUniformLocation(program, C.#TEXTURES[i]), i);
             });
-            this.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "star"]
+            this.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "fov", "star"]
                 .map(n => [n, gl.getUniformLocation(program, n)]));
             this.gl = gl;
             this.draw();
@@ -1731,9 +1767,11 @@ class EarthClock {
         if (!w || !h) return; // Uhr-Stil abgewählt
         const C = EarthClock, R = C.#R;
         // Kugel ragt vom unteren Rand herein: rund drei Viertel davon sind zu sehen
-        const radius = Math.min(h * 0.56, w * 0.46), cx = w / 2, cy = h * 0.16 + radius;
-
-        // Der Standort liegt etwas über der Kugelmitte, in der Mitte des sichtbaren Teils
+        const base = Math.min(h * 0.56, w * 0.46), cx = w / 2, radius = base * this.zoom;
+        // Der Standort liegt etwas über der Kugelmitte, in der Mitte des sichtbaren Teils.
+        // Gezoomt wird um diesen Punkt, damit er im Bild bleibt.
+        const above = Math.sin(24 * R);
+        const cy = h * 0.16 + base * (1 - above) + radius * above;
         const loc = this.location;
         const lon = loc ? loc.lon : -now.getTimezoneOffset() / 4;
         const lat = loc ? Math.max(-50, Math.min(35, loc.lat - 24)) : 20;
@@ -1770,6 +1808,7 @@ class EarthClock {
         gl.uniformMatrix3fv(u.view, false, [...east, ...north, ...front]);
         gl.uniform3fv(u.sun, toScreen(sun.dec, sun.lon));
         gl.uniform1f(u.drift, now.getTime() / 864e5 / 20 % 1); // einmal herum in 20 Tagen
+        gl.uniform1f(u.fov, 0.8 * this.zoom); // Sterne sind so weit weg, dass Zoomen sie nicht verändert
         gl.uniform1f(u.star, h * dpr / 22);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
