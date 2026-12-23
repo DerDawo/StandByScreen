@@ -206,7 +206,7 @@ class DisplaySettings(context: Context) {
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
          * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, der Himmel (früher „Wetter“) als siebter, die Erde als achter.
          */
-        val FONTS = listOf("Nunito", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde")
+        val FONTS = listOf("Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde")
         val FONT_FILES = listOf(
             "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null
         )

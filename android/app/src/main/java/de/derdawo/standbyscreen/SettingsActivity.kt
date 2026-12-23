@@ -163,7 +163,7 @@ class SettingsActivity : Activity() {
 
     private fun title() = when (page) {
         PAGE_STYLE -> "Uhr-Stile"
-        PAGE_ROTATION -> "Nunito"
+        PAGE_ROTATION -> "Verspielt"
         PAGE_CALENDAR -> "Kalender"
         PAGE_WEATHER -> "Himmel"
         PAGE_WORLDMAP -> "Weltkarte"
@@ -273,7 +273,7 @@ class SettingsActivity : Activity() {
 
         // Einstellungen je Stil als Unterseiten, damit alle Zeilen gleich hoch bleiben.
         group("Einstellungen je Stil") {
-            addView(ui.navRow(R.drawable.ic_rotate, "Nunito",
+            addView(ui.navRow(R.drawable.ic_rotate, "Verspielt",
                 if (clock.rotation) "Ziffern verdreht · " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval)
                 else "Ziffern gerade") { open(PAGE_ROTATION) })
             addView(ui.navRow(R.drawable.ic_cloud, "Kalender",
@@ -487,7 +487,7 @@ class SettingsActivity : Activity() {
                 }
             })
         }
-        note("Dreht die Ziffern der Nunito-Uhr leicht und spielerisch schräg und wechselt die Lage im gewählten " +
+        note("Dreht die Ziffern der verspielten Uhr leicht und spielerisch schräg und wechselt die Lage im gewählten " +
             "Intervall. Ist es aus, stehen die Ziffern gerade.")
     }
 
