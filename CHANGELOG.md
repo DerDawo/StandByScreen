@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 206
+
+*24. Dezember 2026 · Version 1.0.0-dev.206*
 
 ### Verbessert
 - **Erde:** Der Mond ist jetzt eine echte 3D-Kugel mit Kratern. Drehst du die Erde,
