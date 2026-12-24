@@ -7,6 +7,16 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Einfachere Rotation bei „Verspielt“:** Statt eines Intervalls gibt es jetzt zwei
+  Möglichkeiten. Bei „Jede Minute“ (Standard) kippen die Ziffern mit jedem
+  Minutenwechsel in eine neue Lage, bei „Fließend“ pendeln sie ständig sanft hin und
+  her. Antippen der Uhr verdreht die Ziffern in beiden Fällen sofort neu.
+
+---
+
 ## Build 197
 
 *23. Dezember 2026 · Version 1.0.0-dev.197*
