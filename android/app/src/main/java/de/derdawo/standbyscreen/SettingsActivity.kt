@@ -42,6 +42,7 @@ class SettingsActivity : Activity() {
         const val PAGE_WEATHER = "weather"
         const val PAGE_WORLDMAP = "worldmap"
         const val PAGE_EARTH = "earth"
+        const val PAGE_ORBIT = "orbit"
         const val PAGE_PHOTOS = "photos"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
@@ -52,6 +53,7 @@ class SettingsActivity : Activity() {
         private const val REQ_MAP_LOCATION = 44
         private const val REQ_WEATHER_LOCATION = 81
         private const val REQ_EARTH_LOCATION = 85
+        private const val REQ_ORBIT_LOCATION = 86
         private const val REQ_PHOTOS = 49
 
         fun intent(context: Context, page: String) =
@@ -138,6 +140,10 @@ class SettingsActivity : Activity() {
             prefs.earthLocationEnabled = false
             Toast.makeText(this, "Ohne Standort zeigt die Erde deine Zeitzone.", Toast.LENGTH_SHORT).show()
         }
+        if (requestCode == REQ_ORBIT_LOCATION && !hasLocation()) {
+            prefs.orbitWeatherEnabled = false
+            Toast.makeText(this, "Ohne Standort kann „Orbit“ kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+        }
         build()
     }
 
@@ -168,6 +174,7 @@ class SettingsActivity : Activity() {
         PAGE_WEATHER -> "Himmel"
         PAGE_WORLDMAP -> "Weltkarte"
         PAGE_EARTH -> "Erde"
+        PAGE_ORBIT -> "Orbit"
         PAGE_PHOTOS -> "Galerie"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
@@ -188,6 +195,7 @@ class SettingsActivity : Activity() {
             PAGE_WEATHER -> buildWeather()
             PAGE_WORLDMAP -> buildWorldmap()
             PAGE_EARTH -> buildEarth()
+            PAGE_ORBIT -> buildOrbit()
             PAGE_PHOTOS -> buildPhotos()
             PAGE_COLORS -> buildColors()
             PAGE_DIM -> buildDim()
@@ -254,6 +262,7 @@ class SettingsActivity : Activity() {
                         DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
                         DisplaySettings.WEATHER_INDEX -> R.drawable.ic_weather_preview
                         DisplaySettings.EARTH_INDEX -> R.drawable.ic_earth_preview
+                        DisplaySettings.ORBIT_INDEX -> R.drawable.ic_orbit_preview
                         else -> R.drawable.ic_analog_preview
                     }
                 )
@@ -285,6 +294,8 @@ class SettingsActivity : Activity() {
                 if (weatherStyleOn()) "Mit Standort und Wetter" else "Ohne Standort") { open(PAGE_WEATHER) })
             addView(ui.navRow(R.drawable.ic_globe, "Erde",
                 if (earthLocationOn()) "Mit Standort" else "Ohne Standort") { open(PAGE_EARTH) })
+            addView(ui.navRow(R.drawable.ic_orbit, "Orbit",
+                orbitLabel(DisplaySettings.ORBIT_VIEWS, clock.orbitView) + if (orbitWeatherOn()) " · mit Wetter" else " · ohne Wetter") { open(PAGE_ORBIT) })
         }
     }
 
@@ -293,6 +304,8 @@ class SettingsActivity : Activity() {
     private fun weatherOn() = prefs.weatherEnabled && hasLocation()
     private fun weatherStyleOn() = prefs.weatherStyleEnabled && hasLocation()
     private fun mapLocationOn() = prefs.mapLocationEnabled && hasLocation()
+    private fun orbitWeatherOn() = prefs.orbitWeatherEnabled && hasLocation()
+    private fun orbitLabel(options: List<Pair<String, String>>, value: String) = options.first { it.first == value }.second
     private fun earthLocationOn() = prefs.earthLocationEnabled && hasLocation()
 
     private fun photoCountLabel(count: Int) = when {
@@ -360,6 +373,35 @@ class SettingsActivity : Activity() {
         }) }
         note("Dreht die Erde zu deinem ungefähren Standort und markiert ihn mit einem Punkt. Der Standort bleibt auf dem Gerät. " +
             "Ist es aus, zeigt die Erde die Seite mit deiner Zeitzone.")
+    }
+
+    /** Orbit: Aussehen des Sonnensystems und eigener Schalter fürs Wetter. */
+    private fun buildOrbit() {
+        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) =
+            ui.row(title, orbitLabel(options, current), iconRes = icon, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose(title, options, current) { onPick(it); build() }
+            }
+        group("Sonnensystem") {
+            addView(choice("Blickwinkel", R.drawable.ic_eye, DisplaySettings.ORBIT_VIEWS, clock.orbitView) { clock.orbitView = it })
+            addView(choice("Schweiflänge", R.drawable.ic_orbit, DisplaySettings.ORBIT_TAILS, clock.orbitTail) { clock.orbitTail = it })
+            addView(choice("Schweiffarbe", R.drawable.ic_palette, DisplaySettings.ORBIT_COLORS, clock.orbitColors) { clock.orbitColors = it })
+            addView(choice("Flug durchs All", R.drawable.ic_timer, DisplaySettings.ORBIT_SPEEDS, clock.orbitSpeed) { clock.orbitSpeed = it })
+            addView(ui.row("Planetennamen", onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose("Planetennamen", ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
+            })
+        }
+        note("Im Standby drehst du das Sonnensystem in der Mitte mit dem Finger und zoomst mit zwei Fingern. " +
+            "Tippst du einen Planeten an, fliegst du hin. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
+        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose("Wetter anzeigen", ON_OFF, orbitWeatherOn()) { on ->
+                prefs.orbitWeatherEnabled = on
+                pendingLocationRequest = if (on && !hasLocation()) REQ_ORBIT_LOCATION else null
+                build()
+            }
+        }) }
+        note("Zeigt oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
+            "die Wetterdaten kommen von Open-Meteo.")
+        add(ui.textButton("Aussehen auf Standard zurücksetzen") { clock.resetOrbit(); build() }, resetLp())
     }
 
     /** Foto-Ansicht (#49): Fotos über den System-Fotopicker, Benachrichtigungen mit Datenschutz-Stufe. */

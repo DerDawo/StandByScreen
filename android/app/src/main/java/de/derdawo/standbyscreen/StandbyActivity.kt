@@ -203,6 +203,10 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getWeatherLocation(): String = WeatherLocation.forWeatherStyle(this@StandbyActivity)
 
+        /** Wie [getLocation], aber für den Stil „Orbit“ mit eigenem Schalter. */
+        @JavascriptInterface
+        fun getOrbitLocation(): String = WeatherLocation.forOrbit(this@StandbyActivity)
+
         /**
          * Ungefährer Standort für die Weltkarte als "lat,lon" (eine Nachkommastelle, ~10 km),
          * leer wenn er in der App aus ist oder die Berechtigung fehlt; dann zeigt die Karte die Zeitzone.
@@ -222,11 +226,11 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getNotifications(): String = NotificationListener.json(this@StandbyActivity)
 
-        /** Laufende Musik für Galerie, Kalender, Weltkarte, Wetter und Erde (#63), siehe [MediaPlayback.json]. */
+        /** Laufende Musik für Galerie, Kalender, Weltkarte, Himmel, Erde und Orbit (#63), siehe [MediaPlayback.json]. */
         @JavascriptInterface
         fun getMedia(): String = MediaPlayback.json(this@StandbyActivity)
 
-        /** Knöpfe des Musikplayers in der Galerie: "toggle", "next" oder "prev". */
+        /** Knöpfe des Musikplayers in Galerie und Orbit: "toggle", "next" oder "prev". */
         @JavascriptInterface
         fun mediaAction(what: String) = MediaPlayback.action(this@StandbyActivity, what)
 

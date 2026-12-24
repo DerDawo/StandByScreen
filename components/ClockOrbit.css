@@ -1,0 +1,275 @@
+/* Orbit: Sonnensystem über den ganzen Bildschirm (WebGL, src/solar/solar.js), Uhr oben rechts,
+   links Wetter und Datum, darunter der Musikplayer. Maße in --u: 1 % der Höhe, auf schmaleren
+   Bildschirmen weniger, damit links und rechts nebeneinander passen. */
+#orbit {
+    /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
+    --c0: #ffffffdd;
+    --c1: #ffffffdd;
+    --c2: #ffffffdd;
+    --c3: #ffffffdd;
+    --c4: #ffffffdd;
+    --u: min(1dvh, .5dvw);
+    position: relative;
+    width: 100dvw;
+    height: 100dvh;
+    touch-action: none; /* Drehen und Wischen macht script.js */
+    background: #000;
+    color: #f1f1f5;
+    font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
+    font-weight: 700;
+    line-height: 1.25;
+    text-shadow: 0 0 calc(2 * var(--u)) #000;
+    overflow: hidden;
+}
+
+#orbit [hidden] {
+    display: none !important;
+}
+
+#orbit .or-space {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+#orbit .or-clock {
+    position: absolute;
+    right: calc(6 * var(--u) + env(safe-area-inset-right, 0px));
+    top: calc(4 * var(--u));
+    display: flex;
+    align-items: center;
+    font-size: calc(22 * var(--u));
+    line-height: 1;
+    letter-spacing: -.02em;
+}
+
+#orbit .or-clock .dg {
+    flex: none;
+    height: 1em;
+    /* etwas Luft, sonst wird die 4 rechts abgeschnitten */
+    padding-right: .04em;
+    margin-right: -.04em;
+    overflow: hidden;
+}
+
+#orbit .or-clock .dg b {
+    display: flex;
+    flex-direction: column;
+    font-weight: inherit;
+    transition: transform 1s cubic-bezier(.2, .7, .2, 1);
+    will-change: transform;
+}
+
+#orbit .or-clock .dg i {
+    font-style: normal;
+    height: 1em;
+    text-align: center;
+}
+
+#orbit .or-clock .colon {
+    transform: translateY(-.07em);
+    margin: 0 -.03em;
+    color: var(--c2);
+}
+
+/* Oben links: Wetter (falls eingeschaltet), darunter das Datum */
+#orbit .or-info {
+    position: absolute;
+    left: calc(6 * var(--u) + env(safe-area-inset-left, 0px));
+    top: calc(6 * var(--u));
+    white-space: nowrap;
+}
+
+#orbit .or-weather {
+    display: flex;
+    align-items: center;
+    gap: .28em;
+    font-size: calc(11 * var(--u));
+    line-height: 1;
+    margin-bottom: calc(2.6 * var(--u));
+}
+
+#orbit .or-weather svg {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    color: var(--c3);
+}
+
+#orbit .or-weather small {
+    margin-left: .3em;
+    font-size: calc(4.4 * var(--u));
+    line-height: 1.25;
+    color: #c4c4cf;
+}
+
+#orbit .or-weather small span {
+    display: block;
+}
+
+#orbit .or-date {
+    font-size: calc(4.8 * var(--u));
+    color: #a9a9b2;
+}
+
+#orbit .or-date b {
+    font-weight: inherit;
+    color: #f1f1f5;
+}
+
+/* Unten links: Cover, Titel, Interpret und Steuerung, nur wenn etwas läuft */
+#orbit .or-media {
+    position: absolute;
+    left: calc(6 * var(--u) + env(safe-area-inset-left, 0px));
+    bottom: calc(5 * var(--u));
+    width: calc(68 * var(--u));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: calc(3.4 * var(--u));
+    align-items: center;
+}
+
+#orbit .or-art,
+#orbit .or-art-empty {
+    grid-row: 1 / 3;
+    width: calc(21 * var(--u));
+    height: calc(21 * var(--u));
+    border-radius: calc(3 * var(--u));
+    object-fit: cover;
+}
+
+#orbit .or-art-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #22222a;
+    color: var(--c2);
+}
+
+#orbit .or-art-empty svg {
+    width: 45%;
+    height: 45%;
+}
+
+#orbit .or-mtxt {
+    align-self: end;
+    min-width: 0;
+}
+
+#orbit .or-mtxt b,
+#orbit .or-mtxt span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(4.4 * var(--u));
+    color: #b9b9c4;
+}
+
+#orbit .or-mtxt b {
+    font-size: calc(5 * var(--u));
+    font-weight: 800;
+    color: #fff;
+}
+
+/* Große Tippflächen, Symbol darin kleiner */
+#orbit .or-mbtns {
+    display: flex;
+    margin: 0 0 calc(-2 * var(--u)) calc(-3 * var(--u)); /* Symbole bündig mit Text und Cover */
+}
+
+#orbit .or-mbtns button {
+    width: calc(12 * var(--u));
+    height: calc(12 * var(--u));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #f4f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#orbit .or-mbtns button:active {
+    background: #ffffff1a;
+}
+
+#orbit .or-mbtns button:disabled {
+    opacity: .3;
+}
+
+#orbit .or-mbtns svg {
+    width: calc(6 * var(--u));
+    height: calc(6 * var(--u));
+}
+
+#orbit .or-mbtns [data-action="toggle"] svg {
+    width: calc(7.5 * var(--u));
+    height: calc(7.5 * var(--u));
+    color: var(--c2);
+}
+
+#orbit .or-media .i-pause,
+#orbit .or-media.playing .i-play {
+    display: none;
+}
+
+#orbit .or-media.playing .i-pause {
+    display: block;
+}
+
+/* Name des Planeten, zu dem man geflogen ist */
+#orbit .or-planet {
+    position: absolute;
+    left: 50%;
+    bottom: calc(6 * var(--u));
+    transform: translateX(-50%);
+    font-size: calc(4.2 * var(--u));
+    color: #c4c4cf;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+
+#orbit .or-planet b {
+    display: block;
+    font-size: 1.5em;
+    color: #fff;
+}
+
+#orbit .or-planet.on {
+    opacity: 1;
+}
+
+#orbit .or-names {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font-size: calc(3.4 * var(--u));
+    line-height: 1;
+    color: #dcdce6;
+}
+
+#orbit .or-names span {
+    position: absolute;
+    left: 0;
+    top: -.5em;
+}
+
+/* Beim Öffnen blendet alles ruhig ein, die Ziffern rollen hoch */
+#orbit .or-fade {
+    opacity: 0;
+    transition: opacity .8s ease;
+}
+
+#orbit.shown .or-fade {
+    opacity: 1;
+}
+
+.no-anim #orbit .dg b {
+    transition: none;
+}

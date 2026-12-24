@@ -1,6 +1,6 @@
 # Lumo – native Android-App
 
-Native Android-Hülle um die bestehende Web-App. Uhren (Verspielt, Analog, Kalender, Weltkarte, Ladebalken, Fotos, Himmel, Erde),
+Native Android-Hülle um die bestehende Web-App. Uhren (Verspielt, Analog, Kalender, Weltkarte, Ladebalken, Fotos, Himmel, Erde, Orbit),
 Farbpaletten, Ziffern-Rotation und Timeout-Abdunklung kommen 1:1 aus dem Repo-Root
 (`index.html`, `script.js`, `components/`, `src/`) und werden beim Build in die APK gepackt.
 Kein Hosting, keine PWA, läuft komplett offline.

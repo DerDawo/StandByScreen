@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau „Orbit“: Sonne mit Planeten, die Schweife hinter sich herziehen, daneben Sterne.
+     Gleiche Fläche (40×20, 64×32 dp) und Strichstärken wie die anderen Vorschauen.
+     Farbe kommt per imageTint -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="32dp"
+    android:viewportWidth="40" android:viewportHeight="20">
+    <!-- Sonne -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M14,7.2a2.8,2.8 0,1 1,0 5.6a2.8,2.8 0,1 1,0 -5.6z" />
+    <!-- Schweife -->
+    <path android:pathData="M13,4.2C18.5,3.2 21.6,6.4 20.8,10.6" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round" />
+    <path android:pathData="M8.4,15.2C15.5,19.6 26.5,16.4 28.4,8.6" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round" android:strokeAlpha="0.75" />
+    <path android:pathData="M22,2.2C30,3 35,8.4 33.6,16" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1" android:strokeLineCap="round" android:strokeAlpha="0.45" />
+    <!-- Planeten -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12.6,3.1a1.2,1.2 0,1 1,0 2.4a1.2,1.2 0,1 1,0 -2.4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M8,13.2a1.7,1.7 0,1 1,0 3.4a1.7,1.7 0,1 1,0 -3.4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M21.6,1a1.2,1.2 0,1 1,0 2.4a1.2,1.2 0,1 1,0 -2.4z" />
+    <!-- Sterne -->
+    <path android:pathData="M4,5H4.01M36.5,4.5H36.51M37.5,17H37.51M4.5,11H4.51" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round" />
+</vector>
