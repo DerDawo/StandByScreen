@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 206
+
+*24. Dezember 2026 · Version 1.0.0-dev.206*
 
 ### Verbessert
 - **Einfachere Rotation bei „Verspielt“:** Statt eines Intervalls gibt es jetzt zwei
