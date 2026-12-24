@@ -155,9 +155,10 @@ class DisplaySettings(context: Context) {
         get() = obj().optBoolean("randomRotationChangeEnabled", true)
         set(v) = edit { put("randomRotationChangeEnabled", v) }
 
-    var rotationInterval: Long
-        get() = obj().optLong("rotationIntervalTime", DEFAULT_INTERVAL)
-        set(v) = edit { put("rotationIntervalTime", v) }
+    /** Rotationsmodus: false = jede Minute neu verdrehen, true = fließend hin und her. */
+    var rotationGradual: Boolean
+        get() = obj().optString("rotationMode") == "gradual"
+        set(v) = edit { put("rotationMode", if (v) "gradual" else "once") }
 
     var dim: Boolean
         get() = obj().optBoolean("timeoutDarkenEnabled", true)
@@ -183,7 +184,7 @@ class DisplaySettings(context: Context) {
 
     fun resetRotation() = edit {
         put("randomRotationChangeEnabled", true)
-        put("rotationIntervalTime", DEFAULT_INTERVAL)
+        put("rotationMode", "once")
     }
 
     fun resetDim() = edit {

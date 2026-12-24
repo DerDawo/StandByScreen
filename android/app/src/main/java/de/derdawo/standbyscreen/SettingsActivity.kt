@@ -270,7 +270,7 @@ class SettingsActivity : Activity() {
         // Einstellungen je Stil als Unterseiten, damit alle Zeilen gleich hoch bleiben.
         group("Einstellungen je Stil") {
             addView(ui.navRow(R.drawable.ic_rotate, "Verspielt",
-                if (clock.rotation) "Ziffern verdreht · " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval)
+                if (clock.rotation) (if (clock.rotationGradual) "Ziffern pendeln fließend" else "Ziffern drehen sich jede Minute")
                 else "Ziffern gerade") { open(PAGE_ROTATION) })
             addView(ui.navRow(R.drawable.ic_cloud, "Kalender",
                 if (weatherOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_CALENDAR) })
@@ -301,6 +301,7 @@ class SettingsActivity : Activity() {
     private fun photoSummary() = photoCountLabel(PhotoStore.count(this)) +
         if (prefs.notificationMode == NotificationListener.MODE_OFF) " · ohne Benachrichtigungen" else " · mit Benachrichtigungen"
 
+    private val ROTATION_MODES = listOf(false to "Jede Minute", true to "Fließend")
     private val ON_OFF = listOf(true to "An", false to "Aus")
     private fun onOff(on: Boolean) = if (on) "An" else "Aus"
 
@@ -475,16 +476,19 @@ class SettingsActivity : Activity() {
                     build()
                 }
             })
-            addView(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval), enabled = on,
-                iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Neu verdrehen alle", DisplaySettings.CHANGE_INTERVALS, clock.rotationInterval) {
-                    clock.rotationInterval = it
+            addView(ui.row("Rotationsmodus", ROTATION_MODES.first { it.first == clock.rotationGradual }.second, enabled = on,
+                iconRes = R.drawable.ic_style, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose("Rotationsmodus", ROTATION_MODES, clock.rotationGradual,
+                    "Jede Minute: Mit jedem Minutenwechsel kippen die Ziffern in eine neue Lage. " +
+                        "Fließend: Sie pendeln ständig sanft hin und her.") {
+                    clock.rotationGradual = it
                     build()
                 }
             })
         }
-        note("Dreht die Ziffern der verspielten Uhr leicht und spielerisch schräg und wechselt die Lage im gewählten " +
-            "Intervall. Ist es aus, stehen die Ziffern gerade.")
+        note("Dreht die Ziffern der verspielten Uhr leicht und spielerisch schräg, jede Minute neu oder " +
+            "fließend hin und her. Antippen der Uhr verdreht sie sofort neu. Ist es aus, stehen die Ziffern gerade. " +
+            "Widgets drehen sich immer nur zum Minutenwechsel.")
     }
 
     private fun buildDim() {

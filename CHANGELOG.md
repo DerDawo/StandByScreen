@@ -1,196 +1,599 @@
 # Release Notes
 
-Alle Versionen von Lumo (früher StandByScreen), die neueste zuerst.
+Alle Builds von Lumo (früher StandByScreen), der neueste zuerst. Builds
+ohne sichtbare Änderung fehlen hier.
 
-Die Versionen vor 1.0.0 wurden nachträglich nummeriert, damals gab es noch keine
-Versions-Tags. Die Build-Nummern sind die Nummern der automatischen Builds.
+Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Neu seit 1.0.0 (Vorschau auf 1.1.0)
-
-*Seit 18. Dezember 2026 · ab Build 1.0.0-dev.38*
-
-Das bisher größte Update: sieben neue Uhr-Stile, Homescreen-Widgets, ein neues
-Icon und ein neuer Name.
+## Nächster Build
 
 ### Neu
-- **Die App heißt jetzt Lumo.** Name im Launcher, auf dem Startbildschirm, in
-  Benachrichtigungen und Einstellungen. Updates laufen wie gewohnt weiter.
-- **Neues App-Icon:** der Doppelpunkt der Uhr, als Adaptive Icon und ab
-  Android 13 auch als Themed Icon in den Farben des Hintergrundbilds.
-- **Uhr-Stil „Analog“:** eine analoge Uhr über den ganzen Bildschirm, als
-  abgerundetes Rechteck mit Strichen bis zum Rand und ohne Ziffern. Die Striche
-  laufen durch die Palettenfarben, die Zeiger gleiten beim Öffnen von 12 Uhr auf
-  die aktuelle Zeit. Ersetzt den Stil „Kenia“.
-- **Uhr-Stil „Kalender“:** große Uhr links, darüber Wetter und Akkustand, darunter
-  das Datum, rechts der aktuelle Monat. Das Wetter kommt über den ungefähren
-  Standort und lässt sich abschalten. Ersetzt den Stil „Six Caps“.
-- **Uhr-Stil „Weltkarte“:** eine Punktkarte der Welt mit Tag-Nacht-Grenze nach
-  dem echten Sonnenstand, auf Wunsch mit deinem ungefähren Standort. Funktioniert
-  komplett offline. Ersetzt den Stil „Badeen“.
-- **Uhr-Stil „Digital“:** zwei Balken laden sich am Bildschirmrand auf, außen die
-  Stunde, innen die Minute, in der Mitte 7-Segment-Ziffern mit Sekunden, jede
-  Ziffer in einer Palettenfarbe.
-- **Uhr-Stil „Galerie“:** eine Diashow deiner Fotos mit Datum, Uhr und bis zu
-  drei Benachrichtigungen daneben. Fotos werden über den System-Fotopicker
-  ausgewählt, ohne Zugriff auf die ganze Galerie. Wie viel von Benachrichtigungen
-  zu sehen ist, lässt sich einstellen; geheime Inhalte bleiben immer verborgen.
-- **Homescreen-Widgets** für Verspielt, Analog und Digital, frei skalierbar von 1×1
-  bis 6×6. Antippen öffnet den Standby mit genau dieser Uhr. Hintergrund-Deckkraft
-  und Farbpalette lassen sich je Widget einstellen. Die Widget-Auswahl zeigt eine
-  echte Vorschau.
-- **Was ist neu:** alle Release Notes jetzt auch in der App, auf dem Startscreen
-  unter „App“ und auf der Updates-Seite.
 - **Updates über Google Play:** Gibt es eine neue Version, bekommst du eine
   Benachrichtigung, und ein Tipp darauf öffnet Lumo in Google Play. Von selbst
   lädt die App nichts mehr herunter.
 - **Umzug zu Google Play:** Wer Lumo noch als Datei von GitHub installiert hat,
   bekommt einen Hinweis. Diese Version erhält keine Updates mehr. Installiere Lumo
   aus Google Play, richte es dort neu ein und deinstalliere danach die alte App.
-- **Musik bei Galerie, Kalender und Weltkarte:** Läuft Musik, zeigt die Galerie
-  neben den Benachrichtigungen einen kleinen Player mit Cover, Titel und Knöpfen
-  für Zurück, Pause und Weiter. Kalender und Weltkarte zeigen dezent, welcher
-  Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
 
+### Verbessert
+- **Einfachere Rotation bei „Verspielt“:** Statt eines Intervalls gibt es jetzt zwei
+  Möglichkeiten. Bei „Jede Minute“ (Standard) kippen die Ziffern mit jedem
+  Minutenwechsel in eine neue Lage, bei „Fließend“ pendeln sie ständig sanft hin und
+  her. Antippen der Uhr verdreht die Ziffern in beiden Fällen sofort neu.
+
+---
+
+## Build 197
+
+*23. Dezember 2026 · Version 1.0.0-dev.197*
+
+### Neu
+- **Rotationsmodus für „Verspielt“:** Die Ziffern können sich jetzt auch fließend
+  drehen, ganz langsam über das gewählte Intervall. Dann beginnt die nächste Drehung.
+  Wie bisher geht auch „Einmal pro Intervall“. Zu finden unter „Uhr-Stile › Verspielt“.
+
+---
+
+## Build 188
+
+*23. Dezember 2026 · Version 1.0.0-dev.188*
+
+### Verbessert
+- **Erde:** Weit hinter der Erde ziehen jetzt Sonne und Mond, dort, wo sie gerade
+  wirklich stehen, der Mond in seiner echten Phase. Die Uhrzeit steht oben rechts.
+
+---
+
+## Build 185
+
+*23. Dezember 2026 · Version 1.0.0-dev.185*
+
+### Verbessert
+- **Uhr-Stil „Verspielt“ (vorher „Nunito“):** Die Uhr mit den großen bunten Ziffern
+  hat einen neuen Namen, auch als Widget. Aussehen und Einstellungen bleiben gleich.
+
+---
+
+## Build 180
+
+*23. Dezember 2026 · Version 1.0.0-dev.180*
+
+### Verbessert
+- **Himmel:** Das Wetter bewegt sich. Wolken und Nebel ziehen, Regen und Schnee
+  fallen, bei Gewitter blitzt es.
+
+---
+
+## Build 179
+
+*23. Dezember 2026 · Version 1.0.0-dev.179*
+
+### Verbessert
+- **Erde:** Mit zwei Fingern kannst du heran- und herauszoomen. Nach ein paar
+  Sekunden geht es von selbst zurück.
+
+---
+
+## Build 174
+
+*23. Dezember 2026 · Version 1.0.0-dev.174*
+
+### Neu
+- **Uhr-Stil „Himmel“ (vorher „Wetter“):** der Himmel über dir, so wie er gerade
+  wirklich aussieht. Tagsüber wandert die Sonne ihre echte Bahn, im Sommer hoch und
+  lang, im Winter flach und kurz. Nachts stehen Sterne, Milchstraße und feine
+  Sternbilder da, wo sie am Himmel zu sehen sind, das auffälligste mit Namen. Der
+  Mond erscheint in seiner aktuellen Phase, wenn er über dem Horizont steht. Wolken,
+  Regen, Schnee, Nebel und Gewitter passen zum Wetter bei dir. Eine eigene Seite
+  unter „Uhr-Stile“ hat einen Schalter für Standort und Wetter. Ohne Standort steht
+  der Himmel ungefähr nach deiner Zeitzone.
+
+---
+
+## Build 171
+
+*23. Dezember 2026 · Version 1.0.0-dev.171*
+
+### Verbessert
+- **„Menü“ statt „Schließen“:** Der Knopf oben links im Standby bringt dich jetzt
+  immer ins Hauptmenü von Lumo, statt die App zu schließen. Ist das Handy gesperrt,
+  entsperrst du es vorher kurz.
+
+---
+
+## Build 168
+
+*23. Dezember 2026 · Version 1.0.0-dev.168*
+
+### Verbessert
+- **Erde:** Mit dem Finger kannst du die Erde samt Sternenhimmel frei drehen, nach
+  ein paar Sekunden dreht sie von selbst zurück.
+- Die Kugel ist größer im Bild, die blaue Atmosphäre leuchtet deutlicher, und die
+  Uhrzeit steht kleiner oben links.
+
+---
+
+## Build 163
+
+*23. Dezember 2026 · Version 1.0.0-dev.163*
+
+### Neu
+- **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit Atmosphäre,
+  Wolken und Sternen. Tag und Nacht liegen da, wo sie gerade wirklich sind, und auf
+  der Nachtseite leuchten die Städte. Auf Wunsch dreht sich die Erde zu deinem
+  ungefähren Standort und markiert ihn mit einem Punkt. Funktioniert komplett
+  offline.
+
+---
+
+## Build 157
+
+*21. Dezember 2026 · Version 1.0.0-dev.157*
+
+### Behoben
+- **Wetter-Stil ohne Wetter:** Kam die neue Uhr per Update an, bevor das App-Update
+  installiert war, blieb das Wetter weg. Bis dahin gilt jetzt der Wetter-Schalter
+  des Kalenders.
+
+---
+
+## Build 154
+
+*20. Dezember 2026 · Version 1.0.0-dev.154*
+
+### Verbessert
+- **Wetter-Stil:** eigene Seite unter „Uhr-Stile“ mit eigenem Wetter-Schalter,
+  unabhängig vom Kalender.
+
+---
+
+## Build 151
+
+*20. Dezember 2026 · Version 1.0.0-dev.151*
+
+### Neu
+- **Uhr-Stil „Wetter“:** ein Himmel, der zum Wetter und zur Tageszeit passt.
+  Darüber wandert die Sonne auf einem Bogen von Aufgang bis Untergang, nachts der
+  Mond. Unten stehen das Wetter für heute, was gerade läuft und der Akkustand.
+
+---
+
+## Build 148
+
+*20. Dezember 2026 · Version 1.0.0-dev.148*
+
+### Neu
 - **Auch flach liegend starten:** Unter „Automatisch starten › Lage“ startet der
   Standby auf Wunsch auch, wenn das Handy flach mit dem Display nach oben liegt,
   zum Beispiel auf einem Ladepad. Standard bleibt „Nur quer stehend“.
 - **Zeitplan:** Der Standby startet auf Wunsch nur zu bestimmten Zeiten von selbst,
   zum Beispiel von 21 bis 7 Uhr. Ein offener Standby bleibt nach dem Ende offen.
-- **Uhr-Stil „Himmel“ (vorher „Wetter“):** der Himmel über dir, so wie er gerade
-  wirklich aussieht. Tagsüber wandert die Sonne ihre echte Bahn, im Sommer hoch und
-  lang, im Winter flach und kurz. Nachts stehen Sterne, Milchstraße und feine
-  Sternbilder da, wo sie am Himmel zu sehen sind, das auffälligste mit Namen. Der
-  Mond erscheint in seiner aktuellen Phase, wenn er über dem Horizont steht. Dazu
-  passt das Wetter bei dir, in Bewegung: Wolken und Nebel ziehen, Regen und Schnee
-  fallen, bei Gewitter blitzt es. Unten stehen Uhr, Datum, Musik, Wetter und
-  Akkustand. Eine eigene Seite unter „Uhr-Stile“ hat einen Schalter für Standort und
-  Wetter. Ohne Standort steht der Himmel ungefähr nach deiner Zeitzone.
-- **Uhr-Stil „Erde“:** der Blick aus dem All auf die Erdkugel, mit leuchtend blauer
-  Atmosphäre, Wolken und Sternen, die Uhrzeit steht oben rechts. Weit dahinter
-  ziehen Sonne und Mond, dort, wo sie gerade wirklich stehen, der Mond in seiner
-  echten Phase. Tag und Nacht liegen da, wo sie gerade wirklich sind, und auf der
-  Nachtseite leuchten die Städte. Auf Wunsch dreht sich die Erde zu deinem
-  ungefähren Standort und markiert ihn mit einem Punkt. Mit dem Finger kannst du sie
-  samt Sternenhimmel frei drehen und mit zwei Fingern heran- und herauszoomen, nach
-  ein paar Sekunden geht es von selbst zurück. Funktioniert komplett offline.
 
 ### Verbessert
-- **Uhr-Stil „Verspielt“ (vorher „Nunito“):** Die Uhr mit den großen bunten Ziffern
-  hat einen neuen Namen, auch als Widget. Aussehen und Einstellungen bleiben gleich.
+- Die Einstellung „Automatik“ heißt jetzt „Automatisch starten“, mit den Punkten
+  „Beim Laden“, „Lage“ und „Zeitplan“, wie man es von anderen Handys kennt.
+
+---
+
+## Build 145
+
+*20. Dezember 2026 · Version 1.0.0-dev.145*
+
+### Behoben
+- Die App aus GitHub trägt wieder ihre frühere Signatur. Wer zwischendurch die
+  Version mit neuer Signatur installiert hatte, muss die App einmal neu installieren.
+
+---
+
+## 1.0.0
+
+*20. Dezember 2026 · Build 136*
+
+Die erste offizielle Version. Sie entspricht Build 135 und bringt alles aus den
+Builds 11 bis 135 mit: Updates direkt in der App, einen neuen Startscreen mit allen
+Einstellungen, den neuen Namen Lumo mit neuem Icon, die Uhr-Stile Analog, Kalender,
+Weltkarte, Digital und Galerie, Musik im Standby und Homescreen-Widgets.
+
+---
+
+## Build 135
+
+*20. Dezember 2026 · Version 1.0.0-dev.135*
+
+### Verbessert
 - **Farbpaletten als Liste:** Die Farben in den Einstellungen sehen jetzt aus wie
   die Uhr-Stile, mit Häkchen, Name und einer kleinen Farbvorschau rechts, statt
   als Kacheln.
+
+---
+
+## Build 132
+
+*20. Dezember 2026 · Version 1.0.0-dev.132*
+
+### Verbessert
 - **Weniger Akkuverbrauch im Standby:** Das Display läuft nur noch beim Öffnen,
   Wischen und Überblenden mit der höchsten Bildrate, sonst entscheidet das Handy
-  selbst. Die analoge Uhr und die Ladebalken-Uhr zeichnen sich deutlich seltener
-  neu, ohne dass es sichtbar ruckelt. Das Handy bleibt kühler und lädt auf dem
-  Ladepad schneller.
+  selbst. Die analoge Uhr und die Digital-Uhr zeichnen sich deutlich seltener neu,
+  ohne dass es sichtbar ruckelt. Das Handy bleibt kühler und lädt auf dem Ladepad
+  schneller.
+
+---
+
+## Build 129
+
+*20. Dezember 2026 · Version 1.0.0-dev.129*
+
+### Verbessert
+- **Digital-Widget:** Die Uhrzeit steht in einer Zeile, in schmalen 1×1- bis
+  1×6-Widgets die Stunden über den Minuten. Ab 4×2 wird sie nicht mehr größer. Der
+  innere Balken fällt weg, weil ein Widget keine Sekunden zeigen kann, und das 1×1
+  zeigt nur die Uhrzeit, ohne Balken und Striche.
+- **Nunito-Widget:** sieht jetzt aus wie die Uhr in der App, mit eng
+  überlappenden, leicht durchscheinenden Ziffern und weichem Schatten, auch in
+  der gestapelten Ansicht. Ab 4×2 wird die Schrift nicht mehr größer, und schmale
+  hohe Widgets zeigen einen Doppelpunkt statt eines Punkts.
+- Beide Widgets blenden zum Minutenwechsel sanft über, sodass neue Farben und
+  Drehungen nicht mehr hart umspringen.
+
+---
+
+## Build 120
+
+*20. Dezember 2026 · Version 1.0.0-dev.120*
+
+### Verbessert
+- **Aufgeräumtes Hauptmenü:** Die Statuskarte „Automatik aktiv“ und der Schalter
+  „Standby automatisch starten“ sind aus dem Hauptmenü verschwunden. Beides findest
+  du unter „Automatik“, und fehlt noch ein Einrichtungsschritt, steht das dort direkt
+  im Menü.
+
+---
+
+## Build 117
+
+*20. Dezember 2026 · Version 1.0.0-dev.117*
+
+### Verbessert
+- Auswahlseiten gleiten herein wie jede andere Unterseite und bleiben nach der Wahl
+  offen, bis du selbst zurückgehst.
+
+---
+
+## Build 114
+
+*20. Dezember 2026 · Version 1.0.0-dev.114*
+
+### Verbessert
+- **Eigene Auswahlseiten statt Pop-ups und Schalter:** Ob Intervall, An/Aus oder
+  Benachrichtigungen, jede Auswahl öffnet jetzt eine eigene Seite im Stil der App
+  mit einer Liste zum Antippen und einer kurzen Erklärung darunter. Die Wahl gilt
+  sofort.
+
+---
+
+## Build 111
+
+*20. Dezember 2026 · Version 1.0.0-dev.111*
+
+### Verbessert
+- **Uhr-Stile aufgeräumt:** Die Einstellungen für Nunito, Kalender, Weltkarte und
+  Galerie stecken jetzt in eigenen Unterseiten. Dort wählst du An oder Aus aus
+  einer Liste und bekommst mehr Erklärung, die Hauptseite bleibt übersichtlich.
+
+---
+
+## Build 108
+
+*20. Dezember 2026 · Version 1.0.0-dev.108*
+
+### Verbessert
+- Die Vorschaubilder der Uhr-Stile sind jetzt alle gleich groß, im selben Strich
+  gezeichnet und stehen sauber untereinander in einer Spalte.
+
+---
+
+## Build 105
+
+*20. Dezember 2026 · Version 1.0.0-dev.105*
+
+### Verbessert
 - **Direkt in die Handy-Einstellungen:** Auf der Seite „Automatik“ führt jetzt jede
   Zeile per Tippen zur passenden Seite in den Systemeinstellungen, auch wenn sie
   schon erledigt ist. Neu ist eine Zeile für die App-Info von Lumo, und auf
   Samsung-Handys öffnet ein Tipp die Liste „Nie in Standby versetzte Apps“.
   Wer Benachrichtigungen abgelehnt hat, landet beim nächsten Tippen direkt in den
   Einstellungen statt bei einem Knopf, der nichts tut.
-- **Einstellungsseiten im Stil des Hauptmenüs.** Alle Unterseiten sind jetzt in
-  Themenblöcke mit Überschrift gegliedert, jede Zeile hat ein kleines Icon.
-- **Aufgeräumtes Hauptmenü:** Die Statuskarte „Automatik aktiv“ und der Schalter
-  „Standby automatisch starten“ sind aus dem Hauptmenü verschwunden. Beides findest
-  du unter „Automatik“, und fehlt noch ein Einrichtungsschritt, steht das dort direkt
-  im Menü.
-- **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
-  Punkt im Hauptmenü.
-- Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
-- Die Vorschaubilder der Uhr-Stile sind jetzt alle gleich groß, im selben
-  Strich gezeichnet und stehen sauber untereinander in einer Spalte.
-- **Uhr-Stile aufgeräumt:** Die Einstellungen für Verspielt, Kalender, Weltkarte und
-  Galerie stecken jetzt in eigenen Unterseiten. Dort wählst du An oder Aus aus
-  einer Liste und bekommst mehr Erklärung, die Hauptseite bleibt übersichtlich.
-- **Eigene Auswahlseiten statt Pop-ups und Schalter:** Ob Intervall, An/Aus oder
-  Benachrichtigungen, jede Auswahl öffnet jetzt eine eigene Seite im Stil der App
-  mit einer Liste zum Antippen und einer kurzen Erklärung darunter. Sie gleitet
-  herein wie jede andere Unterseite, die Wahl gilt sofort, und die Seite bleibt
-  offen, bis du selbst zurückgehst.
-- Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
-  landet immer genau auf der nächsten Uhr.
-- **Digital-Widget:** Die Uhrzeit steht in einer Zeile, in schmalen 1×1- bis
-  1×6-Widgets die Stunden über den Minuten, und hat dieselben Proportionen wie
-  die Uhr in der App. Ab 4×2 wird sie nicht mehr größer, statt
-  in großen Widgets bis an den Rand zu reichen. Der innere Balken fällt weg,
-  weil ein Widget keine Sekunden zeigen kann. Das 1×1 zeigt nur die Uhrzeit,
-  ohne Balken und Striche.
-- **Verspielt-Widget:** sieht jetzt aus wie die Uhr in der App, mit eng
-  überlappenden, leicht durchscheinenden Ziffern und weichem Schatten, auch in
-  der gestapelten Ansicht. Ab 4×2 wird die Schrift nicht mehr größer, und schmale
-  hohe Widgets zeigen einen Doppelpunkt statt eines Punkts.
-- Verspielt- und Digital-Widget blenden zum Minutenwechsel sanft über, sodass neue
-  Farben und Drehungen nicht mehr hart umspringen.
+
+---
+
+## Build 102
+
+*20. Dezember 2026 · Version 1.0.0-dev.102*
+
+### Verbessert
+- **Digital-Widget:** Die Ziffern haben jetzt dieselben Proportionen wie die Uhr in
+  der App und wachsen gleichmäßig mit dem Widget, statt in großen Widgets bis an den
+  Rand zu reichen. Im 1×1 zeigt es nur noch die Balken, ohne Ziffern.
+
+---
+
+## Build 99
+
+*20. Dezember 2026 · Version 1.0.0-dev.99*
+
+### Verbessert
 - Lumo ist bereit für Google Play und auf dem Stand von Android 16. Die
   Zurück-Geste schließt den Standby auch dort wie gewohnt.
 
-- Die Einstellung „Automatik“ heißt jetzt „Automatisch starten“, mit den Punkten
-  „Beim Laden“, „Lage“ und „Zeitplan“, wie man es von anderen Handys kennt.
-- **„Menü“ statt „Schließen“:** Der Knopf oben links im Standby bringt dich jetzt
-  immer ins Hauptmenü von Lumo, statt die App zu schließen. Ist das Handy gesperrt,
-  entsperrst du es vorher kurz.
+---
+
+## Build 94
+
+*20. Dezember 2026 · Version 1.0.0-dev.94*
+
+### Verbessert
+- **Einstellungsseiten im Stil des Hauptmenüs:** Alle Unterseiten sind jetzt in
+  Themenblöcke mit Überschrift gegliedert, jede Zeile hat ein kleines Icon.
+- **Ziffern verdrehen** steht jetzt auf der Seite Uhr-Stile statt als eigener
+  Punkt im Hauptmenü.
+
+---
+
+## Build 93
+
+*20. Dezember 2026 · Version 1.0.0-dev.93*
+
+### Neu
+- **Musik bei Galerie, Kalender und Weltkarte:** Läuft Musik, zeigt die Galerie
+  neben den Benachrichtigungen einen kleinen Player mit Cover, Titel und Knöpfen
+  für Zurück, Pause und Weiter. Kalender und Weltkarte zeigen dezent, welcher
+  Titel gerade läuft. Dafür reicht der Benachrichtigungszugriff.
+
+---
+
+## Build 86
+
+*19. Dezember 2026 · Version 1.0.0-dev.86*
+
+### Neu
+- **Was ist neu:** alle Release Notes jetzt auch in der App, auf dem Startscreen
+  unter „App“ und auf der Updates-Seite.
+
+---
+
+## Build 80
+
+*19. Dezember 2026 · Version 1.0.0-dev.80*
+
+### Verbessert
+- **Update mit Fortschrittsanzeige:** Beim App-Update siehst du, wie weit der
+  Download ist (MB und Prozent), und der Knopf lässt sich währenddessen nicht
+  doppelt antippen.
+
+---
+
+## Build 77
+
+*19. Dezember 2026 · Version 1.0.0-dev.77*
+
+### Verbessert
+- Schönere Vorschaubilder in der Uhr-Auswahl, die wie die echten Uhren aussehen.
+- Neue Namen: „Ladebalken“ heißt jetzt „Digital“, „Fotos“ heißt „Galerie“.
+
+---
+
+## Build 74
+
+*19. Dezember 2026 · Version 1.0.0-dev.74*
 
 ### Behoben
-- **Himmel-Stil ohne Wetter:** Kam die neue Uhr per Update an, bevor das App-Update
-  installiert war, blieb das Wetter weg. Bis dahin gilt jetzt der Wetter-Schalter
-  des Kalenders.
-- Die App aus GitHub trägt wieder ihre frühere Signatur. Wer zwischendurch die Version
-  mit neuer Signatur installiert hatte, muss die App einmal neu installieren.
 - Der automatische Start beim kabellosen Laden im Querformat klappt jetzt
   zuverlässig, auch unter Android 15 und wenn das Handy erst verzögert sperrt.
 - Ein in den Hintergrund geschickter Standby gilt nicht mehr dauerhaft als offen.
 
 ---
 
-## 1.0.0
+## Build 71
 
-*18. Dezember 2026 · Builds 1.0.0-dev.11 bis 1.0.0-dev.35*
-
-Die erste richtige Version: Die App aktualisiert sich selbst, hat einen neuen
-Startscreen und alle Einstellungen an einem Ort.
-
-### Neu
-- **Updates direkt in der App.** Kleine Änderungen kommen still im Hintergrund,
-  größere App-Updates installierst du mit einem Fingertipp.
-- **Splash-Screen** mit dem App-Icon beim Start, ohne künstliche Wartezeit.
-- **Neuer Startscreen** mit großem Knopf „Standby öffnen“, einer Status-Karte für
-  die Automatik und Hinweisen nur dann, wenn wirklich etwas fehlt.
-- **Alle Einstellungen im Startscreen**, sortiert nach „Uhr“ (Uhr-Stil, Farben,
-  Ziffern verdrehen, Abdunkeln) und „App“ (Automatik, Updates, Info).
-- **Mehrere Uhr-Stile gleichzeitig wählen:** im Standby wischst du nur durch die
-  Stile, die du ausgewählt hast.
-- **Automatik einstellbar:** wähle, ob der Standby beim Laden per Kabel, kabellos
-  oder bei beidem startet. Ein kurzer Text erklärt, wie es funktioniert.
-- **Versionsnummern** wie 1.0.0 statt Build-Nummern.
+*19. Dezember 2026 · Version 1.0.0-dev.71*
 
 ### Verbessert
-- Die App ist jetzt mit einem eigenen Schlüssel signiert, Play Protect warnt
-  nicht mehr vor der Installation.
+- Die Widget-Auswahl zeigt jetzt eine echte Vorschau der Widgets.
+
+---
+
+## Build 68
+
+*19. Dezember 2026 · Version 1.0.0-dev.68*
+
+### Neu
+- **Homescreen-Widgets** für Nunito, Analog und Ladebalken, frei skalierbar von
+  1×1 bis 6×6. Antippen öffnet den Standby mit genau dieser Uhr. Hintergrund-
+  Deckkraft und Farbpalette lassen sich je Widget einstellen.
+
+---
+
+## Build 64
+
+*19. Dezember 2026 · Version 1.0.0-dev.64*
+
+### Neu
+- **Die App heißt jetzt Lumo.** Name im Launcher, auf dem Startbildschirm, in
+  Benachrichtigungen und Einstellungen. Updates laufen wie gewohnt weiter.
+
+---
+
+## Build 61
+
+*18. Dezember 2026 · Version 1.0.0-dev.61*
+
+### Neu
+- **Uhr-Stil „Fotos“:** eine Diashow deiner Fotos mit Datum, Uhr und bis zu drei
+  Benachrichtigungen daneben. Fotos werden über den System-Fotopicker ausgewählt,
+  ohne Zugriff auf die ganze Galerie. Wie viel von Benachrichtigungen zu sehen ist,
+  lässt sich einstellen; geheime Inhalte bleiben immer verborgen.
+
+---
+
+## Build 58
+
+*18. Dezember 2026 · Version 1.0.0-dev.58*
+
+### Behoben
+- Auf Tablets sind die Uhren nicht mehr breiter als der Bildschirm, und Wischen
+  landet immer genau auf der nächsten Uhr.
+
+---
+
+## Build 55
+
+*18. Dezember 2026 · Version 1.0.0-dev.55*
+
+### Neu
+- **Uhr-Stil „Ladebalken“:** Zwei Balken laden sich am Bildschirmrand auf, außen
+  die Stunde, innen die Minute, in der Mitte 7-Segment-Ziffern mit Sekunden, jede
+  Ziffer in einer Palettenfarbe.
+
+---
+
+## Build 50
+
+*18. Dezember 2026 · Version 1.0.0-dev.50*
+
+### Neu
+- **Uhr-Stil „Weltkarte“:** eine Punktkarte der Welt mit Tag-Nacht-Grenze nach
+  dem echten Sonnenstand, auf Wunsch mit deinem ungefähren Standort. Funktioniert
+  komplett offline. Ersetzt den Stil „Badeen“.
+
+---
+
+## Build 47
+
+*18. Dezember 2026 · Version 1.0.0-dev.47*
+
+### Neu
+- **Uhr-Stil „Kalender“:** große Uhr links, darüber Wetter und Akkustand, darunter
+  das Datum, rechts der aktuelle Monat. Das Wetter kommt über den ungefähren
+  Standort und lässt sich abschalten. Ersetzt den Stil „Six Caps“.
+
+---
+
+## Build 44
+
+*18. Dezember 2026 · Version 1.0.0-dev.44*
+
+### Neu
+- **Uhr-Stil „Analog“:** eine analoge Uhr über den ganzen Bildschirm, als
+  abgerundetes Rechteck mit Strichen bis zum Rand und ohne Ziffern. Die Striche
+  laufen durch die Palettenfarben, die Zeiger gleiten beim Öffnen von 12 Uhr auf
+  die aktuelle Zeit. Ersetzt den Stil „Kenia“.
+
+---
+
+## Build 41
+
+*18. Dezember 2026 · Version 1.0.0-dev.41*
+
+### Neu
+- **Neues App-Icon:** der Doppelpunkt der Uhr, als Adaptive Icon und ab Android 13
+  auch als Themed Icon in den Farben des Hintergrundbilds.
+
+---
+
+## Build 35
+
+*18. Dezember 2026 · Version 1.0.0-dev.35*
+
+### Verbessert
+- **Updates ganz einfach:** Die Update-Seite zeigt nur noch „auf dem neuesten
+  Stand“ oder „Update verfügbar“ mit einem Knopf. Die Technik steht unter Info.
+- **Versionsnummern** wie 1.0.0 statt Build-Nummern.
+
+---
+
+## Build 32
+
+*18. Dezember 2026 · Version 1.0.0-dev.32*
+
+### Verbessert
+- Beim manuellen Öffnen ist der Schließen-Knopf sofort zu sehen und blendet sich
+  danach aus; beim automatischen Start nachts bleibt er weg.
+- Die Ziffern laufen beim Öffnen flüssig hoch, ohne Ruckeln, und die App nutzt die
+  höchste Bildwiederholrate des Displays.
+
+---
+
+## Build 29
+
+*18. Dezember 2026 · Version 1.0.0-dev.29*
+
+### Verbessert
+- **Automatik einstellbar:** Wähle, ob der Standby beim Laden per Kabel, kabellos
+  oder bei beidem startet. Ein kurzer Text erklärt, wie es funktioniert.
 - Der Standby startet immer nur bei gesperrtem Handy.
-- Beim manuellen Öffnen ist der Schließen-Knopf sofort zu sehen und blendet
-  sich danach aus; beim automatischen Start nachts bleibt er weg.
-- Die Ziffern laufen beim Öffnen flüssig hoch, ohne Ruckeln, und die App nutzt
-  die höchste Bildwiederholrate des Displays.
 - Einstellungen ohne Doppelungen und in Alltagssprache.
 
 ---
 
-## 0.5.0 – Erste Android-App
+## Build 24
 
-*26. bis 30. November 2026 · Builds 1 bis 8*
-
-Aus der Web-App wird eine native Android-App.
+*18. Dezember 2026 · Version 1.0.0-dev.24*
 
 ### Neu
-- **Android-App** zum Installieren als APK.
-- **Automatischer Standby:** liegt das Handy beim kabellosen Laden im
-  Querformat, startet die Uhr von selbst.
-- **Fester Download-Link** für die jeweils neueste Version.
+- **Mehrere Uhr-Stile gleichzeitig wählen:** Im Standby wischst du nur durch die
+  Stile, die du ausgewählt hast.
+
+---
+
+## Build 21
+
+*18. Dezember 2026 · Version 1.0.0-dev.21*
+
+### Neu
+- **Alle Einstellungen im Startscreen**, sortiert nach „Uhr“ (Uhr-Stil, Farben,
+  Ziffern verdrehen, Abdunkeln) und „App“ (Automatik, Updates, Info).
+- Im Standby wechselt Wischen den Uhr-Stil, Antippen zeigt kurz einen
+  Schließen-Knopf.
+
+---
+
+## Build 17
+
+*18. Dezember 2026 · Version 1.0.0-dev.17*
+
+### Neu
+- **Splash-Screen** mit dem App-Icon beim Start, ohne künstliche Wartezeit.
+- **Neuer Startscreen** mit großem Knopf „Standby öffnen“, einer Status-Karte für
+  die Automatik und Hinweisen nur dann, wenn wirklich etwas fehlt.
+
+---
+
+## Build 14
+
+*18. Dezember 2026 · Version 1.0.0-dev.14*
+
+### Verbessert
+- Die App ist jetzt mit einem eigenen Schlüssel signiert, Play Protect warnt
+  nicht mehr vor der Installation.
+
+---
+
+## Build 11
+
+*18. Dezember 2026 · Version 1.0.0-dev.11*
+
+### Neu
+- **Updates direkt in der App.** Kleine Änderungen kommen still im Hintergrund,
+  größere App-Updates installierst du mit einem Fingertipp.
+
+---
+
+## Build 8
+
+*30. November 2026*
 
 ### Behoben
 - Das Menü rutscht nicht mehr unter die Knöpfe und lässt sich auf kleinen
@@ -198,6 +601,20 @@ Aus der Web-App wird eine native Android-App.
 - Alle Menü-Einstellungen funktionieren, auch „Ziffern geraderücken“ und die
   Zurücksetzen-Knöpfe, und wirken sofort.
 - Einstellungen und die gewählte Uhr bleiben nach dem Schließen erhalten.
+
+---
+
+## Build 5
+
+*27. November 2026 · die erste Android-App*
+
+Aus der Web-App wird eine native Android-App.
+
+### Neu
+- **Android-App** zum Installieren als APK.
+- **Automatischer Standby:** Liegt das Handy beim kabellosen Laden im Querformat,
+  startet die Uhr von selbst.
+- **Fester Download-Link** für die jeweils neueste Version.
 
 ---
 
