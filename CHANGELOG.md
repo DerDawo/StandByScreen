@@ -7,13 +7,19 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Analoge Uhr:** Der Sekundenzeiger springt jetzt von Sekunde zu Sekunde, statt
+  gleichmäßig zu gleiten.
+
+---
+
 ## Build 216
 
 *24. Dezember 2026 · Version 1.0.0-dev.216*
 
 ### Verbessert
-- **Analoge Uhr:** Der Sekundenzeiger springt jetzt von Sekunde zu Sekunde, statt
-  gleichmäßig zu gleiten.
 - **Erde:** Der Mond ist jetzt eine echte 3D-Kugel mit Kratern. Drehst du die Erde,
   siehst du ihn von der Seite. Die Sterne liegen in mehreren Ebenen hintereinander und
   ziehen beim Drehen und Zoomen unterschiedlich schnell vorbei.
