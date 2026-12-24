@@ -17,6 +17,33 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
   bekommt einen Hinweis. Diese Version erhält keine Updates mehr. Installiere Lumo
   aus Google Play, richte es dort neu ein und deinstalliere danach die alte App.
 
+---
+
+## Build 219
+
+*24. Dezember 2026 · Version 1.0.0-dev.219*
+
+### Verbessert
+- **Analoge Uhr:** Der Sekundenzeiger springt jetzt von Sekunde zu Sekunde, statt
+  gleichmäßig zu gleiten.
+
+---
+
+## Build 216
+
+*24. Dezember 2026 · Version 1.0.0-dev.216*
+
+### Verbessert
+- **Erde:** Der Mond ist jetzt eine echte 3D-Kugel mit Kratern. Drehst du die Erde,
+  siehst du ihn von der Seite. Die Sterne liegen in mehreren Ebenen hintereinander und
+  ziehen beim Drehen und Zoomen unterschiedlich schnell vorbei.
+
+---
+
+## Build 206
+
+*24. Dezember 2026 · Version 1.0.0-dev.206*
+
 ### Verbessert
 - **Einfachere Rotation bei „Verspielt“:** Statt eines Intervalls gibt es jetzt zwei
   Möglichkeiten. Bei „Jede Minute“ (Standard) kippen die Ziffern mit jedem
