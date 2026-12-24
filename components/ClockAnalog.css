@@ -1,7 +1,7 @@
 /* Analoge Uhr über den ganzen Bildschirm (#24).
    Striche: einmal als SVG gezeichnet (statisch, wird nicht neu gemalt).
    Zeiger: HTML-Ebenen, die nur per transform bewegt werden. So verschiebt die GPU
-   fertige Ebenen, ohne Neuzeichnen, auch beim gleitenden Sekundenzeiger. */
+   fertige Ebenen, ohne Neuzeichnen. */
 #analog {
     /* Palettenfarben, setzt script.js (ohne Palette: weiß bzw. grau) */
     --p0: #ffffffdd;
