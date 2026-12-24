@@ -7,6 +7,19 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Orbit:** Ein neuer Uhr-Stil zeigt das Sonnensystem auf seinem Flug durchs Weltall. Die
+  neun Planeten (mit Pluto) ziehen leuchtende Schweife hinter sich her. Drehe die Ansicht in
+  der Mitte mit dem Finger, zoome mit zwei Fingern oder tippe einen Planeten an, um
+  hinzufliegen. Dazu gibt es Uhrzeit, Datum, Wetter und einen Musikplayer.
+- **Einstellungen für „Orbit“:** Blickwinkel, Schweiflänge, Schweiffarbe, Tempo,
+  Planetennamen und Wetter stellst du unter „Uhr-Stile › Orbit“ ein (dafür braucht es das
+  App-Update).
+
+---
+
 ## Build 219
 
 *24. Dezember 2026 · Version 1.0.0-dev.219*

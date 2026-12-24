@@ -1,6 +1,7 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
+import { SolarScene, PLANETS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -89,6 +90,7 @@ class App {
                 photo_clock.roll();
                 sky_clock.roll();
                 earth_clock.roll();
+                orbit_clock.roll();
                 weather.refresh();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
@@ -96,7 +98,7 @@ class App {
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, sky_clock, earth_clock];
+        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, sky_clock, earth_clock, orbit_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -128,6 +130,7 @@ class App {
             photo_clock.applyNoPalette();
             sky_clock.applyNoPalette();
             earth_clock.applyNoPalette();
+            orbit_clock.applyNoPalette();
             return
         }
 
@@ -140,6 +143,7 @@ class App {
         photo_clock.applyColorPalette();
         sky_clock.applyColorPalette();
         earth_clock.applyColorPalette();
+        orbit_clock.applyColorPalette();
     }
 
 }
@@ -160,10 +164,12 @@ class Settings {
         ["#ff0a54dd", "#ff477edd", "#ff5c8add", "#ff7096dd", "#ff85a1dd"], //pink
         ["#ffee70dd", "#ffec5cdd", "#ffe747dd", "#ffe433dd", "#ffdd1fdd"] //yellow
     ]
+    // Uhr-Stil „Orbit“; view, tail und speed sind Schlüssel aus src/solar/solar.js, colors "planets" oder "clock"
+    #orbit = { view: "tilted", tail: "short", speed: "fast", colors: "planets", names: false };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde", "Orbit"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
 
     constructor() {
 
@@ -185,6 +191,7 @@ class Settings {
         this.fonts = this.#fonts; // predefined fonts
         this.fontIndex = 0;
         this.activeFonts = this.fonts.map(() => 1); // alle Uhr-Stile im Wischen
+        this.orbit = { ...this.#orbit };
         this.load();
     }
 
@@ -204,6 +211,7 @@ class Settings {
             colorPaletteId: this.colorPaletteId,
             fontIndex: this.fontIndex,
             activeFonts: this.activeFonts,
+            orbit: this.orbit,
         };
     }
 
@@ -258,6 +266,14 @@ class Settings {
         if (Array.isArray(data.activeFonts) && data.activeFonts.length <= this.fonts.length
             && data.activeFonts.some(v => v === 1)) {
             this.activeFonts = this.fonts.map((_, i) => i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
+        }
+        if (data.orbit && typeof data.orbit === "object") {
+            const { view, tail, speed, colors, names } = data.orbit;
+            if (Object.hasOwn(VIEWS, view)) this.orbit.view = view;
+            if (Object.hasOwn(TAILS, tail)) this.orbit.tail = tail;
+            if (Object.hasOwn(SPEEDS, speed)) this.orbit.speed = speed;
+            if (colors === "planets" || colors === "clock") this.orbit.colors = colors;
+            this.orbit.names = bool(names, this.orbit.names);
         }
     }
 
@@ -444,6 +460,7 @@ class FontSlider {
         analog_clock.wake();
         loadbar_clock.wake();
         photo_clock.wake();
+        orbit_clock.wake();
     }
 
     /** Nicht sichtbare Uhr-Stile während des ersten Hochlaufens nicht zeichnen. */
@@ -480,7 +497,7 @@ class FontSlider {
         this.setSlidePositionByIndex()
     }
 
-    /** Wischen abbrechen, ohne die Uhr zu wechseln (ein zweiter Finger zoomt die Erde). */
+    /** Wischen abbrechen, ohne die Uhr zu wechseln (ein zweiter Finger zoomt Erde oder Orbit). */
     cancelDrag() {
         if (!this.isDragging) return;
         cancelAnimationFrame(this.animationID);
@@ -507,6 +524,7 @@ class FontSlider {
         analog_clock.wake();
         loadbar_clock.wake();
         photo_clock.wake();
+        orbit_clock.wake();
         sky_clock.draw();
     }
 }
@@ -1948,6 +1966,277 @@ class EarthClock {
 }
 
 /**
+ * Orbit: das Sonnensystem fliegt durchs Weltall, die Planeten ziehen Schweife hinter sich her
+ * (src/solar/solar.js). Oben rechts die Uhr, links Wetter, Datum und Musikplayer. In der Mitte dreht
+ * ein Finger die Ansicht, zwei Finger zoomen überall, Antippen fliegt zu einem Planeten. Nach ein paar
+ * Sekunden Ruhe geht es von selbst zurück. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
+ */
+class OrbitClock {
+    static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    static #TURN_AREA = [0.27, 0.8]; // Teil der Breite, in dem ein Finger dreht statt den Stil zu wechseln
+    // Der Flug ist gemächlich, dafür reichen ~33 Bilder pro Sekunde, abgedunkelt noch weniger (#74)
+    static #FRAME_MS = 30;
+    static #DIMMED_FRAME_MS = 66;
+
+    constructor() {
+        this.element = $id("orbit");
+        this.clock = this.element.querySelector(".or-clock");
+        this.date = this.element.querySelector(".or-date");
+        this.weather = this.element.querySelector(".or-weather");
+        this.planet = this.element.querySelector(".or-planet");
+        this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
+        this.running = false;
+        this.ready = false;
+        this.data = null;
+        this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const { view, tail, speed, names } = settings.orbit;
+        this.scene = new SolarScene(this.element.querySelector(".or-space"), { view, tail, speed });
+        this.names = names ? PLANETS.map(p => {
+            const label = document.createElement("span");
+            label.textContent = p.name;
+            return label;
+        }) : [];
+        this.element.querySelector(".or-names").append(...this.names);
+
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
+        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+
+        this.#enableGestures(); // vor clockClicked, damit Drehen nicht als Antippen zählt
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => this.wake());
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.updateTime(); this.wake(); } });
+        this.calm.addEventListener("change", () => this.wake());
+        this.player = new MediaPlayer(this.element.querySelector(".or-media"), "or");
+        weather.subscribe(w => { this.data = w; this.#showWeather(); });
+        this.#updateDate(new Date());
+    }
+
+    roll() {
+        this.started = true;
+        this.updateTime();
+        // Die 3D-Szene nur vorbereiten, wenn der Stil gewählt ist, und ohne das Hochlaufen einer anderen Uhr zu stören
+        if (font_slider.fontIds.includes(ORBIT_INDEX)) {
+            if (font_slider.fontIds[font_slider.currentIndex] === ORBIT_INDEX) this.#setup();
+            else setTimeout(() => this.#setup(), 1300);
+        }
+        this.element.classList.add("shown");
+    }
+
+    #setup() {
+        try {
+            this.ready = this.scene.setup();
+        } catch (e) {
+            console.warn("Orbit: WebGL nicht verfügbar", e);
+        }
+        this.scene.draw(); // liegt schon bereit, wenn man herüberwischt
+        this.wake();
+    }
+
+    updateTime() {
+        const now = new Date();
+        if (this.started) {
+            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        }
+        this.#updateDate(now);
+        this.#showWeather();
+    }
+
+    #updateDate(d) {
+        const C = OrbitClock;
+        const day = C.#DAYS[d.getDay()], date = `${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+        if (this.date.dataset.text === day + date) return;
+        this.date.dataset.text = day + date;
+        const b = document.createElement("b");
+        b.textContent = day;
+        this.date.replaceChildren(b, ` ${date}`);
+    }
+
+    #showWeather() {
+        const w = weather.forOrbit ? this.data : null;
+        this.weather.hidden = !w;
+        if (!w) return;
+        const [icon, text] = WeatherService.describe(w.code, w.day !== false), minus = WeatherService.minus;
+        this.weather.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><b></b><small><span></span><span></span></small>`;
+        this.weather.querySelector("b").textContent = `${minus(w.temp)}°`;
+        const [first, second] = this.weather.querySelectorAll("small span");
+        first.textContent = text;
+        second.textContent = `${minus(w.hi)}° / ${minus(w.lo)}°`;
+    }
+
+    // ---- Ablauf ----
+
+    /** Läuft nur, solange der Stil zu sehen ist (spart Akku bei den anderen Uhren). */
+    isVisible() {
+        if (document.hidden || !this.ready) return false;
+        if (font_slider.isDragging) return font_slider.fontIds.includes(ORBIT_INDEX);
+        return font_slider.fontIds[font_slider.currentIndex] === ORBIT_INDEX;
+    }
+
+    wake() {
+        if (this.running || !this.isVisible()) return;
+        this.running = true;
+        let last = performance.now();
+        const frame = now => {
+            if (!this.isVisible()) { this.running = false; return; }
+            const scene = this.scene;
+            scene.step(Math.min(0.1, Math.max(0, now - last) / 1000), !this.calm.matches);
+            last = now;
+            scene.draw();
+            this.#showNames();
+            this.planet.classList.toggle("on", scene.target >= 0);
+            const pause = timeout_overlay.isVisible ? OrbitClock.#DIMMED_FRAME_MS : OrbitClock.#FRAME_MS;
+            if (scene.busy || font_slider.isDragging) requestAnimationFrame(frame);
+            else setTimeout(() => requestAnimationFrame(frame), pause - 8);
+        };
+        requestAnimationFrame(frame);
+    }
+
+    /** Namen neben den Planeten. Wo sich zwei überdecken würden, bleibt nur der des größeren. */
+    #showNames() {
+        if (!this.names.length) return;
+        const size = this.element.clientHeight * 0.034, taken = [];
+        const places = this.scene.places().map((p, i) => ({ ...p, i })).sort((a, b) => PLANETS[b.i].r - PLANETS[a.i].r);
+        for (const { x, y, radius, ahead, i } of places) {
+            const left = x + Math.max(size / 2, radius + size / 4);
+            const free = ahead && i !== this.scene.target && taken.every(t => Math.abs(t.left - left) > size * 4.2 || Math.abs(t.y - y) > size * 1.2);
+            this.names[i].hidden = !free;
+            if (!free) continue;
+            taken.push({ left, y });
+            this.names[i].style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        }
+    }
+
+    // ---- Finger ----
+
+    #flyTo(index) {
+        this.scene.flyTo(index);
+        boostFrameRate(2500);
+        if (index >= 0) {
+            const b = document.createElement("b");
+            b.textContent = PLANETS[index].name;
+            this.planet.replaceChildren(b, `Ein Umlauf dauert ${PLANETS[index].year}`);
+        }
+        this.wake();
+    }
+
+    #enableGestures() {
+        // Mitte der Finger und ihr Abstand (0 bei nur einem Finger oder der Maus)
+        const point = e => {
+            const [a, b] = e.touches || [e];
+            if (!b) return { x: a.clientX, y: a.clientY, spread: 0 };
+            return {
+                x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+                spread: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+            };
+        };
+        const el = this.element;
+        let drag = null, moved = false;
+
+        const start = e => {
+            const p = point(e);
+            if (!p.spread) moved = false; // auch auf einem Knopf, sonst verschluckt der Klick nach dem Zoomen
+            if (!this.ready || e.target.closest("button")) return;
+            if (p.spread) {
+                // Zoomen geht überall, auch wenn der erste Finger am Rand lag
+                font_slider.cancelDrag();
+                moved = true;
+            } else {
+                const { left, width } = el.getBoundingClientRect(), share = (p.x - left) / width;
+                if (share < OrbitClock.#TURN_AREA[0] || share > OrbitClock.#TURN_AREA[1]) return;
+            }
+            e.stopPropagation(); // sonst wechselt der Uhr-Stil
+            this.scene.touch(true);
+            drag = { ...p, time: performance.now(), vx: 0, vy: 0, way: 0, boosted: 0 };
+            this.wake();
+        };
+        const move = e => {
+            if (!drag) return;
+            e.stopPropagation();
+            const p = point(e), now = performance.now(), dt = Math.max(1, now - drag.time);
+            const dx = p.x - drag.x, dy = p.y - drag.y;
+            if (p.spread && drag.spread) this.scene.zoomBy(p.spread / drag.spread);
+            drag.way += Math.hypot(dx, dy);
+            if (drag.way > 8) moved = true;
+            // Geschwindigkeit geglättet, für den Schwung beim Loslassen
+            const f = Math.min(1, dt / 50);
+            drag.vx += (dx / dt - drag.vx) * f;
+            drag.vy += (dy / dt - drag.vy) * f;
+            Object.assign(drag, p, { time: now });
+            if (moved) this.scene.turnBy(dx, dy);
+            if (now - drag.boosted > 300) { drag.boosted = now; boostFrameRate(1000); }
+        };
+        const end = e => {
+            if (!drag) return;
+            e.stopPropagation();
+            if (e.touches && e.touches.length) {
+                // Ein Finger liegt noch: ohne Sprung und ohne Schwung vom Zoomen weiterdrehen
+                Object.assign(drag, point(e), { time: performance.now(), vx: 0, vy: 0 });
+                return;
+            }
+            this.scene.touch(false);
+            if (moved) {
+                timeout_overlay.reset(); // zählt wie ein Antippen: nicht gleich abdunkeln
+                const resting = performance.now() - drag.time > 80; // Finger lag schon still
+                if (!resting) this.scene.spin = [drag.vx * 1000, drag.vy * 1000];
+                boostFrameRate(1500);
+            }
+            drag = null;
+        };
+
+        el.addEventListener("touchstart", start, { passive: true });
+        el.addEventListener("touchmove", move, { passive: true });
+        el.addEventListener("touchend", end);
+        el.addEventListener("touchcancel", end);
+        el.addEventListener("mousedown", start);
+        el.addEventListener("mousemove", move);
+        el.addEventListener("mouseup", end);
+        el.addEventListener("mouseleave", end);
+        el.addEventListener("wheel", e => {
+            if (!this.ready) return;
+            this.scene.touch(false);
+            this.scene.zoomBy(Math.exp(-e.deltaY * 0.0015));
+        }, { passive: true });
+        // Nach dem Drehen ist das Loslassen kein Antippen (würde die Farbe wechseln). Antippen eines
+        // Planeten fliegt hin, danach führt jedes Antippen daneben zurück.
+        el.addEventListener("click", e => {
+            if (moved) { moved = false; e.stopImmediatePropagation(); return; }
+            if (!this.ready || e.target.closest("button")) return;
+            const { left, top } = el.getBoundingClientRect();
+            const planet = this.scene.planetAt(e.clientX - left, e.clientY - top);
+            if (planet < 0 && this.scene.target < 0) return;
+            e.stopImmediatePropagation();
+            timeout_overlay.reset();
+            if (planet !== this.scene.target) this.#flyTo(planet);
+        }, true);
+    }
+
+    // ---- Farben ----
+
+    applyColorPalette() {
+        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#color(Array(5).fill(settings.noPalette));
+    }
+
+    #color(palette) {
+        palette.forEach((c, i) => this.element.style.setProperty(`--c${i}`, c));
+        this.scene.palette = settings.orbit.colors === "clock" ? palette.map(toRgb) : null;
+    }
+
+    clockClicked() {
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        menu_button.show();
+    }
+}
+
+/**
  * Uhr-Stil „Verspielt“. Die Ziffern stehen leicht schräg, Antippen würfelt eine neue Lage aus.
  * Rotationsmodus:
  * - "once": mit jeder Minute kippt jede Ziffer (mit kurzem Übergang) in eine neue Lage.
@@ -2405,7 +2694,9 @@ class PhotoClock {
         // Die App meldet neue oder weggewischte Benachrichtigungen sofort
         window.onNotificationsChanged = () => this.updateNotes();
         this.updateDate(new Date());
-        this.#initPlayer();
+        this.player = this.element.querySelector(".ph-media");
+        // Mit Player ist Platz für eine Benachrichtigung weniger
+        new MediaPlayer(this.player, "ph", () => this.updateNotes());
         this.updateNotes();
         this.next(true); // erstes Foto schon vor dem Hochlaufen bereitlegen
     }
@@ -2498,49 +2789,6 @@ class PhotoClock {
             this.queue = this.queue.filter(u => u !== url);
             this.wake();
         });
-    }
-
-    // ---- Musikplayer (#63) ----
-
-    #initPlayer() {
-        this.player = this.element.querySelector(".ph-media");
-        this.art = this.player.querySelector(".ph-art");
-        this.artEmpty = this.player.querySelector(".ph-art-empty");
-        this.mTitle = this.player.querySelector(".ph-mtxt b");
-        this.mArtist = this.player.querySelector(".ph-mtxt span");
-        this.buttons = {};
-        this.player.querySelectorAll("button").forEach(b => {
-            this.buttons[b.dataset.action] = b;
-            b.addEventListener("click", e => {
-                // Kein Farbwechsel und kein Menü-Button, nur die Abdunklung zurücksetzen
-                e.stopPropagation();
-                timeout_overlay.reset();
-                const what = b.dataset.action;
-                // Play/Pause sofort umschalten, die App bestätigt kurz danach
-                if (what === "toggle") this.player.classList.toggle("playing");
-                media.action(what);
-            });
-        });
-        media.subscribe(d => this.#showPlayer(d));
-    }
-
-    #showPlayer(d) {
-        const was = !this.player.hidden;
-        this.player.hidden = !d;
-        if (d) {
-            this.player.classList.toggle("playing", !!d.playing);
-            this.mTitle.textContent = String(d.title || "");
-            this.mArtist.textContent = String(d.artist || d.app || "");
-            const art = typeof d.art === "string" && d.art.startsWith("data:image/") ? d.art : "";
-            if (art) { if (this.art.getAttribute("src") !== art) this.art.src = art; }
-            else this.art.removeAttribute("src");
-            this.art.hidden = !art;
-            this.artEmpty.hidden = !!art;
-            this.buttons.prev.disabled = d.canPrev === false;
-            this.buttons.next.disabled = d.canNext === false;
-        }
-        // Mit Player ist Platz für eine Benachrichtigung weniger
-        if (was !== !!d) this.updateNotes();
     }
 
     // ---- Benachrichtigungen ----
@@ -2656,10 +2904,10 @@ function readBattery(cb) {
 }
 
 /**
- * Gemeinsamer Wetterdienst für Kalender und Himmel. Daten von Open-Meteo (ohne Konto) mit
+ * Gemeinsamer Wetterdienst für Kalender, Himmel und Orbit. Daten von Open-Meteo (ohne Konto) mit
  * dem ungefähren Standort aus der App, alle 30 Minuten neu, dazwischen aus dem Speicher.
  * Ohne Standort (Wetter in der App aus oder nicht erlaubt) bekommen die Uhren null.
- * Geladen wird nur, wenn Kalender oder Himmel unter den gewählten Uhr-Stilen sind.
+ * Geladen wird nur, wenn Kalender, Himmel oder Orbit unter den gewählten Uhr-Stilen sind.
  */
 class WeatherService {
     static #KEY = "standbyscreen-weather-v2";
@@ -2692,7 +2940,7 @@ class WeatherService {
         this.listeners.forEach(fn => fn(d));
     }
 
-    /** Standort aus der App als {lat, lon}; Kalender und Himmel haben je einen eigenen Schalter. */
+    /** Standort aus der App als {lat, lon}; Kalender, Himmel und Orbit haben je einen eigenen Schalter. */
     static #read(fn) {
         if (!nativeBridge || typeof nativeBridge[fn] !== "function") return null;
         try {
@@ -2719,9 +2967,19 @@ class WeatherService {
     /** Standort für den Stil „Himmel“, null wenn er abgewählt oder der Standort aus ist */
     get styleLocation() { return font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#styleLocation() : null; }
 
+    /** Standort für den Stil „Orbit“. Kennt die installierte App den Schalter noch nicht, gelten die der anderen Stile. */
+    static #orbitLocation() {
+        const own = nativeBridge && typeof nativeBridge.getOrbitLocation === "function";
+        return own ? WeatherService.#read("getOrbitLocation") : WeatherService.#styleLocation() || WeatherService.#read("getLocation");
+    }
+
+    /** Wetter im Stil „Orbit“ eingeschaltet (und Standort bekannt)? */
+    get forOrbit() { return font_slider.fontIds.includes(ORBIT_INDEX) && !!WeatherService.#orbitLocation(); }
+
     #location() {
         return (font_slider.fontIds.includes(CALENDAR_INDEX) ? WeatherService.#read("getLocation") : null)
-            || (font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#styleLocation() : null);
+            || (font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#styleLocation() : null)
+            || (font_slider.fontIds.includes(ORBIT_INDEX) ? WeatherService.#orbitLocation() : null);
     }
 
     #readCache() {
@@ -2857,6 +3115,53 @@ class MediaInfo {
     }
 }
 
+/**
+ * Musikplayer mit Cover, Titel, Interpret und Steuerung für Galerie und Orbit (#63), nur zu sehen,
+ * wenn etwas läuft. prefix = Anfang der Klassennamen im HTML, onToggle kommt beim Ein- und Ausblenden.
+ */
+class MediaPlayer {
+    constructor(element, prefix, onToggle = () => {}) {
+        this.element = element;
+        this.onToggle = onToggle;
+        this.art = element.querySelector(`.${prefix}-art`);
+        this.artEmpty = element.querySelector(`.${prefix}-art-empty`);
+        this.title = element.querySelector(`.${prefix}-mtxt b`);
+        this.artist = element.querySelector(`.${prefix}-mtxt span`);
+        this.buttons = {};
+        element.querySelectorAll("button").forEach(b => {
+            this.buttons[b.dataset.action] = b;
+            b.addEventListener("click", e => {
+                // Kein Farbwechsel und kein Menü-Button, nur die Abdunklung zurücksetzen
+                e.stopPropagation();
+                timeout_overlay.reset();
+                const what = b.dataset.action;
+                // Play/Pause sofort umschalten, die App bestätigt kurz danach
+                if (what === "toggle") element.classList.toggle("playing");
+                media.action(what);
+            });
+        });
+        media.subscribe(d => this.#show(d));
+    }
+
+    #show(d) {
+        const was = !this.element.hidden;
+        this.element.hidden = !d;
+        if (d) {
+            this.element.classList.toggle("playing", !!d.playing);
+            this.title.textContent = String(d.title || "");
+            this.artist.textContent = String(d.artist || d.app || "");
+            const art = typeof d.art === "string" && d.art.startsWith("data:image/") ? d.art : "";
+            if (art) { if (this.art.getAttribute("src") !== art) this.art.src = art; }
+            else this.art.removeAttribute("src");
+            this.art.hidden = !art;
+            this.artEmpty.hidden = !!art;
+            this.buttons.prev.disabled = d.canPrev === false;
+            this.buttons.next.disabled = d.canNext === false;
+        }
+        if (was !== !!d) this.onToggle();
+    }
+}
+
 class SyncedInterval {
     constructor(interval, callback, name) {
         this.interval = interval;
@@ -2917,6 +3222,7 @@ const LOADBAR_INDEX = 4;
 const PHOTOS_INDEX = 5;
 const WEATHER_INDEX = 6;
 const EARTH_INDEX = 7;
+const ORBIT_INDEX = 8;
 
 // font_slider instance
 const font_slider = new FontSlider();
@@ -2927,7 +3233,7 @@ const font_snackbar = new FontSnackBar();
 // laufende Musik (#63), vor den Uhren, die sich dafür anmelden
 const media = new MediaInfo();
 
-// gemeinsames Wetter für Kalender und Himmel, vor den Uhren, die sich dafür anmelden
+// gemeinsames Wetter für Kalender, Himmel und Orbit, vor den Uhren, die sich dafür anmelden
 const weather = new WeatherService();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) weather.refresh(); });
 
@@ -2940,6 +3246,7 @@ const loadbar_clock = new LoadbarClock();
 const photo_clock = new PhotoClock();
 const sky_clock = new SkyClock();
 const earth_clock = new EarthClock();
+const orbit_clock = new OrbitClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();
@@ -2956,7 +3263,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); media.refresh(); weather.refresh(); },
+    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); orbit_clock.updateTime(); media.refresh(); weather.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

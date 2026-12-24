@@ -76,6 +76,14 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("earth_location_enabled", v).apply()
 
     /**
+     * Wetter im Stil „Orbit“ zeigen (braucht den ungefähren Standort).
+     * Nie eingestellt: an, wenn schon Kalender oder „Himmel“ das Wetter zeigen.
+     */
+    var orbitWeatherEnabled: Boolean
+        get() = sp.getBoolean("orbit_weather_enabled", weatherEnabled || weatherStyleEnabled)
+        set(v) = sp.edit().putBoolean("orbit_weather_enabled", v).apply()
+
+    /**
      * Was die Foto-Ansicht von Benachrichtigungen zeigt (#49): aus, nur Anzahl je App,
      * Absender ohne Text (Standard) oder mit Text. Siehe [NotificationListener].
      */
@@ -160,6 +168,38 @@ class DisplaySettings(context: Context) {
         get() = obj().optString("rotationMode") == "gradual"
         set(v) = edit { put("rotationMode", if (v) "gradual" else "once") }
 
+    private fun orbit(key: String, options: List<Pair<String, String>>): String {
+        val v = obj().optJSONObject("orbit")?.optString(key)
+        return options.firstOrNull { it.first == v }?.first ?: options.first().first
+    }
+
+    private fun setOrbit(key: String, value: Any) = edit {
+        put("orbit", (optJSONObject("orbit") ?: JSONObject()).put(key, value))
+    }
+
+    /** Stil „Orbit“: Blickwinkel, Schweiflänge, Tempo und Schweiffarbe als Schlüssel, siehe [ORBIT_VIEWS] usw. */
+    var orbitView: String
+        get() = orbit("view", ORBIT_VIEWS)
+        set(v) = setOrbit("view", v)
+
+    var orbitTail: String
+        get() = orbit("tail", ORBIT_TAILS)
+        set(v) = setOrbit("tail", v)
+
+    var orbitSpeed: String
+        get() = orbit("speed", ORBIT_SPEEDS)
+        set(v) = setOrbit("speed", v)
+
+    var orbitColors: String
+        get() = orbit("colors", ORBIT_COLORS)
+        set(v) = setOrbit("colors", v)
+
+    var orbitNames: Boolean
+        get() = obj().optJSONObject("orbit")?.optBoolean("names", false) ?: false
+        set(v) = setOrbit("names", v)
+
+    fun resetOrbit() = edit { remove("orbit") }
+
     var dim: Boolean
         get() = obj().optBoolean("timeoutDarkenEnabled", true)
         set(v) = edit { put("timeoutDarkenEnabled", v) }
@@ -205,11 +245,12 @@ class DisplaySettings(context: Context) {
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, der Himmel (früher „Wetter“) als siebter, die Erde als achter.
+         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, der Himmel (früher „Wetter“) als siebter, die Erde als achter,
+         * „Orbit“ als neunter.
          */
-        val FONTS = listOf("Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde")
+        val FONTS = listOf("Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde", "Orbit")
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null
+            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null, null
         )
         const val CALENDAR_INDEX = 2
         const val WORLDMAP_INDEX = 3
@@ -217,6 +258,13 @@ class DisplaySettings(context: Context) {
         const val PHOTOS_INDEX = 5
         const val WEATHER_INDEX = 6
         const val EARTH_INDEX = 7
+        const val ORBIT_INDEX = 8
+
+        /** Auswahl für den Stil „Orbit“, Schlüssel wie in src/solar/solar.js. Der erste Eintrag ist der Standard. */
+        val ORBIT_VIEWS = listOf("tilted" to "Schräg", "side" to "Seitlich", "front" to "Von vorn", "behind" to "Hinterher")
+        val ORBIT_TAILS = listOf("short" to "Kurz", "medium" to "Mittel", "long" to "Lang")
+        val ORBIT_SPEEDS = listOf("fast" to "Schnell", "medium" to "Mittel", "slow" to "Langsam")
+        val ORBIT_COLORS = listOf("planets" to "Planeten", "clock" to "Uhrfarben")
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(
