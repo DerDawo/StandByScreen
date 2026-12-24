@@ -27,9 +27,6 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         // Sichtbare Version (SemVer) aus dem Git-Tag, gesetzt von der CI (android.yml)
         versionName = System.getenv("APP_VERSION_NAME") ?: "1.0.0-dev"
-        // Git-Tree-Hash von android/ (aus der CI). Daran erkennt die App, ob eine neuere
-        // APK wirklich nativen Code ändert oder nur die Web-App (die kommt ohne APK).
-        buildConfigField("String", "NATIVE_TREE", "\"${System.getenv("NATIVE_TREE") ?: ""}\"")
     }
 
     // Release-Schlüssel kommt aus der CI (GitHub-Secrets, siehe android.yml). Fehlt er
@@ -66,19 +63,19 @@ android {
         }
     }
 
-    // Zwei Verteilwege aus demselben Code:
-    //  - github: APK aus den GitHub-Releases, aktualisiert sich selbst (auch die APK)
-    //  - play:   App-Bundle (AAB) für Google Play. App-Updates kommen nur über Play, daher
-    //            ohne Selbst-Installation und ohne die Berechtigungen, die Play einschränkt
-    //            (siehe src/play/AndroidManifest.xml). Web-Updates gibt es weiter, aber nur,
-    //            wenn sie zum nativen Stand der installierten App passen.
+    // Zwei Varianten aus demselben Code:
+    //  - play:   App-Bundle (AAB) für Google Play, der eigentliche Verteilweg. Meldet neue
+    //            Versionen und führt dafür zu Google Play. Ohne die Berechtigungen, die Play
+    //            einschränkt (siehe src/play/AndroidManifest.xml).
+    //  - github: APK zum Testen und letzte Version für alle, die Lumo von GitHub haben:
+    //            aktualisiert sich nicht mehr, sondern weist auf Google Play hin.
     flavorDimensions += "store"
     productFlavors {
         create("github") {
             dimension = "store"
             isDefault = true
             buildConfigField("boolean", "PLAY_STORE", "false")
-            // Debug-Schlüssel wie bisher: Updates installieren sich über die vorhandene App
+            // Debug-Schlüssel wie bisher: installiert sich über die vorhandene App
             signingConfig = signingConfigs.getByName("debug")
         }
         create("play") {
@@ -113,4 +110,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Fragt Google Play nach neuen Versionen (UpdateSource.kt im Flavor play)
+    "playImplementation"("com.google.android.play:app-update:2.1.0")
 }

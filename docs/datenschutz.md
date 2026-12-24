@@ -23,9 +23,9 @@ Als geheim markierte Inhalte bleiben immer verborgen.
 Die App bekommt nur die gewählten Fotos, keinen Zugriff auf die ganze Galerie. Sie bleiben
 auf dem Gerät.
 
-**Updates.** Die App lädt kleine Updates der Anzeige von GitHub (github.com) herunter. Dabei
-sieht GitHub wie bei jedem Abruf einer Webseite deine IP-Adresse. Es werden keine weiteren
-Daten mitgeschickt.
+**Updates.** Die App fragt über die Google-Play-App auf deinem Gerät nach, ob es eine neue
+Version gibt, und zeigt dann einen Hinweis an. Heruntergeladen und installiert werden Updates
+von Google Play. Dafür gilt die [Datenschutzerklärung von Google](https://policies.google.com/privacy).
 
 ## Berechtigungen
 
@@ -41,5 +41,5 @@ den Android-Einstellungen löschst, sind sie weg.
 
 ## Kontakt
 
-Fragen zum Datenschutz kannst du als Issue im
-[GitHub-Repository](https://github.com/DerDawo/StandByScreen/issues) stellen.
+Fragen zum Datenschutz schickst du an die Kontakt-E-Mail-Adresse, die im Google-Play-Eintrag
+von Lumo steht.

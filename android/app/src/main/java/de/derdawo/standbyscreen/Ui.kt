@@ -13,7 +13,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 
 /**
@@ -80,12 +79,9 @@ class Ui(private val a: Activity) {
             orientation = LinearLayout.VERTICAL
             addView(text(title, 15f, if (enabled) TEXT else TEXT_DISABLED))
             if (!summary.isNullOrEmpty()) {
-                addView(text(summary, 13f, if (enabled) summaryColor else TEXT_DISABLED).apply { tag = SUMMARY }, lp(top = 2))
+                addView(text(summary, 13f, if (enabled) summaryColor else TEXT_DISABLED), lp(top = 2))
             }
         }
-
-    /** Wertzeile einer Zeile, z. B. um den Fortschritt live aufzufrischen. */
-    fun summaryOf(row: View) = row.findViewWithTag<TextView>(SUMMARY)
 
     private fun LinearLayout.clickable(onClick: () -> Unit) {
         background = rowRipple()
@@ -168,20 +164,6 @@ class Ui(private val a: Activity) {
         background = rounded(Color.rgb(44, 48, 45), 24)
     }
 
-    /** Fortschrittsbalken im Akzent-Grün; [fraction] `null` = unbestimmt (läuft hin und her). */
-    fun progressBar(fraction: Float?) = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
-        max = 1000
-        progressTintList = ColorStateList.valueOf(ACCENT)
-        progressBackgroundTintList = ColorStateList.valueOf(TONAL)
-        indeterminateTintList = ColorStateList.valueOf(ACCENT)
-        setFraction(fraction)
-    }
-
-    fun ProgressBar.setFraction(fraction: Float?) {
-        isIndeterminate = fraction == null
-        if (fraction != null) progress = (fraction * 1000).toInt()
-    }
-
     fun tonalButton(label: String, onClick: () -> Unit) = button(label, TONAL, TONAL_TEXT, 14f, onClick).apply {
         setPadding(dp(20), dp(10), dp(20), dp(10))
     }
@@ -228,7 +210,6 @@ class Ui(private val a: Activity) {
     }
 
     companion object {
-        private const val SUMMARY = "summary"
         // Grün aus dem App-Icon
         val ACCENT = Color.rgb(71, 158, 117)
         /** Hellere Variante für Text auf dunklem Grund (Kontrast). */

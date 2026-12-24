@@ -5,11 +5,9 @@ import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.StyleSpan
-import java.io.File
 
 /**
- * Release Notes aus `CHANGELOG.md` (liegt bei der Web-App, kommt also auch mit stillen
- * Web-Updates neu). Versteht nur das Format, das der Changelog nutzt:
+ * Release Notes aus `CHANGELOG.md` (liegt bei der Web-App in den Assets). Versteht nur das Format, das der Changelog nutzt:
  * `## Version`, `*Datum*`, `### Gruppe`, Aufzählungen mit `- ` und `**fett**`.
  */
 object ReleaseNotes {
@@ -17,16 +15,9 @@ object ReleaseNotes {
     class Group(val title: String, val items: List<CharSequence>)
     class Release(val title: String, val meta: String, val intro: String, val groups: List<Group>)
 
-    /** Text des Changelogs: heruntergeladene Web-App, sonst die aus der APK. */
-    fun read(context: Context): String? {
-        Updater.activeWebDir(context)?.let { dir ->
-            val f = File(dir, "CHANGELOG.md")
-            if (f.isFile) return runCatching { f.readText() }.getOrNull()
-        }
-        return runCatching {
-            context.assets.open("web/CHANGELOG.md").bufferedReader().use { it.readText() }
-        }.getOrNull()
-    }
+    fun read(context: Context): String? = runCatching {
+        context.assets.open("web/CHANGELOG.md").bufferedReader().use { it.readText() }
+    }.getOrNull()
 
     fun parse(md: String): List<Release> {
         val releases = mutableListOf<Release>()

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Google-Play-Build: Berechtigungen entfernen, die Play nicht erlaubt oder nur für
-  bestimmte App-Arten (Wecker, Telefonie, Installer) freigibt.
-  - Selbst-Update per APK: Updates kommen über Google Play.
+  bestimmte App-Arten (Wecker, Telefonie) freigibt.
   - Akku-Optimierung: statt der direkten Abfrage öffnet die App die Systemliste.
   - USE_EXACT_ALARM ist Wecker- und Kalender-Apps vorbehalten; die Widgets nutzen dort
     SCHEDULE_EXACT_ALARM (auch ab Android 13) und sonst ein 5-Sekunden-Fenster.
@@ -10,13 +9,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:remove="android:maxSdkVersion" />
-
-    <application>
-        <receiver android:name="de.derdawo.standbyscreen.InstallResultReceiver" tools:node="remove" />
-    </application>
 </manifest>

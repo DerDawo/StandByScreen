@@ -1,9 +1,21 @@
 # Release Notes
 
-Alle Builds von Lumo (früher StandByScreen), der neueste zuerst. Jeder Build auf
-`main` kommt als Update in die App. Builds ohne sichtbare Änderung fehlen hier.
+Alle Builds von Lumo (früher StandByScreen), der neueste zuerst. Builds
+ohne sichtbare Änderung fehlen hier.
 
 Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
+
+---
+
+## Nächster Build
+
+### Neu
+- **Updates über Google Play:** Gibt es eine neue Version, bekommst du eine
+  Benachrichtigung, und ein Tipp darauf öffnet Lumo in Google Play. Von selbst
+  lädt die App nichts mehr herunter.
+- **Umzug zu Google Play:** Wer Lumo noch als Datei von GitHub installiert hat,
+  bekommt einen Hinweis. Diese Version erhält keine Updates mehr. Installiere Lumo
+  aus Google Play, richte es dort neu ein und deinstalliere danach die alte App.
 
 ---
 
