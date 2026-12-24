@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 224
+
+*24. Dezember 2026 · Version 1.0.0-dev.224*
 
 ### Neu
 - **Orbit:** Ein neuer Uhr-Stil zeigt das Sonnensystem auf seinem Flug durchs Weltall. Die
