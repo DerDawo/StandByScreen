@@ -7,6 +7,15 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Erde:** Der Mond ist jetzt eine echte 3D-Kugel mit Kratern. Drehst du die Erde,
+  siehst du ihn von der Seite. Die Sterne liegen in mehreren Ebenen hintereinander und
+  ziehen beim Drehen und Zoomen unterschiedlich schnell vorbei.
+
+---
+
 ## Build 197
 
 *23. Dezember 2026 · Version 1.0.0-dev.197*
