@@ -7,6 +7,14 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Analoge Uhr:** Der Sekundenzeiger springt jetzt von Sekunde zu Sekunde, statt
+  gleichmäßig zu gleiten.
+
+---
+
 ## Build 197
 
 *23. Dezember 2026 · Version 1.0.0-dev.197*

@@ -661,6 +661,7 @@ class Clock {
  * 3 und 9 an den kurzen Seiten. Die Striche alle 5 Minuten laufen vom Bildschirmrand weit nach
  * innen, die Minutenstriche starten ebenfalls am Rand. Keine Ziffern.
  * Minuten- und Sekundenzeiger passen ihre Länge der Richtung an, der Stundenzeiger ist fest.
+ * Der Sekundenzeiger springt von Sekunde zu Sekunde, dazwischen wird nichts gezeichnet.
  */
 class AnalogClock {
     // Maße in Teilen der Bildschirmhöhe (Entwurf: Höhe 900)
@@ -676,7 +677,9 @@ class AnalogClock {
         this.second = this.element.querySelector(".second");
         this.parts = h => [h, h.querySelector(".body"), h.querySelector(".tip")];
         this.running = false;
+        this.timer = null; // wartet auf den nächsten Sprung
         this.rollStart = null;
+        this.rollTarget = null;
         this.secondSeg = -1;
         this.started = false; // bis zum Hochlaufen stehen die Zeiger auf 12
         this.size = null;
@@ -727,10 +730,9 @@ class AnalogClock {
         this.draw(this.#rolled(performance.now()));
     }
 
-    /** Uhrzeit als Anteile einer Umdrehung: [Stunde, Minute, Sekunde] */
-    #now() {
-        const d = new Date();
-        const s = d.getSeconds() + d.getMilliseconds() / 1000;
+    /** Uhrzeit als Anteile einer Umdrehung: [Stunde, Minute, Sekunde], in ganzen Sekunden */
+    #now(d = new Date()) {
+        const s = d.getSeconds();
         const m = d.getMinutes() + s / 60;
         const hr = d.getHours() % 12 + m / 60;
         return [hr / 12, m / 60, s / 60];
@@ -738,12 +740,11 @@ class AnalogClock {
 
     #rolled(t) {
         if (!this.started) return [0, 0, 0];
-        const now = this.#now();
-        if (this.rollStart === null) return now;
+        if (this.rollStart === null) return this.#now();
         const p = Math.min(1, (t - this.rollStart) / AnalogClock.#ROLL_MS);
-        if (p >= 1) { this.rollStart = null; return now; }
+        if (p >= 1) { this.rollStart = null; return this.#now(); }
         const e = 1 - (1 - p) ** 3;
-        return now.map(v => v * e);
+        return this.rollTarget.map(v => v * e);
     }
 
     #setHand(hand, turn, length, tail = 0) {
@@ -779,22 +780,29 @@ class AnalogClock {
     }
 
     wake() {
-        if (this.running || !this.isVisible()) return;
+        if (!this.isVisible()) return;
+        if (this.running && this.timer === null) return; // nächstes Frame ist schon angefordert
+        clearTimeout(this.timer);
+        this.timer = null;
         this.running = true;
         const frame = t => {
             if (!this.isVisible()) { this.running = false; return; }
             this.draw(this.#rolled(t));
-            // Beim Hochlaufen und Wischen jedes Frame, sonst sparsam
+            // Beim Hochlaufen und Wischen jedes Frame, sonst erst wieder zur nächsten vollen Sekunde
             if (this.rollStart !== null || font_slider.isDragging) requestAnimationFrame(frame);
-            else setTimeout(() => requestAnimationFrame(frame), IDLE_FRAME_MS);
+            else this.timer = setTimeout(() => {
+                this.timer = null;
+                requestAnimationFrame(frame);
+            }, 1000 - Date.now() % 1000);
         };
         requestAnimationFrame(frame);
     }
 
-    /** Beim Öffnen: Zeiger gleiten von 12 Uhr auf die aktuelle Zeit */
+    /** Beim Öffnen: Zeiger gleiten von 12 Uhr auf die Zeit, die am Ende des Hochlaufens gilt */
     roll() {
         this.started = true;
         this.rollStart = performance.now();
+        this.rollTarget = this.#now(new Date(Date.now() + AnalogClock.#ROLL_MS));
         this.draw([0, 0, 0]);
         this.wake();
     }
