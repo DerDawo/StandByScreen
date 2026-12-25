@@ -775,6 +775,7 @@ class SettingsActivity : Activity() {
             link(R.drawable.ic_cloud, "Wetterdaten", "Open-Meteo.com", "https://open-meteo.com/")
             link(R.drawable.ic_globe, "Kartendaten", "Natural Earth · gemeinfrei", "https://www.naturalearthdata.com/")
             link(R.drawable.ic_moon, "Sternkarte und Mondfoto", "d3-celestial © Olaf Frohn (BSD) · NASA", "https://github.com/ofrohn/d3-celestial")
+            link(R.drawable.ic_orbit, "Planetenbilder", "Solar System Scope (CC BY 4.0, angepasst) · NASA · USGS", "https://www.solarsystemscope.com/textures/")
             link(R.drawable.ic_person, "Autor", "DerDawo · GitHub", "https://github.com/DerDawo/")
         }
         val diag = group("Diagnose") {}

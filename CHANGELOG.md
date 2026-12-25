@@ -13,6 +13,13 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 - **Erde:** Der Mond sieht wieder natürlicher aus, mit einem Foto der echten Oberfläche
   rundherum statt künstlicher Krater. Seine Vorderseite zeigt immer zur Erde. Drehst du
   die Ansicht, siehst du ihn auch von unten, von oben und von der Seite.
+- **Orbit:** Alle neun Planeten tragen jetzt hochauflösende Karten ihrer echten Oberfläche,
+  die Erde sogar mit Wolken und nächtlichen Lichtern. Auch die Saturnringe sind feiner und
+  werfen Schatten.
+- **Orbit:** Die Rückseiten der Planeten sind nicht mehr schwarz, sondern schwach zu
+  erkennen. Jeder Planet mit einer Atmosphäre hat einen passenden Lichtsaum.
+- **Orbit:** Aus der Ferne leuchtet die Sonne wie im Stil „Erde“. Zoomst du heran, wird
+  sie zu einem brodelnden Feuerball aus Plasma.
 
 ---
 
