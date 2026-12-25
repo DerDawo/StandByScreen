@@ -2019,6 +2019,7 @@ class OrbitClock {
         } catch (e) {
             console.warn("Orbit: WebGL nicht verfügbar", e);
         }
+        this.scene.onLoad = () => { if (!this.running) this.scene.draw(); };
         this.scene.draw(); // liegt schon bereit, wenn man herüberwischt
         this.wake();
     }
