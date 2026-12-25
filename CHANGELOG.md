@@ -7,6 +7,14 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Erde:** Die Sterne wirken weiter entfernt. Sie sind feiner und bewegen sich beim Drehen
+  und Zoomen ruhiger mit.
+
+---
+
 ## Build 227
 
 *25. Dezember 2026 · Version 1.0.0-dev.227*

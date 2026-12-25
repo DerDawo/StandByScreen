@@ -1420,9 +1420,9 @@ class EarthClock {
     ];
     // Sternebenen von hinten nach vorn: wie stark sie Drehen und Zoomen mitmachen
     static #STARS = [
-        { name: "skyFar", turn: 0.4, zoom: 0.15 },
-        { name: "skyMid", turn: 0.75, zoom: 0.4 },
-        { name: "skyNear", turn: 1.25, zoom: 0.7 },
+        { name: "skyFar", turn: 0.2, zoom: 0.06 },
+        { name: "skyMid", turn: 0.38, zoom: 0.16 },
+        { name: "skyNear", turn: 0.62, zoom: 0.3 },
     ];
     static #R = Math.PI / 180;
 
@@ -1478,9 +1478,9 @@ class EarthClock {
 
         // Drei Ebenen hintereinander: Beim Drehen und Zoomen ziehen die vorderen schneller vorbei
         vec3 stars(vec2 p) {
-            return starLayer(p, skyFar, skyFov.x, 27., .80, vec2(.018, .026), vec2(.20, .50))
-                + starLayer(p, skyMid, skyFov.y, 15., .86, vec2(.024, .042), vec2(.42, 1.0))
-                + starLayer(p, skyNear, skyFov.z, 8., .80, vec2(.046, .076), vec2(.85, 1.4));
+            return starLayer(p, skyFar, skyFov.x, 34., .80, vec2(.015, .021), vec2(.28, .65))
+                + starLayer(p, skyMid, skyFov.y, 21., .87, vec2(.018, .030), vec2(.55, 1.2))
+                + starLayer(p, skyNear, skyFov.z, 13., .89, vec2(.028, .046), vec2(1.0, 1.6));
         }
 
         // Mond als Kugel mit rundum aufgelegtem Foto der Oberfläche, beleuchtet aus der Richtung der Sonne
