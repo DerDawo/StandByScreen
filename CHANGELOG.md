@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 236
+
+*25. Dezember 2026 · Version 1.0.0-dev.236*
 
 ### Neu
 - **Orbit:** Unter „In der Mitte“ wählst du, was die Uhr normalerweise zeigt: das ganze
