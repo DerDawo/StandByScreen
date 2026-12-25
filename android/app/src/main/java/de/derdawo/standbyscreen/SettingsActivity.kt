@@ -20,6 +20,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.CheckBox
+import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -218,10 +219,11 @@ class SettingsActivity : Activity() {
     // ---- Uhr ----
 
     /**
-     * Zeile einer Mehrfachauswahl (Uhr-Stile, Farbpaletten): Häkchen, Name und rechts eine
-     * Vorschau in immer derselben Fläche, damit beide Listen gleich aussehen.
+     * Zeile einer Auswahl mit Vorschau (Uhr-Stile, Farbpaletten, Bento-Layouts): Häkchen oder, wenn
+     * nur eins gewählt sein kann ([single]), Radio-Punkt, dann Name und rechts eine Vorschau in
+     * immer derselben Fläche, damit alle Listen gleich aussehen.
      */
-    private fun multiRow(name: String, on: Boolean, preview: View, onClick: () -> Unit) = LinearLayout(this).apply {
+    private fun previewRow(name: String, on: Boolean, preview: View, single: Boolean = false, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = ui.dp(64)
@@ -230,7 +232,7 @@ class SettingsActivity : Activity() {
         isClickable = true
         isFocusable = true
         contentDescription = name + if (on) ", aktiv" else ", aus"
-        addView(CheckBox(this@SettingsActivity).apply {
+        addView((if (single) RadioButton(this@SettingsActivity) else CheckBox(this@SettingsActivity)).apply {
             isChecked = on
             isClickable = false
             isFocusable = false
@@ -266,7 +268,7 @@ class SettingsActivity : Activity() {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
             }
-            addView(multiRow(name, active[i], preview) {
+            addView(previewRow(name, active[i], preview) {
                 if (active[i] && active.count { it } == 1) {
                     Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
                 } else {
@@ -317,18 +319,17 @@ class SettingsActivity : Activity() {
 
     /** Bento: Layout, dazu was Fotos, Benachrichtigungen und Wetter brauchen. Die Inhalte wählt man im Standby. */
     private fun buildBento() {
-        group("Layout") {
-            setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
-            DisplaySettings.BENTO_LAYOUTS.chunked(3).forEach { row ->
-                addView(LinearLayout(this@SettingsActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    row.forEach { layout ->
-                        addView(bentoTile(layout, layout.id == clock.bentoLayout.id),
-                            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    }
-                })
-            }
-        }
+        group("Layout") { DisplaySettings.BENTO_LAYOUTS.forEach { layout ->
+            val on = layout.id == clock.bentoLayout.id
+            val preview = BentoPreview(this@SettingsActivity, layout,
+                if (on) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED)
+            addView(previewRow("${layout.name} · ${layout.boxes.size} Boxen", on, preview, single = true) {
+                if (!on) {
+                    clock.bentoLayout = layout
+                    build()
+                }
+            })
+        } }
         note("Im Standby wischst du auf einer Box nach oben oder unten, um ihren Inhalt zu wechseln: Uhr, Kalender, Fotos, " +
             "Wetter, Musik, Benachrichtigungen oder Akku. Jedes Layout merkt sich seine Boxen.")
         if (clock.bentoCustomized) {
@@ -344,24 +345,6 @@ class SettingsActivity : Activity() {
             }
         }) }
         note("Für das Wetter braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo.")
-    }
-
-    /** Kachel der Layout-Auswahl: verkleinerter Bildschirm mit den Boxen, darunter Name und Anzahl. */
-    private fun bentoTile(layout: DisplaySettings.BentoLayout, selected: Boolean) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
-        background = android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x22FFFFFF),
-            ui.rounded(if (selected) Ui.TONAL else Color.TRANSPARENT, 14), ui.rounded(Color.WHITE, 14))
-        isClickable = true
-        isFocusable = true
-        isSelected = selected
-        contentDescription = "${layout.name}, ${layout.boxes.size} Boxen" + if (selected) ", ausgewählt" else ""
-        addView(BentoPreview(this@SettingsActivity, layout, if (selected) Ui.ACCENT_TEXT else Ui.TEXT_DISABLED),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        addView(ui.text(layout.name, 14f, if (selected) Ui.TONAL_TEXT else Ui.TEXT, bold = true), ui.lp(top = 6))
-        addView(ui.text("${layout.boxes.size} Boxen", 12f, if (selected) Ui.TONAL_TEXT else Ui.TEXT_DIM))
-        setOnClickListener { clock.bentoLayout = layout; build() }
     }
 
     /** Stil „Himmel“: eigener Schalter für Standort und Wetter, unabhängig von Bento. */
@@ -537,7 +520,7 @@ class SettingsActivity : Activity() {
                 }
                 alpha = if (active[i]) 1f else 0.35f
             }
-            addView(multiRow(palette.name, active[i], swatch) {
+            addView(previewRow(palette.name, active[i], swatch) {
                 clock.palettes = active.toMutableList().also { it[i] = !it[i] }
                 build()
             })
