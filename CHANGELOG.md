@@ -7,6 +7,24 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Bento:** Kalender und Galerie sind jetzt ein gemeinsamer Uhr-Stil aus Boxen. Wische auf
+  einer Box nach oben oder unten, um ihren Inhalt zu wechseln: Uhr, Kalender, Fotos, Wetter,
+  Musik, Benachrichtigungen oder Akku. Beim ersten Öffnen zeigt dir eine kleine Animation, wie
+  das geht.
+- **Bento:** In den Einstellungen wählst du aus sechs Layouts mit zwei bis fünf Boxen (dafür
+  braucht es das App-Update). Jedes Layout merkt sich seine Inhalte.
+- **Bento:** Große Wetter-Boxen zeigen auch die nächsten Stunden.
+
+### Verbessert
+- Deine Fotos und die Einstellungen für Wetter und Benachrichtigungen bleiben erhalten. Hast
+  du zuletzt die Galerie genutzt, startet Bento mit Fotos, Uhr und Benachrichtigungen, sonst
+  mit Uhr und Kalender.
+
+---
+
 ## Build 236
 
 *25. Dezember 2026 · Version 1.0.0-dev.236*

@@ -1,0 +1,877 @@
+/* Bento: Boxen auf 4 × 2 Feldern (Layouts in script.js), jede mit einem Inhalt, der per Wischen
+   nach oben oder unten wechselt. Alle Maße in einer Box hängen an --u: 1 % der Boxhöhe, auf
+   schmaleren Bildschirmen (16:9, Tablets) entsprechend weniger, damit nichts überläuft. */
+/* Eigene Einbindung mit Gewichtsbereich, damit Datum, Kalender und Ziffern unterschiedlich
+   kräftig sein können (die allgemeine Nunito-Einbindung steht fest auf 900). */
+@font-face {
+    font-family: 'NunitoCal';
+    src: url('../src/Nunito-VariableFont_wght.ttf') format('truetype');
+    font-weight: 200 1000;
+    font-style: normal;
+}
+
+#bento {
+    /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
+    --c0: #ffffffdd;
+    --c1: #ffffffdd;
+    --c2: #ffffffdd;
+    --c3: #ffffffdd;
+    --c4: #ffffffdd;
+    --dim: #a0a0a9;
+    position: relative;
+    width: 100dvw;
+    height: 100dvh;
+    background: #000;
+    color: #ececf0;
+    font-family: 'NunitoCal', 'Nunito', 'Arial', sans-serif;
+    overflow: hidden;
+    touch-action: none; /* Wischen macht script.js */
+}
+
+#bento [hidden] {
+    display: none !important; /* gilt auch für Teile mit eigenem display */
+}
+
+#bento .be-grid {
+    position: absolute;
+    inset: 4dvh;
+    display: grid;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+    gap: 3dvh;
+}
+
+#bento .be-box {
+    position: relative;
+    container-type: size;
+    overflow: hidden;
+    border-radius: 6.5dvh;
+    background: #17171a;
+    /* Ecken auch während des Wischens sauber abschneiden */
+    isolation: isolate;
+}
+
+#bento .be-pane {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+}
+
+#bento .s .be-pane,
+#bento .l .be-pane { --u: min(1cqh, .87cqw); }
+#bento .w .be-pane { --u: min(1cqh, .42cqw); }
+#bento .x .be-pane { --u: min(1cqh, .575cqw); }
+
+#bento svg {
+    flex: none;
+}
+
+/* Name und Punkte, nur während des Wischens */
+#bento .be-name {
+    position: absolute;
+    z-index: 2;
+    right: 2.4dvh;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 1.6dvh;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+}
+
+#bento .be-box.named .be-name {
+    opacity: 1;
+}
+
+#bento .be-name b {
+    padding: 1.2dvh 2.4dvh;
+    border-radius: 4dvh;
+    background: #000000cc;
+    color: #fff;
+    font-size: 4dvh;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+#bento .be-name span {
+    display: grid;
+    gap: 1dvh;
+    padding: 1.4dvh 1dvh;
+    border-radius: 2dvh;
+    background: #000000cc;
+}
+
+#bento .be-name i {
+    width: 1.5dvh;
+    height: 1.5dvh;
+    border-radius: 50%;
+    background: #ffffff55;
+}
+
+#bento .be-name i.on {
+    background: var(--c2);
+}
+
+/* Nichts zu zeigen: Symbol und eine Zeile */
+#bento .be-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(6 * var(--u));
+    text-align: center;
+    color: var(--dim);
+}
+
+#bento .be-empty svg {
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+    color: var(--c2);
+}
+
+#bento .be-empty p {
+    margin: calc(3 * var(--u)) 0 calc(1 * var(--u));
+    font-size: calc(10 * var(--u));
+    font-weight: 800;
+    color: #e9e9ee;
+}
+
+#bento .be-empty small {
+    font-size: calc(8 * var(--u));
+    font-weight: 600;
+}
+
+#bento .be-empty small:empty {
+    display: none;
+}
+
+#bento .l .be-empty p,
+#bento .x .be-empty p { font-size: calc(7 * var(--u)); }
+#bento .l .be-empty small,
+#bento .x .be-empty small { font-size: calc(5 * var(--u)); }
+
+/* Uhr: Ziffern rollen nur per transform (GPU, ohne Neuzeichnen) */
+#bento .be-digits {
+    display: flex;
+    align-items: center;
+    font-size: calc(74 * var(--u));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.02em;
+}
+
+#bento .be-digits .dg {
+    flex: none;
+    height: 1em;
+    overflow: hidden;
+}
+
+#bento .be-digits .dg b {
+    display: flex;
+    flex-direction: column;
+    font-weight: inherit;
+    transition: transform 1s cubic-bezier(.2, .7, .2, 1);
+    will-change: transform;
+}
+
+#bento .be-digits .dg i {
+    font-style: normal;
+    height: 1em;
+    text-align: center;
+}
+
+#bento .be-digits .colon {
+    transform: translateY(-.07em);
+    margin: 0 -.03em;
+    color: var(--c2);
+}
+
+#bento .s .be-digits {
+    font-size: calc(48 * var(--u));
+    height: .9em;
+}
+
+#bento .l .be-digits {
+    margin-top: calc(6 * var(--u));
+    font-size: calc(38 * var(--u));
+}
+
+#bento .x .be-digits {
+    margin-top: calc(6 * var(--u));
+    font-size: calc(56 * var(--u));
+}
+
+#bento .be-date {
+    font-size: calc(6.6 * var(--u));
+    font-weight: 700;
+    color: var(--dim);
+    white-space: nowrap;
+}
+
+/* Wetter oben links, Akku oben rechts, wie eine Statusleiste */
+#bento .be-status {
+    position: absolute;
+    top: calc(7 * var(--u));
+    left: calc(8 * var(--u));
+    right: calc(8 * var(--u));
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    font-size: calc(6 * var(--u));
+    font-weight: 700;
+    color: #c9c9cf;
+    white-space: nowrap;
+}
+
+#bento .be-status > span {
+    display: flex;
+    align-items: center;
+    gap: .35em;
+    min-width: 0;
+}
+
+#bento .be-status > span:last-child {
+    flex: none;
+    margin-left: auto;
+}
+
+#bento .be-now svg {
+    width: 1.2em;
+    height: 1.2em;
+    color: var(--c3);
+}
+
+#bento .be-now small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 1em;
+}
+
+#bento .be-bat .bolt {
+    width: .8em;
+    height: .8em;
+    color: var(--c2);
+}
+
+#bento .be-tube {
+    position: relative;
+    display: block;
+    width: 2.1em;
+    height: 1em;
+    border-radius: .5em;
+    background: #2a2a30;
+    overflow: hidden;
+}
+
+#bento .be-tube i {
+    position: absolute;
+    inset: .14em auto .14em .14em;
+    width: calc((100% - .28em) * var(--level, 1));
+    border-radius: .36em;
+    background: linear-gradient(90deg, var(--c0), var(--c2), var(--c4));
+}
+
+#bento .low .be-tube i {
+    background: #ff5a4a;
+}
+
+/* Kalender */
+#bento .be-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+}
+
+#bento .be-day span {
+    font-size: calc(14 * var(--u));
+    font-weight: 800;
+    color: var(--c2);
+}
+
+#bento .be-day b {
+    font-size: calc(52 * var(--u));
+    font-weight: 900;
+    line-height: .98;
+    color: var(--c4);
+}
+
+#bento .be-day small {
+    font-size: calc(12 * var(--u));
+    font-weight: 700;
+    color: var(--dim);
+}
+
+#bento .x .be-calendar {
+    flex-direction: row;
+}
+
+#bento .x .be-day {
+    width: 37%;
+}
+
+#bento .x .be-day span,
+#bento .x .be-day small { font-size: calc(9 * var(--u)); }
+#bento .x .be-day b { font-size: calc(42 * var(--u)); }
+
+#bento .be-month {
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: calc(7 * var(--u)) calc(6 * var(--u)) calc(5 * var(--u));
+}
+
+#bento .x .be-month {
+    padding-left: 0;
+}
+
+#bento .be-top {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 calc(2 * var(--u)) calc(1 * var(--u));
+    font-size: calc(7 * var(--u));
+    font-weight: 800;
+    color: var(--c2);
+}
+
+#bento .be-top em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--dim);
+}
+
+#bento .be-days {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    font-size: calc(5.8 * var(--u));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#bento .be-days > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#bento .be-days .wd {
+    font-size: .8em;
+    font-weight: 800;
+    color: #8a8a93;
+}
+
+#bento .be-days .we { color: #9a9aa3; }
+#bento .be-days .out { color: #4c4c55; }
+
+#bento .be-days .today span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85em;
+    height: 1.85em;
+    border-radius: 50%;
+    background: var(--c2);
+    color: #000;
+    font-weight: 900;
+}
+
+#bento .w .be-month { padding: calc(9 * var(--u)) calc(11 * var(--u)); }
+#bento .w .be-top { font-size: calc(15 * var(--u)); }
+#bento .w .be-days { font-size: calc(16 * var(--u)); }
+
+/* Fotos: Überblenden nur per opacity */
+#bento .be-photos img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 1.6s ease-in-out;
+    will-change: opacity;
+    pointer-events: none;
+}
+
+#bento .be-photos img.on {
+    opacity: 1;
+}
+
+/* Wetter */
+#bento .be-weather .be-temp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: calc(30 * var(--u));
+    line-height: 1;
+}
+
+#bento .be-weather .be-temp svg {
+    width: calc(36 * var(--u));
+    height: calc(36 * var(--u));
+}
+
+#bento .be-weather svg {
+    color: var(--c3);
+}
+
+#bento .be-weather b {
+    font-weight: 800;
+}
+
+#bento .be-weather > small {
+    display: flex;
+    margin-top: calc(2 * var(--u));
+    font-size: calc(11 * var(--u));
+    font-weight: 700;
+    color: var(--dim);
+    white-space: nowrap;
+}
+
+#bento .w .be-weather {
+    flex-direction: row;
+    gap: calc(11 * var(--u));
+}
+
+#bento .w .be-weather .be-temp {
+    flex-direction: row;
+    gap: calc(9 * var(--u));
+    font-size: calc(50 * var(--u));
+}
+
+#bento .w .be-weather .be-temp svg {
+    width: calc(50 * var(--u));
+    height: calc(50 * var(--u));
+}
+
+#bento .w .be-weather > small {
+    flex-direction: column;
+    margin: 0;
+    font-size: calc(13 * var(--u));
+    line-height: 1.35;
+    color: #c9c9cf;
+}
+
+#bento :is(.l, .x) .be-weather .be-temp {
+    flex-direction: row;
+    gap: calc(4 * var(--u));
+    font-size: calc(32 * var(--u));
+}
+
+#bento :is(.l, .x) .be-weather .be-temp svg {
+    width: calc(32 * var(--u));
+    height: calc(32 * var(--u));
+}
+
+#bento :is(.l, .x) .be-weather > small {
+    font-size: calc(6.6 * var(--u));
+}
+
+#bento :is(.l, .x) .be-weather > small span + span::before {
+    content: "·";
+    margin: 0 .35em;
+}
+
+#bento .be-hours {
+    display: flex;
+    gap: calc(4.5 * var(--u));
+    margin-top: calc(8 * var(--u));
+    font-size: calc(6.2 * var(--u));
+    font-weight: 700;
+}
+
+#bento .be-hours div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.35;
+}
+
+#bento .be-hours svg {
+    width: 1.7em;
+    height: 1.7em;
+}
+
+#bento .be-hours span {
+    color: var(--dim);
+}
+
+/* Musik (#63): klein nur Cover und Titel, sonst mit Steuerung */
+#bento .be-media {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 calc(8 * var(--u));
+}
+
+#bento .be-art,
+#bento .be-art-empty {
+    flex: none;
+    width: calc(48 * var(--u));
+    height: calc(48 * var(--u));
+    border-radius: calc(5 * var(--u));
+    object-fit: cover;
+}
+
+#bento .be-art-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2a2a30;
+    color: var(--c2);
+}
+
+#bento .be-art-empty svg {
+    width: 50%;
+    height: 50%;
+}
+
+#bento .be-mtxt {
+    max-width: 100%;
+    min-width: 0;
+    margin-top: calc(4 * var(--u));
+    text-align: center;
+    font-size: calc(12 * var(--u));
+}
+
+#bento .be-mtxt b,
+#bento .be-mtxt span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#bento .be-mtxt b {
+    font-weight: 800;
+}
+
+#bento .be-mtxt span {
+    font-size: .82em;
+    font-weight: 600;
+    color: #b4b4bc;
+}
+
+#bento .be-mbtns {
+    display: flex;
+    align-items: center;
+}
+
+#bento .s .be-mbtns {
+    display: none;
+}
+
+/* Große Tippflächen, Symbol darin kleiner */
+#bento .be-mbtns button {
+    width: calc(20 * var(--u));
+    height: calc(18 * var(--u));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #f4f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#bento .be-mbtns button:active { background: #ffffff1a; }
+#bento .be-mbtns button:disabled { opacity: .3; }
+
+#bento .be-mbtns svg {
+    width: calc(11 * var(--u));
+    height: calc(11 * var(--u));
+}
+
+#bento .be-mbtns [data-action="toggle"] svg {
+    width: calc(14 * var(--u));
+    height: calc(14 * var(--u));
+    color: var(--c2);
+}
+
+#bento .be-media .i-pause,
+#bento .be-media.playing .i-play { display: none; }
+#bento .be-media.playing .i-pause { display: block; }
+
+#bento :is(.l, .x) .be-mtxt { font-size: calc(8 * var(--u)); }
+
+#bento .w .be-media {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: calc(10 * var(--u));
+    padding: 0 calc(10 * var(--u));
+}
+
+#bento .w .be-art,
+#bento .w .be-art-empty {
+    grid-row: 1 / 3;
+    width: calc(78 * var(--u));
+    height: calc(78 * var(--u));
+}
+
+#bento .w .be-mtxt {
+    align-self: end;
+    justify-self: start;
+    margin: 0;
+    text-align: left;
+    font-size: calc(17 * var(--u));
+}
+
+#bento .w .be-mbtns {
+    align-self: start;
+    margin-left: calc(-8 * var(--u));
+}
+
+#bento .w .be-mbtns button {
+    width: calc(38 * var(--u));
+    height: calc(38 * var(--u));
+}
+
+#bento .w .be-mbtns svg {
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+}
+
+#bento .w .be-mbtns [data-action="toggle"] svg {
+    width: calc(26 * var(--u));
+    height: calc(26 * var(--u));
+}
+
+/* Benachrichtigungen (#49): Karten, klein nur die neueste ohne Karte */
+#bento .be-notes {
+    gap: calc(3 * var(--u));
+    padding: calc(5 * var(--u));
+    font-size: calc(6 * var(--u));
+}
+
+#bento .be-note {
+    flex: 1;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: calc(21 * var(--u));
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    gap: .7em;
+    padding: 0 .8em;
+    border-radius: calc(4.5 * var(--u));
+    background: #25252b;
+}
+
+#bento .be-icon {
+    flex: none;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 24%;
+}
+
+#bento i.be-icon {
+    background: var(--c2);
+}
+
+#bento .be-txt {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: .6em;
+    align-items: baseline;
+}
+
+#bento .be-txt b,
+#bento .be-txt span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#bento .be-txt b { font-weight: 800; }
+
+#bento .be-txt em {
+    font-style: normal;
+    font-size: .78em;
+    font-weight: 600;
+    color: var(--dim);
+}
+
+#bento .be-txt span {
+    grid-column: 1 / -1;
+    font-size: .84em;
+    font-weight: 600;
+    color: #b4b4bc;
+}
+
+#bento .be-txt span:empty { display: none; }
+
+#bento .w .be-notes {
+    padding: calc(7 * var(--u));
+    gap: calc(4 * var(--u));
+    font-size: calc(13 * var(--u));
+}
+
+#bento .w .be-note {
+    max-height: calc(46 * var(--u));
+    border-radius: calc(10 * var(--u));
+}
+
+#bento .s .be-notes {
+    font-size: calc(13 * var(--u));
+}
+
+#bento .s .be-note {
+    flex-direction: column;
+    justify-content: center;
+    max-height: none;
+    padding: 0;
+    background: none;
+    text-align: center;
+}
+
+#bento .s .be-txt {
+    flex: none;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#bento .s .be-txt em { order: 3; }
+
+/* Akku */
+#bento .be-battery p { margin: 0; }
+
+#bento .w .be-battery {
+    gap: calc(8 * var(--u));
+}
+
+#bento .w .be-battery .be-tube {
+    width: 4em;
+    font-size: calc(42 * var(--u));
+}
+
+#bento .w .be-battery p {
+    font-size: calc(17 * var(--u));
+    line-height: 1.1;
+}
+
+#bento .be-battery b { font-weight: 800; }
+
+#bento .be-battery small {
+    font-size: 1em;
+    font-weight: 700;
+    color: var(--dim);
+}
+
+#bento .be-ring {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(76 * var(--u));
+    height: calc(76 * var(--u));
+    text-align: center;
+}
+
+#bento .be-ring svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+}
+
+#bento .be-ring circle {
+    fill: none;
+    stroke: #2a2a30;
+    stroke-width: 10;
+}
+
+#bento .be-ring .level {
+    stroke: var(--c2);
+    stroke-linecap: round;
+}
+
+#bento .low .be-ring .level,
+#bento .low.be-battery .level { stroke: #ff5a4a; }
+
+#bento .be-ring b {
+    display: block;
+    font-size: calc(17 * var(--u));
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+#bento .be-ring small {
+    display: block;
+    font-size: calc(9 * var(--u));
+}
+
+#bento .be-ring small:empty { display: none; }
+
+/* Hinweis beim ersten Öffnen: ein Finger schiebt die Box an, unten eine Zeile Text */
+#bento .be-hint {
+    position: absolute;
+    z-index: 3;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    transition: opacity .4s, transform .6s cubic-bezier(.2, .8, .2, 1);
+    pointer-events: none;
+}
+
+#bento .be-hint.show { opacity: 1; }
+#bento .be-hint.up,
+#bento .be-hint.down { transition: opacity .4s, transform .8s cubic-bezier(.2, .8, .2, 1); }
+#bento .be-hint.up { transform: translateY(calc(-1 * var(--way))); }
+#bento .be-hint.down { transform: translateY(var(--way)); }
+
+#bento .be-hint i {
+    position: absolute;
+    left: -6.5dvh;
+    top: -6.5dvh;
+    width: 13dvh;
+    height: 13dvh;
+    box-sizing: border-box;
+    border: .8dvh solid #ffffffe6;
+    border-radius: 50%;
+    background: #ffffff59;
+    box-shadow: 0 0 5dvh #000000b3;
+    transition: transform .3s;
+}
+
+/* Beim Schieben „drückt“ der Finger */
+#bento .be-hint:is(.up, .down) i { transform: scale(.82); }
+
+#bento .be-tip {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 7dvh;
+    margin: 0;
+    padding: 2dvh 4.4dvh;
+    border-radius: 6dvh;
+    background: #000000d9;
+    color: #fff;
+    font-size: min(4.6dvh, 2.6dvw);
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 2dvh);
+    transition: opacity .4s, transform .4s;
+    pointer-events: none;
+}
+
+#bento.hinting .be-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}

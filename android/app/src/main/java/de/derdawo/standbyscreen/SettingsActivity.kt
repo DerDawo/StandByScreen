@@ -38,12 +38,11 @@ class SettingsActivity : Activity() {
         const val PAGE_STYLE = "style"
         const val PAGE_COLORS = "colors"
         const val PAGE_ROTATION = "rotation"
-        const val PAGE_CALENDAR = "calendar"
+        const val PAGE_BENTO = "bento"
         const val PAGE_WEATHER = "weather"
         const val PAGE_WORLDMAP = "worldmap"
         const val PAGE_EARTH = "earth"
         const val PAGE_ORBIT = "orbit"
-        const val PAGE_PHOTOS = "photos"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
@@ -126,7 +125,7 @@ class SettingsActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_LOCATION && !hasLocation()) {
             prefs.weatherEnabled = false
-            Toast.makeText(this, "Ohne Standort kann der Kalender kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ohne Standort kann Bento kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_WEATHER_LOCATION && !hasLocation()) {
             prefs.weatherStyleEnabled = false
@@ -170,12 +169,11 @@ class SettingsActivity : Activity() {
     private fun title() = when (page) {
         PAGE_STYLE -> "Uhr-Stile"
         PAGE_ROTATION -> "Verspielt"
-        PAGE_CALENDAR -> "Kalender"
+        PAGE_BENTO -> "Bento"
         PAGE_WEATHER -> "Himmel"
         PAGE_WORLDMAP -> "Weltkarte"
         PAGE_EARTH -> "Erde"
         PAGE_ORBIT -> "Orbit"
-        PAGE_PHOTOS -> "Galerie"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
         PAGE_AUTOMATIC -> "Automatisch starten"
@@ -191,12 +189,11 @@ class SettingsActivity : Activity() {
         when (page) {
             PAGE_STYLE -> buildStyle()
             PAGE_ROTATION -> buildRotation()
-            PAGE_CALENDAR -> buildCalendar()
+            PAGE_BENTO -> buildBento()
             PAGE_WEATHER -> buildWeather()
             PAGE_WORLDMAP -> buildWorldmap()
             PAGE_EARTH -> buildEarth()
             PAGE_ORBIT -> buildOrbit()
-            PAGE_PHOTOS -> buildPhotos()
             PAGE_COLORS -> buildColors()
             PAGE_DIM -> buildDim()
             PAGE_AUTOMATIC -> buildAutomatic()
@@ -251,13 +248,13 @@ class SettingsActivity : Activity() {
     private fun buildStyle() {
         val active = clock.styles
         group("Stile im Standby") { DisplaySettings.FONTS.forEachIndexed { i, name ->
+            if (name == null) return@forEachIndexed
             val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
             val preview = if (i == 0) NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED)
             else ImageView(this@SettingsActivity).apply {
                 setImageResource(
                     when (i) {
-                        DisplaySettings.CALENDAR_INDEX -> R.drawable.ic_calendar_preview
-                        DisplaySettings.PHOTOS_INDEX -> R.drawable.ic_photos_preview
+                        DisplaySettings.BENTO_INDEX -> R.drawable.ic_bento_preview
                         DisplaySettings.WORLDMAP_INDEX -> R.drawable.ic_worldmap_preview
                         DisplaySettings.LOADBAR_INDEX -> R.drawable.ic_loadbar_preview
                         DisplaySettings.WEATHER_INDEX -> R.drawable.ic_weather_preview
@@ -285,11 +282,10 @@ class SettingsActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_rotate, "Verspielt",
                 if (clock.rotation) (if (clock.rotationGradual) "Ziffern pendeln fließend" else "Ziffern drehen sich jede Minute")
                 else "Ziffern gerade") { open(PAGE_ROTATION) })
-            addView(ui.navRow(R.drawable.ic_cloud, "Kalender",
-                if (weatherOn()) "Mit Wetter" else "Ohne Wetter") { open(PAGE_CALENDAR) })
+            addView(ui.navRow(R.drawable.ic_bento, "Bento",
+                "${clock.bentoLayout.name} · ${clock.bentoLayout.boxes.size} Boxen") { open(PAGE_BENTO) })
             addView(ui.navRow(R.drawable.ic_location, "Weltkarte",
                 if (mapLocationOn()) "Mit Standort" else "Zeitzone markiert") { open(PAGE_WORLDMAP) })
-            addView(ui.navRow(R.drawable.ic_add_photo, "Galerie", photoSummary()) { open(PAGE_PHOTOS) })
             addView(ui.navRow(R.drawable.ic_moon, "Himmel",
                 if (weatherStyleOn()) "Mit Standort und Wetter" else "Ohne Standort") { open(PAGE_WEATHER) })
             addView(ui.navRow(R.drawable.ic_globe, "Erde",
@@ -315,15 +311,31 @@ class SettingsActivity : Activity() {
         else -> "$count Fotos"
     }
 
-    private fun photoSummary() = photoCountLabel(PhotoStore.count(this)) +
-        if (prefs.notificationMode == NotificationListener.MODE_OFF) " · ohne Benachrichtigungen" else " · mit Benachrichtigungen"
-
     private val ROTATION_MODES = listOf(false to "Jede Minute", true to "Fließend")
     private val ON_OFF = listOf(true to "An", false to "Aus")
     private fun onOff(on: Boolean) = if (on) "An" else "Aus"
 
-    /** Kalender: Wetter oben links, als Auswahl An/Aus. */
-    private fun buildCalendar() {
+    /** Bento: Layout, dazu was Fotos, Benachrichtigungen und Wetter brauchen. Die Inhalte wählt man im Standby. */
+    private fun buildBento() {
+        group("Layout") {
+            setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
+            DisplaySettings.BENTO_LAYOUTS.chunked(3).forEach { row ->
+                addView(LinearLayout(this@SettingsActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    row.forEach { layout ->
+                        addView(bentoTile(layout, layout.id == clock.bentoLayout.id),
+                            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    }
+                })
+            }
+        }
+        note("Im Standby wischst du auf einer Box nach oben oder unten, um ihren Inhalt zu wechseln: Uhr, Kalender, Fotos, " +
+            "Wetter, Musik, Benachrichtigungen oder Akku. Jedes Layout merkt sich seine Boxen.")
+        if (clock.bentoCustomized) {
+            add(ui.textButton("Boxen von „${clock.bentoLayout.name}“ zurücksetzen") { clock.resetBentoBoxes(); build() }, resetLp())
+        }
+        buildPhotos()
+        buildNotifications()
         group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Wetter anzeigen", ON_OFF, weatherOn()) { on ->
                 prefs.weatherEnabled = on
@@ -331,11 +343,28 @@ class SettingsActivity : Activity() {
                 build()
             }
         }) }
-        note("Zeigt im Kalender oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
-            "die Wetterdaten kommen von Open-Meteo. Der Akkustand oben rechts kommt direkt vom Gerät.")
+        note("Für das Wetter braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo.")
     }
 
-    /** Stil „Himmel“: eigener Schalter für Standort und Wetter, unabhängig vom Kalender. */
+    /** Kachel der Layout-Auswahl: verkleinerter Bildschirm mit den Boxen, darunter Name und Anzahl. */
+    private fun bentoTile(layout: DisplaySettings.BentoLayout, selected: Boolean) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
+        background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x22FFFFFF),
+            ui.rounded(if (selected) Ui.TONAL else Color.TRANSPARENT, 14), ui.rounded(Color.WHITE, 14))
+        isClickable = true
+        isFocusable = true
+        isSelected = selected
+        contentDescription = "${layout.name}, ${layout.boxes.size} Boxen" + if (selected) ", ausgewählt" else ""
+        addView(BentoPreview(this@SettingsActivity, layout, if (selected) Ui.ACCENT_TEXT else Ui.TEXT_DISABLED),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(ui.text(layout.name, 14f, if (selected) Ui.TONAL_TEXT else Ui.TEXT, bold = true), ui.lp(top = 6))
+        addView(ui.text("${layout.boxes.size} Boxen", 12f, if (selected) Ui.TONAL_TEXT else Ui.TEXT_DIM))
+        setOnClickListener { clock.bentoLayout = layout; build() }
+    }
+
+    /** Stil „Himmel“: eigener Schalter für Standort und Wetter, unabhängig von Bento. */
     private fun buildWeather() {
         group("Standort") { addView(ui.row("Standort und Wetter", onOff(weatherStyleOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Standort und Wetter", ON_OFF, weatherStyleOn()) { on ->
@@ -405,10 +434,10 @@ class SettingsActivity : Activity() {
         add(ui.textButton("Aussehen auf Standard zurücksetzen") { clock.resetOrbit(); build() }, resetLp())
     }
 
-    /** Foto-Ansicht (#49): Fotos über den System-Fotopicker, Benachrichtigungen mit Datenschutz-Stufe. */
+    /** Fotos für die Diashow in Bento (#49), über den System-Fotopicker. */
     private fun buildPhotos() {
         val count = PhotoStore.count(this)
-        group("Galerie") {
+        group("Fotos") {
         addView(ui.row(
             "Fotos hinzufügen",
             photoCountLabel(count),
@@ -434,9 +463,12 @@ class SettingsActivity : Activity() {
             })
         }
         }
-        note("Die Galerie zeigt deine Fotos als Diashow, rechts daneben Uhrzeit und Benachrichtigungen. " +
+        note("Eine Foto-Box zeigt deine Fotos als Diashow. " +
             "Lumo sieht nur die Fotos, die du hier auswählst, und speichert sie verkleinert.")
+    }
 
+    /** Benachrichtigungen in Bento (#49) mit Datenschutz-Stufe. */
+    private fun buildNotifications() {
         val mode = prefs.notificationMode
         group("Benachrichtigungen") {
         addView(ui.row("Anzeigen", NOTIFICATION_MODES.first { it.first == mode }.second, iconRes = R.drawable.ic_bell,

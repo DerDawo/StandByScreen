@@ -16,7 +16,7 @@ import java.io.File
 import org.json.JSONArray
 
 /**
- * Fotos für die Foto-Ansicht (#49). Ausgewählt über den System-Fotopicker (braucht keine
+ * Fotos für die Diashow in Bento (#49). Ausgewählt über den System-Fotopicker (braucht keine
  * Berechtigung für die ganze Galerie). Die Bilder werden verkleinert in den App-Speicher
  * kopiert, damit sie auch bleiben, wenn sie in der Galerie gelöscht werden, und damit die
  * Diashow kleine, schnell dekodierbare Dateien bekommt. Der WebView liest sie unter /photos/.

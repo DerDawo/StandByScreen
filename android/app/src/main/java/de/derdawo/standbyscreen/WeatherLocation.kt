@@ -11,7 +11,7 @@ import android.os.Looper
 import java.util.Locale
 
 /**
- * Ungefährer Standort fürs Wetter im Kalender (#23) und in den Stilen „Himmel“ und „Orbit“ sowie für Weltkarte (#44) und Erde, nur,
+ * Ungefährer Standort fürs Wetter (#23) in den Stilen „Bento“, „Himmel“ und „Orbit“ sowie für Weltkarte (#44) und Erde, nur,
  * wenn in der App eingeschaltet. Nimmt den letzten bekannten Standort
  * (kostet keinen Akku). Kennt Android noch keinen, wird einmalig einer angefragt; die Web-App
  * fragt beim nächsten Abruf erneut nach. Fürs Wetter auf zwei Nachkommastellen gerundet (~1 km),

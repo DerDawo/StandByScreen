@@ -101,7 +101,7 @@ class WidgetConfigActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
             fitsSystemWindows = true
-            addView(ui.pageHeader(DisplaySettings.FONTS[style] + "-Widget bearbeiten") { finish() })
+            addView(ui.pageHeader(DisplaySettings.FONTS[style].orEmpty() + "-Widget bearbeiten") { finish() })
             addView(ScrollView(this@WidgetConfigActivity).apply {
                 isVerticalScrollBarEnabled = false
                 addView(content)
