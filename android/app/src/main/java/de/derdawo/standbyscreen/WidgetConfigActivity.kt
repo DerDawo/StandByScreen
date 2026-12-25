@@ -26,6 +26,7 @@ class WidgetConfigActivity : Activity() {
 
     private lateinit var ui: Ui
     private lateinit var prefs: WidgetPrefs
+    private lateinit var clock: DisplaySettings
     private var id = AppWidgetManager.INVALID_APPWIDGET_ID
     private var style = 0
     private var opacity = 100
@@ -45,7 +46,8 @@ class WidgetConfigActivity : Activity() {
         prefs = WidgetPrefs(this)
         style = WidgetClock.styleOf(this, id)
         opacity = prefs.opacity(id)
-        palette = prefs.palette(id)
+        clock = DisplaySettings(this)
+        palette = prefs.palette(id).takeIf { it == WidgetPrefs.PALETTE_WHITE || clock.paletteColors(it) != null } ?: WidgetPrefs.PALETTE_APP
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -127,6 +129,7 @@ class WidgetConfigActivity : Activity() {
     private fun buildPalettes() {
         paletteList.removeAllViews()
         val options = listOf(WidgetPrefs.PALETTE_APP to "Wie in der App") +
+            clock.customPalettes.map { it.id to it.name } +
             DisplaySettings.PALETTES.mapIndexed { i, p -> i to p.name } +
             listOf(WidgetPrefs.PALETTE_WHITE to "Weiß")
         options.forEachIndexed { n, (value, name) ->
@@ -147,7 +150,7 @@ class WidgetConfigActivity : Activity() {
         val colors: IntArray? = when (value) {
             WidgetPrefs.PALETTE_APP -> null
             WidgetPrefs.PALETTE_WHITE -> IntArray(5) { Color.WHITE }
-            else -> DisplaySettings.PALETTES[value].colors
+            else -> clock.paletteColors(value)
         }
         addView(LinearLayout(this@WidgetConfigActivity).apply {
             orientation = LinearLayout.HORIZONTAL
