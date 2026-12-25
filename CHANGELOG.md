@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 227
+
+*25. Dezember 2026 · Version 1.0.0-dev.227*
 
 ### Verbessert
 - **Erde:** Der Mond sieht wieder natürlicher aus, mit einem Foto der echten Oberfläche
