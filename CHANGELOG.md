@@ -7,6 +7,15 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Erde:** Der Mond sieht wieder natürlicher aus, mit einem Foto der echten Oberfläche
+  rundherum statt künstlicher Krater. Seine Vorderseite zeigt immer zur Erde. Drehst du
+  die Ansicht, siehst du ihn auch von unten, von oben und von der Seite.
+
+---
+
 ## Build 224
 
 *24. Dezember 2026 · Version 1.0.0-dev.224*
