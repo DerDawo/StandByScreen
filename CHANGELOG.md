@@ -7,6 +7,21 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Orbit:** Unter „In der Mitte“ wählst du, was die Uhr normalerweise zeigt: das ganze
+  Sonnensystem oder dauerhaft einen Planeten deiner Wahl.
+- **Orbit:** Die Schweife der Planeten lassen sich ganz ausschalten (für beides braucht es
+  das App-Update).
+
+### Verbessert
+- **Orbit:** Der Flug von Planet zu Planet ist jetzt eine einzige weiche Bewegung, ohne
+  Sprung beim Start. Er führt im Bogen um die Sonne, und du kannst auch mitten im Flug ein
+  neues Ziel antippen.
+
+---
+
 ## Build 233
 
 *25. Dezember 2026 · Version 1.0.0-dev.233*

@@ -43,12 +43,14 @@ export const VIEWS = {
     front: { v: [-.12, .2, .97], roll: 200, d: 17, o: [.02, -.04] },
     behind: { v: [-.72, .3, -.6], roll: 240, d: 22, o: [-.12, .02] },
 };
+/** Was in der Mitte steht, in der Reihenfolge der Planeten; "system" ist alles rund um die Sonne */
+export const FOCUS = ["system", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"];
 /** Schweiflänge und Fluggeschwindigkeit (Einheiten der Szene pro Sekunde) */
-export const TAILS = { short: .3, medium: .6, long: 1.1 };
+export const TAILS = { none: 0, short: .3, medium: .6, long: 1.1 };
 export const SPEEDS = { slow: .15, medium: .3, fast: .6 };
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
-const HOME_AFTER_MS = 7000, PLANET_HOME_AFTER_MS = 14000, FLIGHT_S = 2.2;
+const HOME_AFTER_MS = 7000, PLANET_HOME_AFTER_MS = 14000;
 const SAMPLERS = ["uMap", "uClouds", "uLights", "uRings"];
 const NO_AIR = { color: [0, 0, 0], height: 0, strength: 0 };
 const BOX = 46; // Kantenlänge des Würfels, in dem sich die nahen Sterne wiederholen
@@ -286,7 +288,8 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const unit = a => scale(a, 1 / (Math.hypot(...a) || 1));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+/** Fährt ganz sanft an und kommt ganz sanft zum Stehen (auch die Beschleunigung beginnt und endet bei 0) */
+const ease = t => t * t * t * (t * (6 * t - 15) + 10);
 /** "#rrggbb" (mit oder ohne Deckkraft) als drei Werte von 0 bis 1 */
 export const toRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
 
@@ -303,6 +306,10 @@ const slerp = (a, b, t) => {
     const [u, v] = angle > 1e-3 ? [Math.sin((1 - t) * angle), Math.sin(t * angle)] : [1 - t, t];
     return unit(a.map((x, i) => x * u + b[i] * v * sign));
 };
+const inverse = ([x, y, z, w]) => [-x, -y, -z, w];
+/** Drehung als Achse mal Winkel und zurück */
+const toTurn = q => { const s = Math.hypot(q[0], q[1], q[2]); return s < 1e-9 ? [0, 0, 0] : scale(q.slice(0, 3), 2 * Math.atan2(s, Math.abs(q[3])) / s * (q[3] < 0 ? -1 : 1)); };
+const fromTurn = v => rotation(unit(v), Math.hypot(...v));
 const toRows = ([x, y, z, w]) => [
     [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
@@ -360,8 +367,26 @@ function planetRotation(at) {
     return fromRows([x, cross(z, x), z]);
 }
 
+/**
+ * Der ruhigste Weg für Schwenk und Zoom zugleich (van Wijk und Nuij, „Smooth and efficient zooming and panning“):
+ * vom Abstand w0 zum Abstand w1 über die Strecke way. Ist der Weg weit, geht die Kamera unterwegs etwas zurück.
+ */
+function glide(w0, w1, way) {
+    const p = .85, pp = p * p;
+    if (way < 1e-3) return { length: Math.abs(Math.log(w1 / w0)) / p, at: k => [k, w0 * (w1 / w0) ** k] };
+    const b = (w, sign) => (w1 * w1 - w0 * w0 + sign * pp * pp * way * way) / (2 * w * pp * way);
+    const r0 = -Math.asinh(b(w0, 1)), length = (-Math.asinh(b(w1, -1)) - r0) / p;
+    return {
+        length,
+        at: k => {
+            const r = p * k * length + r0;
+            return [w0 / pp * (Math.cosh(r0) * Math.tanh(r) - Math.sinh(r0)) / way, w0 * Math.cosh(r0) / Math.cosh(r)];
+        },
+    };
+}
+
 export class SolarScene {
-    /** options: { view, tail, speed } als Schlüssel von VIEWS, TAILS und SPEEDS */
+    /** options: { view, tail, speed } als Schlüssel von VIEWS, TAILS und SPEEDS, focus aus FOCUS */
     constructor(canvas, options) {
         this.canvas = canvas;
         this.view = { ...VIEWS[options.view], q: viewRotation(VIEWS[options.view]) };
@@ -372,8 +397,12 @@ export class SolarScene {
         this.time = 0;
         this.travelled = 0;
         this.pace = 1;               // beim Besuch eines Planeten läuft die Zeit langsamer
-        this.from = this.target = -1; // Planet in der Bildmitte, -1 = ganzes System
-        this.flight = 1;             // 0..1 auf dem Weg von `from` nach `target`
+        this.focus = Math.max(-1, FOCUS.indexOf(options.focus) - 1); // dahin geht es immer wieder zurück
+        this.target = this.focus;    // Planet in der Bildmitte, -1 = ganzes System
+        this.flight = 1;             // 0..1 auf dem Weg von `start` nach `target`
+        this.start = null;           // Kamera beim Abflug
+        this.duration = 1;           // Dauer des Flugs in Sekunden
+        this.homing = 0;             // Sekunden, seit es in die Ausgangslage zurückgeht
         this.turned = [0, 0, 0, 1];  // so weit hat der Finger gedreht
         this.zoom = 0;               // Logarithmus des Abstands
         this.spin = [0, 0];          // Schwung nach dem Loslassen, Pixel pro Sekunde
@@ -407,12 +436,36 @@ export class SolarScene {
         this.zoom = Math.max(near, Math.min(far, this.zoom - Math.log(factor)));
     }
 
-    /** Zu einem Planeten fliegen, -1 = zurück zum ganzen System */
+    /** Zu einem Planeten fliegen, -1 = zurück zum ganzen System. Geht auch mitten in einem Flug. */
     flyTo(index) {
         if (index === this.target) return;
-        this.from = this.target;
+        const now = this.#pose();
+        // Unterwegs zählt der Planet erst als Ausgangspunkt, wenn er näher ist als die Sonne
+        const anchor = Math.hypot(...add(now.t, this.#anchor(this.target), -1)) < Math.hypot(...now.t) ? this.target : -1;
+        const start = {
+            anchor, away: add(now.t, this.#anchor(anchor), -1), // zieht mit dem Planeten weiter, bei dem es losgeht
+            q: multiply(this.turned, now.q), d: now.d * Math.exp(this.zoom), o: scale(now.o, this.#centred()), wide: now.wide,
+            vt: [0, 0, 0], vd: 0, vq: [0, 0, 0],
+        };
+        // Beim Planeten dreht sich der Blick mit dessen Umlauf mit, auch noch beim Abflug
+        if (Math.hypot(...now.t) > 1e-6) start.turn = multiply(start.q, inverse(planetRotation(now.t)));
+        if (this.flight < 1) {
+            // Schwung des abgebrochenen Flugs mitnehmen
+            const step = Math.min(.002, this.flight), before = this.#pose(this.flight - step), per = 1 / (step * this.duration || 1);
+            start.vt = scale(add(now.t, before.t, -1), per);
+            start.vd = Math.log(now.d / before.d) * per;
+            start.vq = scale(toTurn(multiply(now.q, inverse(before.q))), per);
+        }
+        this.start = start;
+        this.sweep = null;
+        // Drehung und Zoom des Fingers stecken jetzt im Startpunkt, sonst liefen zwei Bewegungen gegeneinander
+        this.turned = [0, 0, 0, 1];
+        this.zoom = 0;
+        this.spin = [0, 0];
         this.target = index;
         this.flight = 0;
+        this.duration = 1;
+        this.duration = Math.min(5.5, 2 + .55 * this.#pose().length);
         this.home = true;
         this.touchedAt = performance.now();
     }
@@ -444,16 +497,17 @@ export class SolarScene {
             this.travelled = (this.travelled + passed * this.speed) % BOX;
             for (const p of this.planets) p.M = (p.M + TAU * passed / p.period) % TAU;
         }
-        this.flight = Math.min(1, this.flight + dt / FLIGHT_S);
+        this.flight = Math.min(1, this.flight + dt / this.duration);
         if (!this.held && Math.hypot(...this.spin) > 5) {
             this.turnBy(this.spin[0] * dt, this.spin[1] * dt);
             this.spin = scale(this.spin, Math.exp(-dt * 3.5));
         }
         const idle = this.held ? 0 : performance.now() - this.touchedAt;
-        if (this.target >= 0 && idle > PLANET_HOME_AFTER_MS) this.flyTo(-1);
-        else if (this.target < 0 && idle > HOME_AFTER_MS) this.home = true;
+        if (this.target !== this.focus && idle > PLANET_HOME_AFTER_MS) this.flyTo(this.focus);
+        else if ((this.target < 0 || this.target === this.focus) && idle > HOME_AFTER_MS) this.home = true;
+        this.homing = this.home ? this.homing + dt : 0;
         if (this.home) {
-            const k = 1 - Math.exp(-dt * 2.2);
+            const k = 1 - Math.exp(-dt * 2.2 * smooth(0, 1.2, this.homing));
             this.turned = slerp(this.turned, [0, 0, 0, 1], k);
             this.zoom *= 1 - k;
         }
@@ -461,23 +515,63 @@ export class SolarScene {
 
     // ---- Kamera ----
 
+    #anchor(index) { return index < 0 ? [0, 0, 0] : position(this.planets[index]); }
+
+    /** Nah dran verschiebt sich die Bildmitte nicht mehr, dann steht das Ziel genau in der Mitte */
+    #centred() { return Math.exp(-Math.abs(this.zoom) * .7); }
+
     #cameraFor(index) {
-        if (index < 0) return { ...this.view, t: [0, 0, 0] };
+        if (index < 0) return { ...this.view, t: [0, 0, 0], wide: 1 };
         const p = this.planets[index], t = position(p);
-        return { q: planetRotation(t), t, d: p.r * (index === SATURN ? 13 : 9), o: [0, .03] };
+        return { q: planetRotation(t), t, d: p.r * (index === SATURN ? 13 : 9), o: [0, .03], wide: 0 };
+    }
+
+    /**
+     * Lage der Kamera ohne das, was der Finger dreht und zoomt. Unterwegs läuft das Ziel im Bogen um die Sonne
+     * statt quer hindurch, und die Kamera schaut dabei immer gleich schräg auf das, was gerade in der Mitte ist.
+     */
+    #pose(flight = this.flight) {
+        const b = this.#cameraFor(this.target), a = this.start;
+        if (flight >= 1 || !a) return b;
+        const k = ease(flight), from = add(this.#anchor(a.anchor), a.away);
+        const polar = ([x, y, z]) => ({ r: Math.hypot(x, y, z), l: Math.atan2(y, x), b: Math.atan2(z, Math.hypot(x, y)) });
+        let u = polar(from), v = polar(b.t);
+        // Die Sonne selbst liegt in keiner Richtung, dort zählt die des anderen Endes
+        if (u.r < 1e-6) u = { ...v, r: 0 };
+        if (v.r < 1e-6) v = { ...u, r: 0 };
+        // Einmal gewählt, bleibt es bei derselben Seite um die Sonne, auch wenn die Planeten weiterziehen
+        const sweep = v.l - u.l, last = this.sweep ?? 0;
+        this.sweep = sweep - TAU * Math.round((sweep - last) / TAU);
+        const path = glide(a.d, b.d, Math.hypot(v.r - u.r, (u.r + v.r) / 2 * Math.hypot(this.sweep, v.b - u.b)));
+        const [along, d] = path.at(k);
+        const at = (r, l, h) => [r * Math.cos(h) * Math.cos(l), r * Math.cos(h) * Math.sin(l), r * Math.sin(h)];
+        const heading = f => planetRotation(at(1, u.l + this.sweep * f, mix(u.b, v.b, f)));
+        const turn = slerp(a.turn || multiply(a.q, inverse(heading(0))), multiply(b.q, inverse(heading(1))), k);
+        const seconds = flight * this.duration, swing = seconds * Math.exp(-seconds / .45) * (1 - k);
+        return {
+            t: add(at(mix(u.r, v.r, along), u.l + this.sweep * along, mix(u.b, v.b, along)), a.vt, swing),
+            q: multiply(fromTurn(scale(a.vq, swing)), multiply(turn, heading(along))),
+            d: d * Math.exp(a.vd * swing),
+            o: a.o.map((x, i) => mix(x, b.o[i], k)), wide: mix(a.wide, b.wide, k), length: path.length,
+        };
     }
 
     #aim(width, height) {
-        const a = this.#cameraFor(this.from), b = this.#cameraFor(this.target), k = ease(this.flight), aspect = width / height;
+        const pose = this.#pose(), aspect = width / height, centred = this.#centred();
         // Ganz leichtes Schwanken, damit auch die Ausgangslage lebt
-        const sway = rotation([0, 1, 0], this.target < 0 ? .07 * Math.sin(this.time * .045) : 0);
-        const rows = toRows(multiply(multiply(sway, this.turned), slerp(a.q, b.q, k)));
-        let distance = Math.exp(mix(Math.log(a.d), Math.log(b.d), k) + this.zoom) * Math.min(2.2, Math.max(1, 1.9 / aspect));
-        if (this.flight < 1 && this.from >= 0 && this.target >= 0) distance += Math.sin(Math.PI * k) * 2.5;
-        const centred = Math.exp(-Math.abs(this.zoom) * .7);
+        const sway = rotation([0, 1, 0], .07 * Math.sin(this.time * .045));
+        const rows = toRows(multiply(multiply(sway, this.turned), pose.q));
+        const distance = pose.d * Math.exp(this.zoom) * Math.min(2.2, Math.max(1, 1.9 / aspect));
+        // Der Sonne und den Planeten weicht die Kamera in weichem Bogen aus
+        let target = pose.t;
+        const avoid = (centre, room) => {
+            const off = add(add(target, scale(rows[2], distance)), centre, -1), way = Math.hypot(...off), near = Math.max(0, 1 - way / room);
+            if (near) target = add(target, off, room * near * near / (way || 1));
+        };
+        avoid([0, 0, 0], SUN_RADIUS * 2.2);
+        for (const p of this.planets) avoid(position(p), p.r * 2.6);
         this.camera = {
-            rows, distance, target: a.t.map((v, i) => mix(v, b.t[i], k)),
-            focal: [2.6 / aspect, 2.6], offset: a.o.map((v, i) => mix(v, b.o[i], k) * centred), k,
+            rows, distance, target, wide: pose.wide, focal: [2.6 / aspect, 2.6], offset: scale(pose.o, centred),
         };
     }
 
@@ -651,7 +745,7 @@ export class SolarScene {
         if (!gl || !w || !h) return;
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         this.#aim(w, h);
-        const px = h / 400, toWorld = this.camera.rows.flat(), k = this.camera.k;
+        const px = h / 400, toWorld = this.camera.rows.flat();
         const at = this.planets.map(position), sunward = at.map(p => unit(scale(p, -1)));
         const colors = this.planets.map((p, i) => this.palette ? this.palette[i % this.palette.length] : p.rgb);
         const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -674,7 +768,7 @@ export class SolarScene {
         const near = smooth(.05, .17, inPixels([0, 0, 0], SUN_RADIUS) / h);
 
         // Schein der Sonne, beim Planeten schwächer, damit das All schwarz bleibt
-        const wide = mix(this.from < 0 ? 1 : .22, this.target < 0 ? 1 : .22, k), glowSize = mix(18, 5, near);
+        const wide = mix(.22, 1, this.camera.wide), glowSize = mix(18, 5, near);
         let set = this.#use("sunGlow", "quad");
         set({ uP: [0, 0, 0], uMinPx: 0, uRad: SUN_RADIUS * glowSize, uSize: glowSize, uNear: near, uTime: this.time % 4000, uLight: wide });
         quad();
@@ -733,22 +827,24 @@ export class SolarScene {
         set({ uV: APEX, uGo: this.travelled, uLen: this.speed * .55 });
         gl.drawArrays(gl.TRIANGLES, 0, this.buffers.near.count);
 
-        set = this.#use("trail", "strip");
-        const strength = mix(this.from < 0 ? 1 : .55, this.target < 0 ? 1 : .55, k);
-        /** Breiter Schein und schmaler heller Kern */
-        const trail = (values, seconds, width, minPx, light) => {
-            set({ ...values, uL: scale(APEX, this.speed * seconds) });
-            for (const [f, m, l] of [[3.4, 5, .2], [.6, 1.5, 1]]) {
-                set({ uW: width * f, uMin: minPx * m * px, uA: light * l * strength });
-                gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.buffers.strip.count);
-            }
-        };
-        trail({ uE: [0, 0, 0], uX: [1, 0, 0], uY: [0, 1, 0], uTurn: 0, uR0: SUN_RADIUS, uC: [1, .62, .24] }, 60 * this.tail, .2, 1.8, .7);
-        this.planets.forEach((p, i) => {
-            const seconds = p.tail * this.tail;
-            trail({ uE: [p.a, p.e, p.M], uX: p.X, uY: p.Y, uTurn: TAU * seconds / p.period, uR0: p.r, uC: colors[i] },
-                seconds, Math.min(p.r * .5, .085), 1.35, 1.1);
-        });
+        if (this.tail) {
+            set = this.#use("trail", "strip");
+            const strength = mix(.55, 1, this.camera.wide);
+            /** Breiter Schein und schmaler heller Kern */
+            const trail = (values, seconds, width, minPx, light) => {
+                set({ ...values, uL: scale(APEX, this.speed * seconds) });
+                for (const [f, m, l] of [[3.4, 5, .2], [.6, 1.5, 1]]) {
+                    set({ uW: width * f, uMin: minPx * m * px, uA: light * l * strength });
+                    gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.buffers.strip.count);
+                }
+            };
+            trail({ uE: [0, 0, 0], uX: [1, 0, 0], uY: [0, 1, 0], uTurn: 0, uR0: SUN_RADIUS, uC: [1, .62, .24] }, 60 * this.tail, .2, 1.8, .7);
+            this.planets.forEach((p, i) => {
+                const seconds = p.tail * this.tail;
+                trail({ uE: [p.a, p.e, p.M], uX: p.X, uY: p.Y, uTurn: TAU * seconds / p.period, uR0: p.r, uC: colors[i] },
+                    seconds, Math.min(p.r * .5, .085), 1.35, 1.1);
+            });
+        }
 
         // Schimmer nur, solange der Planet klein ist, aus der Nähe übernimmt die Atmosphäre
         set = this.#use("glow", "quad");
