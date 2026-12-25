@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 239
+
+*25. Dezember 2026 · Version 1.0.0-dev.239*
 
 ### Neu
 - **Bento:** Kalender und Galerie sind jetzt ein gemeinsamer Uhr-Stil aus Boxen. Wische auf
