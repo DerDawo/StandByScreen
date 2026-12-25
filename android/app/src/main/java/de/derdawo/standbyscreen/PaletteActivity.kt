@@ -58,7 +58,8 @@ class PaletteActivity : Activity() {
     private lateinit var ui: Ui
     private lateinit var clock: DisplaySettings
     private lateinit var recipe: PaletteRecipe
-    private var id = 0
+    /** 0 = neu. Nicht „id“, das wäre in den View-Blöcken deren eigene. */
+    private var paletteId = 0
     private var active = true
     private var name = ""
     /** Name selbst getippt: dann nicht mehr automatisch benennen. */
@@ -66,8 +67,8 @@ class PaletteActivity : Activity() {
     private var dirty = false
     private var slot = -1
     private var style = 0
-    private var lastBack = 0L
-    private var lastDelete = 0L
+    private var lastBack = -10_000L
+    private var lastDelete = -10_000L
     /** Beim Auffrischen gesetzt, damit Regler und Namensfeld nicht als Eingabe zählen. */
     private var refreshing = false
 
@@ -95,11 +96,11 @@ class PaletteActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = Ui(this)
         clock = DisplaySettings(this)
-        id = intent.getIntExtra(EXTRA_ID, 0)
+        paletteId = intent.getIntExtra(EXTRA_ID, 0)
         val stored = savedInstanceState?.getString(STATE_PALETTE)
             ?.let { s -> runCatching { CustomPalette.fromJson(JSONObject(s)) }.getOrNull() }
-            ?: clock.customPalettes.firstOrNull { it.id == id }
-        if (stored == null) id = 0 // neu, oder inzwischen gelöscht
+            ?: clock.customPalettes.firstOrNull { it.id == paletteId }
+        if (stored == null) paletteId = 0 // neu, oder inzwischen gelöscht
         recipe = stored?.recipe ?: PaletteRecipe()
         name = stored?.name ?: PaletteRecipe.IDEAS[0].label
         active = stored?.active ?: true
@@ -159,7 +160,7 @@ class PaletteActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
             fitsSystemWindows = true
-            addView(ui.pageHeader(if (id == 0) "Neue Palette" else "Palette bearbeiten") { back() }.apply {
+            addView(ui.pageHeader(if (paletteId == 0) "Neue Palette" else "Palette bearbeiten") { back() }.apply {
                 addView(ui.tonalButton("Überraschen") { surprise() })
             })
             addView(body, LinearLayout.LayoutParams(match, 0, 1f))
@@ -172,7 +173,7 @@ class PaletteActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_PALETTE, CustomPalette(id, name, active, recipe).toJson().toString())
+        outState.putString(STATE_PALETTE, CustomPalette(paletteId, name, active, recipe).toJson().toString())
         outState.putInt(STATE_SLOT, slot)
         outState.putInt(STATE_STYLE, style)
         outState.putBoolean(STATE_TOUCHED, nameTouched)
@@ -205,7 +206,7 @@ class PaletteActivity : Activity() {
                     }
                     t.strip.colors = PaletteRecipe(idea.hue, idea.harmony, idea.mood).colors()
                     ideaTiles += t
-                    addView(t.view, LinearLayout.LayoutParams(ui.dp(112), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.dp(8) })
+                    addView(t.view, LinearLayout.LayoutParams(ui.dp(104), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.dp(8) })
                 }
             })
         })
@@ -289,12 +290,12 @@ class PaletteActivity : Activity() {
         content.addView(nameField, ui.lp().apply { height = ui.dp(56) })
 
         content.addView(ui.primaryButton("Speichern") { save() }, ui.lp(top = 16).apply { height = ui.dp(52) })
-        if (id != 0) {
+        if (paletteId != 0) {
             lateinit var delete: TextView
             delete = ui.textButton("Palette löschen") {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastDelete < 4000) {
-                    clock.deleteCustomPalette(id)
+                    clock.deleteCustomPalette(paletteId)
                     WidgetClock.updateAll(this, advance = false)
                     finish()
                 } else {
@@ -400,7 +401,7 @@ class PaletteActivity : Activity() {
     }
 
     private fun save() {
-        clock.saveCustomPalette(CustomPalette(id, name.trim().ifEmpty { "Meine Palette" }, active, recipe))
+        clock.saveCustomPalette(CustomPalette(paletteId, name.trim().ifEmpty { "Meine Palette" }, active, recipe))
         WidgetClock.updateAll(this, advance = false)
         finish()
     }
@@ -409,7 +410,7 @@ class PaletteActivity : Activity() {
         refreshing = true
         val colors = recipe.colors()
         val look = WidgetDraw.Look(WidgetDraw.paletteColors(colors), white = false,
-            rotations = if (clock.rotation) ROTATIONS else FloatArray(5), opacity = 100, analogHands = false)
+            rotations = if (clock.rotation) ROTATIONS else FloatArray(5), opacity = 0, analogHands = false)
         preview.setImageBitmap(WidgetClock.bitmap(this, style, 340f, 158f, look))
         styleTabs.forEachIndexed { i, tab ->
             val on = STYLES[i] == style
