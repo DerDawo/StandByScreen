@@ -19,6 +19,22 @@ function boostFrameRate(ms) {
  */
 const IDLE_FRAME_MS = 45;
 
+/** Inhalte der Bento-Boxen in der Reihenfolge beim Wischen */
+const BENTO_CONTENTS = ["clock", "calendar", "photos", "weather", "music", "notes", "battery"];
+
+/**
+ * Bento-Layouts auf 4 × 2 Feldern, je Box: Spalte, Zeile, Breite, Höhe, Inhalt zu Beginn.
+ * Dieselben Layouts zeigt die App in den Einstellungen (BENTO_LAYOUTS in Prefs.kt).
+ */
+const BENTO_LAYOUTS = {
+    duo: [[1, 1, 2, 2, "clock"], [3, 1, 2, 2, "calendar"]],
+    trio: [[1, 1, 2, 2, "photos"], [3, 1, 2, 1, "clock"], [3, 2, 2, 1, "notes"]],
+    panorama: [[1, 1, 3, 2, "photos"], [4, 1, 1, 1, "clock"], [4, 2, 1, 1, "calendar"]],
+    klassik: [[1, 1, 2, 2, "clock"], [3, 1, 2, 1, "photos"], [3, 2, 1, 1, "calendar"], [4, 2, 1, 1, "weather"]],
+    quartett: [[1, 1, 2, 1, "clock"], [3, 1, 2, 1, "photos"], [1, 2, 2, 1, "calendar"], [3, 2, 2, 1, "music"]],
+    mitte: [[1, 1, 1, 1, "calendar"], [1, 2, 1, 1, "weather"], [2, 1, 2, 2, "clock"], [4, 1, 1, 1, "photos"], [4, 2, 1, 1, "battery"]],
+};
+
 class App {
     constructor() {
         if (App._instance) {
@@ -84,10 +100,9 @@ class App {
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 nunito_clock.updateTime();
                 analog_clock.roll();
-                calendar_clock.roll();
+                bento_clock.roll();
                 world_clock.roll();
                 loadbar_clock.roll();
-                photo_clock.roll();
                 sky_clock.roll();
                 earth_clock.roll();
                 orbit_clock.roll();
@@ -98,7 +113,7 @@ class App {
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, calendar_clock, world_clock, loadbar_clock, photo_clock, sky_clock, earth_clock, orbit_clock];
+        const clocks = [nunito_clock, analog_clock, bento_clock, world_clock, loadbar_clock, sky_clock, earth_clock, orbit_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -124,10 +139,9 @@ class App {
         if (id === undefined) {
             nunito_clock.applyNoPalette();
             analog_clock.applyNoPalette();
-            calendar_clock.applyNoPalette();
+            bento_clock.applyNoPalette();
             world_clock.applyNoPalette();
             loadbar_clock.applyNoPalette();
-            photo_clock.applyNoPalette();
             sky_clock.applyNoPalette();
             earth_clock.applyNoPalette();
             orbit_clock.applyNoPalette();
@@ -137,10 +151,9 @@ class App {
         settings.setColorPaletteId(id);
         nunito_clock.applyColorPalette();
         analog_clock.applyColorPalette();
-        calendar_clock.applyColorPalette();
+        bento_clock.applyColorPalette();
         world_clock.applyColorPalette();
         loadbar_clock.applyColorPalette();
-        photo_clock.applyColorPalette();
         sky_clock.applyColorPalette();
         earth_clock.applyColorPalette();
         orbit_clock.applyColorPalette();
@@ -169,7 +182,8 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde", "Orbit"]; // Kalender hat den Platz von Six Caps, Weltkarte den von Badeen
+    #fonts = ["Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Erde", "Orbit"]; // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
+    #bento = { layout: "duo", boxes: {} }; // boxes: je Layout die Inhalte, die per Wischen gewählt wurden
 
     constructor() {
 
@@ -190,7 +204,8 @@ class Settings {
         this.noPalette = this.#noPalette;
         this.fonts = this.#fonts; // predefined fonts
         this.fontIndex = 0;
-        this.activeFonts = this.fonts.map(() => 1); // alle Uhr-Stile im Wischen
+        this.activeFonts = this.fonts.map(f => f ? 1 : 0); // alle Uhr-Stile im Wischen
+        this.bento = structuredClone(this.#bento);
         this.orbit = { ...this.#orbit };
         this.load();
     }
@@ -211,6 +226,7 @@ class Settings {
             colorPaletteId: this.colorPaletteId,
             fontIndex: this.fontIndex,
             activeFonts: this.activeFonts,
+            bento: this.bento,
             orbit: this.orbit,
         };
     }
@@ -243,8 +259,44 @@ class Settings {
         } catch (e) { return null; }
     }
 
+    /**
+     * „Kalender“ (Platz 2) und „Galerie“ (Platz 5) sind zu Bento zusammengelegt: Ein Stand ohne
+     * „bento“ stammt von davor. Wer zuletzt die Galerie genutzt hat (oder nur sie), startet mit
+     * „Trio“, alle anderen mit „Duo“. Genauso in Prefs.kt (DisplaySettings).
+     */
+    static #migrateBento(data) {
+        if (data.bento && typeof data.bento === "object") return data;
+        const active = Array.isArray(data.activeFonts) ? data.activeFonts.slice() : null;
+        const gallery = data.fontIndex === 5 || !!active && active[2] !== 1 && active[5] === 1;
+        if (active && active.length > 5 && active[5] === 1) active[2] = 1;
+        return {
+            ...data,
+            ...(active && { activeFonts: active }),
+            fontIndex: data.fontIndex === 5 ? 2 : data.fontIndex,
+            bento: { layout: gallery ? "trio" : "duo", boxes: {} },
+        };
+    }
+
+    #applyBento(bento) {
+        if (Object.hasOwn(BENTO_LAYOUTS, bento.layout)) this.bento.layout = bento.layout;
+        this.bento.boxes = {};
+        for (const [id, layout] of Object.entries(BENTO_LAYOUTS)) {
+            const types = bento.boxes?.[id];
+            if (Array.isArray(types) && types.length === layout.length && types.every(t => BENTO_CONTENTS.includes(t))) {
+                this.bento.boxes[id] = types.slice();
+            }
+        }
+    }
+
+    setBentoBoxes(types) {
+        this.bento.boxes[this.bento.layout] = types.slice();
+        this.save();
+    }
+
     #apply(data) {
         if (!data) return;
+        data = Settings.#migrateBento(data);
+        this.#applyBento(data.bento);
         const bool = (v, d) => typeof v === "boolean" ? v : d;
         const num = (v, d) => Number.isFinite(v) && v > 0 ? v : d;
         this.randomColorChangeEnabled = bool(data.randomColorChangeEnabled, this.randomColorChangeEnabled);
@@ -259,13 +311,13 @@ class Settings {
         if (Number.isInteger(data.colorPaletteId) && data.colorPaletteId >= 0 && data.colorPaletteId < this.colorPalettes.length) {
             this.colorPaletteId = data.colorPaletteId;
         }
-        if (Number.isInteger(data.fontIndex) && data.fontIndex >= 0 && data.fontIndex < this.fonts.length) {
+        if (Number.isInteger(data.fontIndex) && data.fontIndex >= 0 && this.fonts[data.fontIndex]) {
             this.fontIndex = data.fontIndex;
         }
         // Ältere Stände kennen neue Uhr-Stile noch nicht: die kommen eingeschaltet dazu
         if (Array.isArray(data.activeFonts) && data.activeFonts.length <= this.fonts.length
-            && data.activeFonts.some(v => v === 1)) {
-            this.activeFonts = this.fonts.map((_, i) => i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
+            && data.activeFonts.some((v, i) => v === 1 && this.fonts[i])) {
+            this.activeFonts = this.fonts.map((f, i) => !f ? 0 : i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
         }
         if (data.orbit && typeof data.orbit === "object") {
             const { view, focus, tail, speed, colors, names } = data.orbit;
@@ -405,10 +457,13 @@ class FontSlider {
         this.slidesContainer = document.getElementsByClassName("slides")[0];
         // Nur die in der App gewählten Uhr-Stile sind per Wischen erreichbar.
         // Abgewählte Slides bleiben im DOM (die Uhren brauchen sie), werden aber ausgeblendet.
-        const allSlides = Array.from(this.slidesContainer.children);
-        this.fontIds = allSlides.map((_, i) => i).filter(i => settings.activeFonts[i] === 1);
-        if (this.fontIds.length === 0) this.fontIds = allSlides.map((_, i) => i);
-        allSlides.forEach((slide, i) => { if (!this.fontIds.includes(i)) slide.style.display = "none"; });
+        // data-style = Platz des Stils in settings.fonts
+        const allSlides = {};
+        for (const slide of this.slidesContainer.children) allSlides[slide.dataset.style] = slide;
+        const all = Object.keys(allSlides).map(Number);
+        this.fontIds = all.filter(i => settings.activeFonts[i] === 1);
+        if (this.fontIds.length === 0) this.fontIds = all;
+        all.forEach(i => { if (!this.fontIds.includes(i)) allSlides[i].style.display = "none"; });
         this.slides = this.fontIds.map(i => allSlides[i]);
         this.totalSlides = this.slides.length;
 
@@ -460,7 +515,7 @@ class FontSlider {
         nunito_clock.wake();
         analog_clock.wake();
         loadbar_clock.wake();
-        photo_clock.wake();
+        bento_clock.wake();
         orbit_clock.wake();
     }
 
@@ -524,7 +579,7 @@ class FontSlider {
         nunito_clock.wake();
         analog_clock.wake();
         loadbar_clock.wake();
-        photo_clock.wake();
+        bento_clock.wake();
         orbit_clock.wake();
         sky_clock.draw();
     }
@@ -849,115 +904,526 @@ class AnalogClock {
 }
 
 /**
- * Kalender mit Uhr (#23, Entwurf „2a“), hat den Platz von Six Caps übernommen.
- * Links große Digitaluhr (Ziffern rollen wie bei Nunito nur per transform), darüber Wetter
- * und Akku, darunter das Datum ausgeschrieben. Rechts der Monat, Woche ab Montag, heute als
- * Kreis in der Akzentfarbe. Wetter: Open-Meteo (ohne Konto) mit dem ungefähren Standort aus
- * der App; ohne Standort-Berechtigung bleibt das Wetter einfach weg.
+ * Bento: ein Bildschirm aus mehreren Boxen (ersetzt die Stile „Kalender“ und „Galerie“).
+ * Anzahl und Anordnung kommen aus einem festen Layout (in der App wählbar), den Inhalt jeder
+ * Box wechselt ein Wisch nach oben oder unten. Links/rechts wechselt weiter den Uhr-Stil.
+ * Jedes Layout merkt sich seine Boxen (settings.bento.boxes).
+ *
+ * Eine Box enthält einen „Pane“ (Element mit Inhalt), beim Wischen kurz drei: darüber der vorige,
+ * darunter der nächste Inhalt. Bewegt wird nur per transform (GPU, ohne Neuzeichnen).
  */
-class CalendarClock {
-    static #WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+class BentoClock {
     static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
     static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    static #WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+    static #NAMES = { clock: "Uhr", calendar: "Kalender", photos: "Fotos", weather: "Wetter", music: "Musik", notes: "Benachrichtigungen", battery: "Akku" };
+    static #SLIDE_MS = 260;
+    static #HINT_KEY = "standbyscreen-bento-hint";
+    static #HINT_MAX = 3; // so oft kommt der Wisch-Hinweis, solange noch nie gewischt wurde
 
     constructor() {
-        this.element = $id("calendar");
-        this.clock = this.element.querySelector(".cal-clock");
-        this.date = this.element.querySelector(".cal-date");
-        this.month = this.element.querySelector(".cal-month");
-        this.year = this.element.querySelector(".cal-year");
-        this.grid = this.element.querySelector(".cal-grid");
-        this.weather = this.element.querySelector(".cal-weather");
-        this.battery = this.element.querySelector(".cal-battery");
+        this.element = $id("bento");
+        this.grid = this.element.querySelector(".be-grid");
+        this.hint = this.element.querySelector(".be-hint");
         this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
-        this.dayKey = "";
+        this.dayKey = new Date().toDateString();
+        this.battery = null;
+        this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+        this.hintDone = false; // höchstens einmal je Öffnen
+        this.hintTimer = null;
 
-        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
-        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
-        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+        const layout = BENTO_LAYOUTS[settings.bento.layout];
+        this.types = settings.bento.boxes[settings.bento.layout] || layout.map(b => b[4]);
+        this.boxes = layout.map(([col, row, w, h], i) => {
+            const el = document.createElement("div");
+            // s = klein, w = breit, l = groß, x = extrabreit
+            const size = w === 3 ? "x" : h === 2 ? "l" : w === 2 ? "w" : "s";
+            el.className = `be-box ${size}`;
+            el.style.gridArea = `${row} / ${col} / span ${h} / span ${w}`;
+            const name = document.createElement("div");
+            name.className = "be-name";
+            name.innerHTML = `<b></b><span>${BENTO_CONTENTS.map(() => "<i></i>").join("")}</span>`;
+            el.append(name);
+            this.grid.append(el);
+            return { el, name, size, i, pane: null, finish: null, nameTimer: null };
+        });
+        this.boxes.forEach(box => {
+            box.pane = this.#pane(this.types[box.i], box);
+            box.el.prepend(box.pane.el);
+            this.#label(box);
+        });
 
         this.element.addEventListener("click", this.clockClicked.bind(this));
-        document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
-        this.updateDay(new Date());
+        this.#bindSwipe();
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.updateTime(); this.wake(); } });
+        // Die App meldet neue oder weggewischte Benachrichtigungen sofort
+        window.onNotificationsChanged = () => this.#update("notes");
+        weather.subscribe(() => { this.#update("weather"); this.#update("clock"); });
         this.updateBattery();
-        const line = this.element.querySelector(".cal-media");
-        media.subscribe(d => MediaInfo.showLine(line, d));
-        weather.subscribe(w => this.#showWeather(w));
     }
 
-    /** Beim Öffnen: Ziffern laufen von 0 hoch, Kalender und Datum blenden ein */
+    /** Beim Öffnen: Ziffern laufen von 0 hoch */
     roll() {
         this.started = true;
-        this.element.classList.add("shown");
         this.updateTime();
+        this.wake();
     }
 
     updateTime() {
-        const now = new Date();
-        if (now.toDateString() !== this.dayKey) this.updateDay(now);
-        if (this.started) {
-            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
-            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        const day = new Date().toDateString();
+        if (day !== this.dayKey) {
+            this.dayKey = day;
+            this.#update("calendar");
         }
+        this.#update("clock");
+        this.#update("notes"); // „vor 5 Min.“
+        this.#update("weather"); // Stundenvorschau
         this.updateBattery();
     }
 
-    /** Datum und Monatsraster, auch um Mitternacht (neuer Tag bzw. Monat) */
-    updateDay(d) {
-        this.dayKey = d.toDateString();
-        const C = CalendarClock;
-        this.date.textContent = `${C.#DAY_NAMES[d.getDay()]}, ${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
-        this.month.textContent = C.#MONTHS[d.getMonth()];
-        this.year.textContent = d.getFullYear();
-
-        const y = d.getFullYear(), m = d.getMonth();
-        const offset = (new Date(y, m, 1).getDay() + 6) % 7; // Woche beginnt am Montag
-        const days = new Date(y, m + 1, 0).getDate();
-        const prevDays = new Date(y, m, 0).getDate();
-        const rows = Math.ceil((offset + days) / 7);
-        let html = C.#WEEKDAYS.map((w, i) => `<div class="wd${i > 4 ? " we" : ""}">${w}</div>`).join("");
-        for (let i = 0; i < rows * 7; i++) {
-            const n = i - offset + 1, weekend = i % 7 > 4;
-            let cls, label;
-            if (n < 1) { cls = "out"; label = prevDays + n; }
-            else if (n > days) { cls = "out"; label = n - days; }
-            else { cls = n === d.getDate() ? "today" : weekend ? "we" : ""; label = n; }
-            html += `<div class="day ${cls}"><span>${label}</span></div>`;
-        }
-        this.grid.innerHTML = html;
-    }
-
-    // ---- Akku: in der App von Android, im Browser über die Battery-API (falls vorhanden) ----
-
     updateBattery() {
-        readBattery(info => this.#showBattery(info));
+        readBattery(info => {
+            this.battery = info && Number.isFinite(info.level)
+                ? { level: Math.max(0, Math.min(100, Math.round(info.level))), charging: !!info.charging } : null;
+            this.#update("battery");
+            this.#update("clock");
+        });
     }
 
-    #showBattery(info) {
-        const ok = info && Number.isFinite(info.level);
-        this.battery.hidden = !ok;
-        if (!ok) return;
-        const level = Math.max(0, Math.min(100, Math.round(info.level)));
-        this.battery.style.setProperty("--level", level / 100);
-        this.battery.classList.toggle("charging", !!info.charging);
-        this.battery.classList.toggle("low", level < 20 && !info.charging);
-        this.battery.querySelector(".level").textContent = `${level} %`;
+    isVisible() {
+        if (document.hidden) return false;
+        if (font_slider.isDragging) return font_slider.fontIds.includes(BENTO_INDEX);
+        return font_slider.fontIds[font_slider.currentIndex] === BENTO_INDEX;
     }
 
-    // ---- Wetter: kommt vom gemeinsamen Wetterdienst (WeatherService) ----
-
-    #showWeather(w) {
-        if (!w || !weather.forCalendar) { this.weather.hidden = true; return; }
-        const [icon, text] = WeatherService.describe(w.code, w.day !== false);
-        const minus = WeatherService.minus;
-        this.weather.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small><span class="desc"></span><span class="range"></span></small>`;
-        this.weather.querySelector("span").textContent = `${minus(w.temp)}°`;
-        this.weather.querySelector(".desc").textContent = text;
-        this.weather.querySelector(".range").textContent = `${text ? " · " : ""}H ${minus(w.hi)}° T ${minus(w.lo)}°`;
-        this.weather.hidden = false;
+    /** Bento ist (wieder) zu sehen: Diashow weiterlaufen lassen, beim ersten Mal das Wischen zeigen. */
+    wake() {
+        if (!this.isVisible()) { this.#stopHint(); return; }
+        this.boxes.forEach(b => b.pane.wake?.());
+        this.#planHint();
     }
 
-    // ---- Farben: Ziffern je eine Palettenfarbe, Heute-Kreis und Monat in der Akzentfarbe ----
+    // ---- Inhalte ----
+
+    #update(type) {
+        this.boxes?.forEach(b => { if (b.pane?.type === type) b.pane.update?.(); });
+    }
+
+    /** Baut einen Inhalt passend zur Boxgröße: {type, el, update, wake, destroy} */
+    #pane(type, box) {
+        const el = document.createElement("div");
+        el.className = `be-pane be-${type}`;
+        const pane = { type, el };
+        ({
+            clock: () => this.#clock(pane, box.size),
+            calendar: () => this.#calendar(pane, box.size),
+            photos: () => this.#photos(pane),
+            weather: () => this.#weather(pane, box.size),
+            music: () => this.#music(pane),
+            notes: () => this.#notes(pane, box.size),
+            battery: () => this.#battery(pane, box.size),
+        })[type]();
+        return pane;
+    }
+
+    /** Eine ruhige Zeile, wenn es nichts zu zeigen gibt */
+    static #empty(icon, title, text = "") {
+        const el = document.createElement("div");
+        el.className = "be-empty";
+        el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><p></p><small></small>`;
+        el.querySelector("p").textContent = title;
+        el.querySelector("small").textContent = text;
+        return el;
+    }
+
+    static #date(d) {
+        return `${BentoClock.#DAY_NAMES[d.getDay()]}, ${d.getDate()}. ${BentoClock.#MONTHS[d.getMonth()]}`;
+    }
+
+    #clock(pane, size) {
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        const colon = `<span class="colon">:</span>`;
+        const big = size === "l" || size === "x";
+        // Klein: Stunden über Minuten. Groß: dazu Wetter, Akku und Datum
+        pane.el.innerHTML = (big ? `<div class="be-status"><span class="be-now"></span><span class="be-bat"></span></div>` : "")
+            + (size === "s" ? `<div class="be-digits">${roll(0)}${roll(1)}</div><div class="be-digits">${roll(3)}${roll(4)}</div>`
+                : `<div class="be-digits">${roll(0)}${roll(1)}${colon}${roll(3)}${roll(4)}</div>`)
+            + (big ? `<div class="be-date"></div>` : "");
+        const rolls = Array.from(pane.el.querySelectorAll(".dg b"));
+        const now = pane.el.querySelector(".be-now"), bat = pane.el.querySelector(".be-bat"), date = pane.el.querySelector(".be-date");
+        pane.update = () => {
+            const d = new Date();
+            if (this.started) {
+                const hm = String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+                rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+            }
+            if (!big) return;
+            date.textContent = BentoClock.#date(d);
+            const w = weather.forBento ? weather.data : null;
+            now.hidden = !w;
+            if (w) {
+                const [icon, text] = WeatherService.describe(w.code, w.day !== false);
+                now.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small></small>`;
+                now.querySelector("span").textContent = `${WeatherService.minus(w.temp)}°`;
+                now.querySelector("small").textContent = text;
+            }
+            this.#showTube(bat);
+        };
+        pane.update();
+    }
+
+    /** Akku als Kapsel mit dem Verlauf der Palette, Blitz beim Laden */
+    #showTube(el) {
+        const b = this.battery;
+        el.hidden = !b;
+        if (!b) return;
+        el.innerHTML = `${b.charging ? BentoClock.#BOLT : ""}<i class="be-tube"><i></i></i><span>${b.level} %</span>`;
+        el.classList.toggle("low", b.level < 20 && !b.charging);
+        el.style.setProperty("--level", b.level / 100);
+    }
+
+    static #BOLT = `<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z"/></svg>`;
+
+    /** Klein: Tagesblatt, breit: diese Woche, groß: der Monat, extrabreit: beides */
+    #calendar(pane, size) {
+        const C = BentoClock;
+        pane.update = () => {
+            const d = new Date(), y = d.getFullYear(), m = d.getMonth(), today = d.toDateString();
+            const day = `<div class="be-day"><span>${C.#DAY_NAMES[d.getDay()]}</span><b>${d.getDate()}</b><small>${C.#MONTHS[m]}</small></div>`;
+            if (size === "s") { pane.el.innerHTML = day; return; }
+            const week = size === "w";
+            const offset = (new Date(y, m, 1).getDay() + 6) % 7; // Woche beginnt am Montag
+            const first = week ? d.getDate() - (d.getDay() + 6) % 7 : 1 - offset;
+            const count = week ? 7 : Math.ceil((offset + new Date(y, m + 1, 0).getDate()) / 7) * 7;
+            let html = C.#WEEKDAYS.map(w => `<div class="wd">${w}</div>`).join("");
+            for (let i = 0; i < count; i++) {
+                const x = new Date(y, m, first + i);
+                const cls = x.toDateString() === today ? "today" : x.getMonth() !== m ? "out" : i % 7 > 4 ? "we" : "";
+                html += `<div class="day ${cls}"><span>${x.getDate()}</span></div>`;
+            }
+            pane.el.innerHTML = (size === "x" ? day : "")
+                + `<div class="be-month"><div class="be-top"><span>${C.#MONTHS[m]}</span><em>${y}</em></div><div class="be-days">${html}</div></div>`;
+        };
+        pane.update();
+    }
+
+    #photos(pane) {
+        const show = new BentoPhotos(pane.el, () => this.isVisible(),
+            BentoClock.#empty('<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5zM3 16l5-5 4 4 3-3 6 5"/>',
+                "Noch keine Fotos", "In der App unter Uhr‑Stile › Bento hinzufügen"));
+        pane.wake = () => show.wake();
+        pane.destroy = () => show.destroy();
+    }
+
+    #weather(pane, size) {
+        pane.update = () => {
+            const w = weather.forBento ? weather.data : null;
+            if (!w) {
+                pane.el.replaceChildren(weather.forBento
+                    ? BentoClock.#empty(WeatherService.ICONS.cloud, "Kein Wetter", "Gerade nicht verfügbar")
+                    : BentoClock.#empty(WeatherService.ICONS.cloud, "Wetter ist aus", "In der App unter Uhr‑Stile › Bento einschalten"));
+                return;
+            }
+            const minus = WeatherService.minus;
+            const svg = (code, day) => `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[WeatherService.describe(code, day)[0]]}</svg>`;
+            const text = WeatherService.describe(w.code, w.day !== false)[1];
+            const range = `H ${minus(w.hi)}° T ${minus(w.lo)}°`;
+            pane.el.innerHTML = `<div class="be-temp">${svg(w.code, w.day !== false)}<b>${minus(w.temp)}°</b></div>`
+                + `<small>${size !== "s" && text ? `<span>${text}</span>` : ""}<span>${range}</span></small>`;
+            if (size !== "l" && size !== "x") return;
+            // Die nächsten Stunden von heute, spät am Abend entsprechend weniger
+            const hour = new Date().getHours();
+            const next = (w.hours || []).filter(x => x.h > hour).slice(0, 5);
+            if (next.length === 0) return;
+            const hours = document.createElement("div");
+            hours.className = "be-hours";
+            hours.innerHTML = next.map(x => `<div><span>${String(x.h).padStart(2, "0")}:00</span>${svg(x.code, x.day)}<b>${minus(x.temp)}°</b></div>`).join("");
+            pane.el.append(hours);
+        };
+        pane.update();
+    }
+
+    #music(pane) {
+        pane.el.innerHTML = $id("be-player").innerHTML;
+        const player = pane.el.querySelector(".be-media");
+        const empty = BentoClock.#empty('<path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/>', "Keine Musik");
+        pane.el.append(empty);
+        const toggle = () => { empty.hidden = !player.hidden; };
+        const control = new MediaPlayer(player, "be", toggle);
+        toggle();
+        pane.destroy = () => control.destroy();
+    }
+
+    #notes(pane, size) {
+        const BELL = '<path fill="currentColor" d="M12 2.5a6 6 0 0 0-6 6v4.2L4.3 16a1 1 0 0 0 .9 1.5h13.6a1 1 0 0 0 .9-1.5L18 12.7V8.5a6 6 0 0 0-6-6zM9.5 19a2.5 2.5 0 0 0 5 0z"/>';
+        pane.update = () => {
+            let data = null;
+            if (nativeBridge && typeof nativeBridge.getNotifications === "function") {
+                try { data = JSON.parse(nativeBridge.getNotifications() || "null"); } catch (e) { data = null; }
+            }
+            const items = data && Array.isArray(data.items) ? data.items : [];
+            if (!data || data.mode === 0) {
+                pane.el.replaceChildren(BentoClock.#empty(BELL, "Benachrichtigungen sind aus", "In der App unter Uhr‑Stile › Bento einschalten"));
+            } else if (!data.access) {
+                pane.el.replaceChildren(BentoClock.#empty(BELL, "Zugriff fehlt", "In der App unter Uhr‑Stile › Bento erlauben"));
+            } else if (items.length === 0) {
+                pane.el.replaceChildren(BentoClock.#empty(BELL, size === "s" ? "Nichts Neues" : "Keine neuen Benachrichtigungen"));
+            } else {
+                // Klein ist nur Platz für die neueste
+                const max = size === "s" ? 1 : size === "w" ? 2 : 4;
+                pane.el.replaceChildren(...items.slice(0, max).map(n => BentoClock.#note(n)));
+            }
+        };
+        pane.update();
+    }
+
+    /** Karte: App-Symbol, Titel, Zeit und (falls erlaubt) Text. Alles als Text, nie als HTML. */
+    static #note(n) {
+        const card = document.createElement("div");
+        card.className = "be-note";
+        const icon = document.createElement(typeof n.icon === "string" && n.icon.startsWith("data:image/") ? "img" : "i");
+        icon.className = "be-icon";
+        if (icon.tagName === "IMG") { icon.src = n.icon; icon.alt = ""; }
+        const txt = document.createElement("div");
+        txt.className = "be-txt";
+        for (const [tag, text] of [["b", n.title], ["em", BentoClock.#ago(n.when)], ["span", n.text]]) {
+            const e = document.createElement(tag);
+            e.textContent = String(text || "");
+            txt.append(e);
+        }
+        card.append(icon, txt);
+        return card;
+    }
+
+    static #ago(when) {
+        if (!Number.isFinite(when)) return "";
+        const min = Math.floor((Date.now() - when) / 60000);
+        if (min < 1) return "jetzt";
+        if (min < 60) return `vor ${min} Min.`;
+        const d = new Date(when), now = new Date();
+        if (min < 6 * 60) return `vor ${Math.floor(min / 60)} Std.`;
+        if (d.toDateString() === now.toDateString()) return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+        return `${d.getDate()}.${d.getMonth() + 1}.`;
+    }
+
+    /** Breit: große Kapsel, sonst ein Ring */
+    #battery(pane, size) {
+        pane.update = () => {
+            const b = this.battery;
+            if (!b) {
+                pane.el.replaceChildren(BentoClock.#empty('<path fill="currentColor" d="M5 7h12a2 2 0 0 1 2 2v1h1.5v4H19v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>', "Akkustand unbekannt"));
+                return;
+            }
+            const state = b.charging ? (b.level === 100 ? "voll" : "lädt") : "";
+            pane.el.classList.toggle("low", b.level < 20 && !b.charging);
+            pane.el.style.setProperty("--level", b.level / 100);
+            pane.el.innerHTML = size === "w"
+                ? `<i class="be-tube"><i></i></i><p><b>${b.level} %</b> <small>${state}</small></p>`
+                : `<div class="be-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="level" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${b.level} 100"/></svg><p><b>${b.level} %</b><small>${state}</small></p></div>`;
+        };
+        pane.update();
+    }
+
+    // ---- Wischen: hoch/runter wechselt den Inhalt der Box, links/rechts bleibt beim FontSlider ----
+
+    #step(type, n) {
+        const list = BENTO_CONTENTS;
+        return list[(list.indexOf(type) + n + list.length) % list.length];
+    }
+
+    #label(box) {
+        const type = this.types[box.i];
+        box.name.querySelector("b").textContent = BentoClock.#NAMES[type];
+        box.name.querySelectorAll("i").forEach((dot, k) => dot.classList.toggle("on", BENTO_CONTENTS[k] === type));
+    }
+
+    /** Legt den nächsten Inhalt unter und den vorigen über die Box */
+    #open(box) {
+        box.finish?.();
+        const type = this.types[box.i];
+        const next = this.#pane(this.#step(type, 1), box), prev = this.#pane(this.#step(type, -1), box);
+        const drag = { box, cur: box.pane, next, prev };
+        this.#place(drag, 0);
+        box.pane.el.after(next.el, prev.el);
+        clearTimeout(box.nameTimer);
+        return drag;
+    }
+
+    /** y = Verschiebung in Prozent der Boxhöhe */
+    #place({ cur, next, prev }, y, ms = 0) {
+        for (const [pane, base] of [[cur, 0], [next, 100], [prev, -100]]) {
+            pane.el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2, .8, .2, 1)` : "none";
+            pane.el.style.transform = `translateY(${base + y}%)`;
+        }
+    }
+
+    /** dir: 1 = nächster Inhalt, -1 = voriger, 0 = zurückfedern */
+    #close(drag, dir, ms = BentoClock.#SLIDE_MS) {
+        const { box, cur, next, prev } = drag;
+        if (this.calm.matches) ms = 0;
+        boostFrameRate(ms + 200);
+        void box.el.offsetHeight; // Ausgangslage übernehmen, sonst springt der Wechsel
+        this.#place(drag, -100 * dir, ms);
+        const keep = dir > 0 ? next : dir < 0 ? prev : cur;
+        box.pane = keep;
+        if (dir) {
+            this.types[box.i] = keep.type;
+            settings.setBentoBoxes(this.types);
+            this.#label(box);
+            this.#hintLearned();
+            timeout_overlay.reset();
+        }
+        const timer = setTimeout(() => box.finish?.(), ms + 30);
+        box.finish = () => {
+            clearTimeout(timer);
+            box.finish = null;
+            for (const pane of [cur, next, prev]) {
+                if (pane === keep) continue;
+                pane.destroy?.();
+                pane.el.remove();
+            }
+            keep.el.style.transition = keep.el.style.transform = "";
+            keep.update?.(); // was sich während des Wischens geändert hat
+            keep.wake?.();
+        };
+        box.nameTimer = setTimeout(() => box.el.classList.remove("named"), 1300);
+    }
+
+    #bindSwipe() {
+        const START = 9; // ab so vielen Pixeln steht die Richtung fest
+        let swipe = null, moved = false, lastTouch = -Infinity;
+        const point = e => e.touches ? e.touches[0] : e;
+
+        const start = e => {
+            // Nach einer Berührung schickt der Browser noch Maus-Ereignisse hinterher: nicht als neues Wischen zählen
+            if (e.type === "touchstart") lastTouch = e.timeStamp;
+            else if (e.timeStamp - lastTouch < 1000) return;
+            if (swipe?.drag) this.#close(swipe.drag, 0);
+            swipe = null;
+            moved = false;
+            this.#stopHint();
+            const el = e.target.closest(".be-box");
+            if (!el || (e.touches && e.touches.length > 1)) return;
+            const p = point(e);
+            swipe = { box: this.boxes.find(b => b.el === el), x: p.clientX, y: p.clientY, time: e.timeStamp, dy: 0, height: el.offsetHeight, drag: null };
+        };
+        const move = e => {
+            if (!swipe) return;
+            const p = point(e), dx = p.clientX - swipe.x, dy = p.clientY - swipe.y;
+            if (!swipe.drag) {
+                if (Math.hypot(dx, dy) < START) { e.stopPropagation(); return; }
+                if (Math.abs(dx) > Math.abs(dy)) { swipe = null; return; } // Uhr-Stil wechseln: macht der FontSlider
+                font_slider.cancelDrag();
+                swipe.drag = this.#open(swipe.box);
+                swipe.box.el.classList.add("named");
+                moved = true;
+            }
+            e.stopPropagation();
+            swipe.dy = dy;
+            const now = performance.now();
+            if (!(now - this.lastBoost < 300)) { this.lastBoost = now; boostFrameRate(1000); }
+            this.#place(swipe.drag, Math.max(-100, Math.min(100, dy / swipe.height * 100)));
+        };
+        const end = e => {
+            const s = swipe;
+            swipe = null;
+            if (e.type.startsWith("touch")) lastTouch = e.timeStamp;
+            if (!s?.drag) return;
+            e.stopPropagation();
+            const far = Math.abs(s.dy) > s.height * .25;
+            const fast = Math.abs(s.dy) > 24 && Math.abs(s.dy) / Math.max(1, e.timeStamp - s.time) > .35;
+            this.#close(s.drag, e.type !== "touchcancel" && (far || fast) ? (s.dy < 0 ? 1 : -1) : 0);
+        };
+
+        const el = this.element;
+        el.addEventListener("touchstart", start, { passive: true });
+        el.addEventListener("touchmove", move, { passive: true });
+        el.addEventListener("touchend", end);
+        el.addEventListener("touchcancel", end);
+        el.addEventListener("mousedown", start);
+        el.addEventListener("mousemove", move);
+        el.addEventListener("mouseup", end);
+        el.addEventListener("mouseleave", end);
+        // Nach dem Wischen ist das Loslassen kein Antippen (würde die Farbe wechseln oder die Musik anhalten)
+        el.addEventListener("click", e => { if (moved) { moved = false; e.stopImmediatePropagation(); } }, true);
+    }
+
+    // ---- Hinweis beim ersten Öffnen: ein Finger schiebt eine Box an, darunter schaut der nächste Inhalt hervor ----
+
+    /** Wie oft der Hinweis schon kam; ab #HINT_MAX nie mehr */
+    #hintCount() {
+        try { return Number(localStorage.getItem(BentoClock.#HINT_KEY)) || 0; } catch (e) { return BentoClock.#HINT_MAX; }
+    }
+
+    #saveHint(count) {
+        try { localStorage.setItem(BentoClock.#HINT_KEY, String(count)); } catch (e) { /* Speicher nicht verfügbar */ }
+    }
+
+    #hintLearned() {
+        this.hintDone = true;
+        this.#saveHint(BentoClock.#HINT_MAX);
+    }
+
+    #planHint() {
+        if (this.hintDone || this.hintTimer || !this.started || font_slider.isDragging) return;
+        // Nachts beim Laden von selbst gestartet: da schaut niemand zu
+        try { if (nativeBridge?.startedAutomatically?.()) return; } catch (e) { /* ältere App-Version */ }
+        if (this.#hintCount() >= BentoClock.#HINT_MAX) { this.hintDone = true; return; }
+        this.hintTimer = setTimeout(() => this.#playHint(), 1600); // erst nach dem Hochlaufen der Ziffern
+    }
+
+    async #playHint() {
+        if (!this.isVisible() || timeout_overlay.isVisible) { this.hintTimer = null; return; }
+        this.hintDone = true;
+        this.#saveHint(this.#hintCount() + 1);
+        // Größte Box, die nicht die Uhr zeigt: dort fällt die Bewegung am meisten auf
+        const area = b => b.el.offsetWidth * b.el.offsetHeight;
+        const box = this.boxes.filter(b => this.types[b.i] !== "clock").sort((a, b) => area(b) - area(a))[0] || this.boxes[0];
+        const frame = this.element.getBoundingClientRect(), r = box.el.getBoundingClientRect();
+        this.hint.style.left = `${r.left - frame.left + r.width / 2}px`;
+        this.hint.style.top = `${r.top - frame.top + r.height / 2}px`;
+        this.hint.style.setProperty("--way", `${r.height * .32}px`);
+        const run = this.hintRun = { box, drag: null };
+        const wait = ms => new Promise(done => setTimeout(done, ms));
+        const calm = this.calm.matches;
+        this.element.classList.add("hinting");
+        this.hint.className = "be-hint show";
+        await wait(calm ? 4500 : 700);
+        if (!calm) {
+            // Einmal nach oben (nächster Inhalt), einmal nach unten (voriger), jedes Mal zurück
+            for (const dir of ["up", "down"]) {
+                if (this.hintRun !== run) return;
+                run.drag = this.#open(box);
+                void box.el.offsetHeight;
+                boostFrameRate(1900);
+                this.hint.className = `be-hint show ${dir}`;
+                this.#place(run.drag, dir === "up" ? -42 : 42, 800);
+                await wait(1150);
+                if (this.hintRun !== run) return;
+                this.hint.className = "be-hint show";
+                this.#close(run.drag, 0, 600);
+                run.drag = null;
+                await wait(850);
+            }
+        }
+        if (this.hintRun !== run) return;
+        await wait(calm ? 0 : 900);
+        if (this.hintRun === run) this.#stopHint();
+    }
+
+    /** Hinweis beenden, auch mittendrin, sobald jemand den Bildschirm berührt oder weiterwischt */
+    #stopHint() {
+        clearTimeout(this.hintTimer);
+        this.hintTimer = null;
+        const run = this.hintRun;
+        if (!run) return;
+        this.hintRun = null;
+        if (run.drag) this.#close(run.drag, 0);
+        this.element.classList.remove("hinting");
+        this.hint.className = "be-hint";
+    }
+
+    // ---- Farben: Ziffern je eine Palettenfarbe, Akzente in der mittleren ----
 
     applyColorPalette() {
         this.#color(settings.colorPalettes[settings.colorPaletteId]);
@@ -981,10 +1447,111 @@ class CalendarClock {
         menu_button.show();
     }
 }
+
+/**
+ * Diashow in einer Bento-Box: überblendet alle 10 Sekunden zum nächsten Foto (#49).
+ * Mehrere Foto-Boxen zeigen möglichst verschiedene Bilder.
+ */
+class BentoPhotos {
+    static #HOLD_MS = 10000; // so lange bleibt ein Bild stehen
+    static #shown = new Map(); // welche Box gerade welches Foto zeigt
+
+    constructor(element, isVisible, empty) {
+        this.isVisible = isVisible;
+        this.empty = empty;
+        this.imgs = [0, 1].map(() => {
+            const img = document.createElement("img");
+            img.alt = "";
+            img.decoding = "async";
+            return img;
+        });
+        element.append(...this.imgs, empty);
+        this.front = 0;  // welches der beiden <img> gerade zu sehen ist
+        this.queue = []; // noch nicht gezeigte Fotos dieser Runde (zufällige Reihenfolge)
+        this.current = null;
+        this.timer = null;
+        this.loading = false;
+        this.destroyed = false;
+        this.#next(true);
+    }
+
+    destroy() {
+        this.destroyed = true;
+        clearTimeout(this.timer);
+        BentoPhotos.#shown.delete(this);
+    }
+
+    /** Nur wechseln, solange Bento zu sehen ist (spart Akku bei den anderen Uhren). */
+    wake() {
+        if (this.timer || this.loading || this.destroyed || !this.isVisible()) return;
+        this.timer = setTimeout(() => { this.timer = null; this.#next(false); }, BentoPhotos.#HOLD_MS);
+    }
+
+    static #list() {
+        if (!nativeBridge || typeof nativeBridge.getPhotos !== "function") return [];
+        try {
+            const list = JSON.parse(nativeBridge.getPhotos() || "[]");
+            return Array.isArray(list) ? list.filter(u => typeof u === "string" && u.startsWith("/photos/")) : [];
+        } catch (e) { return []; }
+    }
+
+    /** Nächstes Foto: jede Runde in neuer zufälliger Reihenfolge, möglichst keins, das schon zu sehen ist. */
+    #pick(list) {
+        this.queue = this.queue.filter(u => list.includes(u));
+        if (this.queue.length === 0) {
+            this.queue = list.slice();
+            for (let i = this.queue.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]];
+            }
+        }
+        const visible = [...BentoPhotos.#shown.values()];
+        const free = this.queue.findIndex(u => !visible.includes(u));
+        return this.queue.splice(Math.max(0, free), 1)[0];
+    }
+
+    #next(first) {
+        // Die Liste jedes Mal neu holen: neue Fotos aus der App erscheinen ohne Neuladen
+        const list = BentoPhotos.#list();
+        this.empty.hidden = list.length > 0;
+        if (list.length === 0) {
+            this.imgs.forEach(img => { img.classList.remove("on"); img.removeAttribute("src"); });
+            this.current = null;
+            BentoPhotos.#shown.delete(this);
+            this.wake();
+            return;
+        }
+        if (!first && !this.isVisible()) return; // weiter geht es beim nächsten wake()
+        const url = this.#pick(list);
+        if (url === this.current) { this.wake(); return; }
+        BentoPhotos.#shown.set(this, url);
+        const back = this.imgs[1 - this.front];
+        back.src = url;
+        this.loading = true;
+        // Erst fertig dekodieren, dann überblenden: kein Ruckeln während des Wechsels
+        back.decode().then(() => {
+            this.loading = false;
+            if (this.destroyed) return;
+            // Das erste Bild steht sofort da, damit es beim Wischen schon zu sehen ist
+            back.style.transition = this.current ? "" : "none";
+            if (this.current) boostFrameRate(1900); // Überblenden dauert 1,6 s
+            this.imgs[this.front].classList.remove("on");
+            back.classList.add("on");
+            this.front = 1 - this.front;
+            this.current = url;
+            this.wake();
+        }).catch(() => {
+            // Bild kaputt oder gelöscht: beim nächsten Mal ein anderes
+            this.loading = false;
+            this.wake();
+        });
+    }
+}
+
 /**
  * Himmel (früher „Wetter“): der Himmel über dem eigenen Standort mit Sonne, Mond in seiner echten
  * Phase, Sternen und Wolken, am unteren Rand der Horizont als runder Ausschnitt. Darauf die Uhr
- * (Ziffern rollen wie beim Kalender), Datum, Musik, Wetter und Akku. Gezeichnet wird in
+ * (Ziffern rollen wie bei Bento), Datum, Musik, Wetter und Akku. Gezeichnet wird in
  * src/sky/sky.js, einmal pro Minute; Wolken, Regen, Schnee und Blitze bewegen sich darüber
  * (src/sky/weather.js), solange der Stil zu sehen ist. Wetter vom WeatherService; ohne Standort steht der Himmel
  * ungefähr nach der Zeitzone und unten ein Hinweis.
@@ -1166,7 +1733,7 @@ class SkyClock {
  * Nachtseite dunkel, dazwischen ein weicher Übergang über die Dämmerung. Die Grenze kommt aus
  * dem Sonnenstand (Deklination und Zeitgleichung) und wird einmal pro Minute neu gezeichnet.
  * Mit Standort (nur ungefähr und nur, wenn in der App erlaubt) sitzt dort ein Punkt in der
- * Akzentfarbe, sonst wird die Zeitzone als Streifen markiert. Uhr unten links wie beim Kalender.
+ * Akzentfarbe, sonst wird die Zeitzone als Streifen markiert. Uhr unten links wie bei Bento.
  */
 class WorldMapClock {
     static #DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -2653,235 +3220,6 @@ class LoadbarClock {
 }
 
 /**
- * Foto-Ansicht (#49, Entwurf A). Links eine Diashow der Fotos, die in der App ausgewählt wurden
- * (die App liefert sie verkleinert unter /photos/), rechts Datum, Uhr in den Palettenfarben und
- * bis zu drei Benachrichtigungen. Was von einer Benachrichtigung zu sehen ist (nur Anzahl,
- * Absender, mit Text), entscheidet schon die App; hier wird nur angezeigt.
- * Jedes Bild wird vor dem Wechsel fertig dekodiert, das Überblenden selbst ist reines CSS
- * (opacity), so ruckelt nichts und das Display behält seine volle Bildrate.
- */
-class PhotoClock {
-    static #HOLD_MS = 10000; // so lange bleibt ein Bild stehen
-    static #MAX_NOTES = 3;
-    static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-
-    constructor() {
-        this.element = $id("photos");
-        this.frame = this.element.querySelector(".ph-frame");
-        this.imgs = Array.from(this.element.querySelectorAll(".ph-img"));
-        this.empty = this.element.querySelector(".ph-empty");
-        this.date = this.element.querySelector(".ph-date");
-        this.clock = this.element.querySelector(".ph-clock");
-        this.notes = this.element.querySelector(".ph-notes");
-        this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
-        this.front = 0;       // welches der beiden <img> gerade zu sehen ist
-        this.queue = [];      // noch nicht gezeigte Fotos dieser Runde (zufällige Reihenfolge)
-        this.current = null;
-        this.timer = null;
-        this.notesData = [];
-
-        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
-        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
-        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
-
-        this.element.addEventListener("click", this.clockClicked.bind(this));
-        document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.updateTime(); this.wake(); } });
-        // Die App meldet neue oder weggewischte Benachrichtigungen sofort
-        window.onNotificationsChanged = () => this.updateNotes();
-        this.updateDate(new Date());
-        this.player = this.element.querySelector(".ph-media");
-        // Mit Player ist Platz für eine Benachrichtigung weniger
-        new MediaPlayer(this.player, "ph", () => this.updateNotes());
-        this.updateNotes();
-        this.next(true); // erstes Foto schon vor dem Hochlaufen bereitlegen
-    }
-
-    /** Beim Öffnen: Ziffern laufen von 0 hoch, Datum und Benachrichtigungen blenden ein */
-    roll() {
-        this.started = true;
-        this.element.classList.add("shown");
-        this.updateTime();
-        this.wake();
-    }
-
-    updateTime() {
-        const now = new Date();
-        this.updateDate(now);
-        if (this.started) {
-            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
-            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
-        }
-        this.updateNotes();
-    }
-
-    updateDate(d) {
-        const C = PhotoClock;
-        this.date.textContent = `${C.#DAY_NAMES[d.getDay()]}, ${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
-    }
-
-    // ---- Diashow ----
-
-    /** Nur wechseln, solange die Foto-Ansicht zu sehen ist (spart Akku bei den anderen Uhren). */
-    isVisible() {
-        if (document.hidden) return false;
-        if (font_slider.isDragging) return font_slider.fontIds.includes(PHOTOS_INDEX);
-        return font_slider.fontIds[font_slider.currentIndex] === PHOTOS_INDEX;
-    }
-
-    wake() {
-        if (this.timer || !this.isVisible()) return;
-        this.timer = setTimeout(() => { this.timer = null; this.next(false); }, PhotoClock.#HOLD_MS);
-    }
-
-    #photos() {
-        if (!nativeBridge || typeof nativeBridge.getPhotos !== "function") return [];
-        try {
-            const list = JSON.parse(nativeBridge.getPhotos() || "[]");
-            return Array.isArray(list) ? list.filter(u => typeof u === "string" && u.startsWith("/photos/")) : [];
-        } catch (e) { return []; }
-    }
-
-    /** Nächstes Foto: jede Runde in neuer zufälliger Reihenfolge, ohne direkte Wiederholung. */
-    #pick(list) {
-        this.queue = this.queue.filter(u => list.includes(u));
-        if (this.queue.length === 0) {
-            this.queue = list.slice();
-            for (let i = this.queue.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]];
-            }
-            if (this.queue.length > 1 && this.queue[0] === this.current) this.queue.push(this.queue.shift());
-        }
-        return this.queue.shift();
-    }
-
-    next(first) {
-        // Die Liste jedes Mal neu holen: neue Fotos aus der App erscheinen ohne Neuladen
-        const list = this.#photos();
-        this.empty.hidden = list.length > 0;
-        if (list.length === 0) {
-            this.imgs.forEach(img => { img.classList.remove("on"); img.removeAttribute("src"); });
-            this.current = null;
-            this.wake();
-            return;
-        }
-        if (!this.isVisible() && !first) return; // weiter geht es beim nächsten wake()
-        const url = this.#pick(list);
-        if (url === this.current && this.imgs[this.front].classList.contains("on")) { this.wake(); return; }
-        const back = this.imgs[1 - this.front];
-        back.src = url;
-        const show = () => {
-            boostFrameRate(1900); // Überblenden dauert 1,6 s
-            this.imgs[this.front].classList.remove("on");
-            back.classList.add("on");
-            this.front = 1 - this.front;
-            this.current = url;
-            this.wake();
-        };
-        // Erst fertig dekodieren, dann überblenden: kein Ruckeln während des Wechsels
-        (back.decode ? back.decode() : Promise.resolve()).then(show).catch(() => {
-            // Bild kaputt oder gelöscht: beim nächsten Mal ein anderes
-            this.queue = this.queue.filter(u => u !== url);
-            this.wake();
-        });
-    }
-
-    // ---- Benachrichtigungen ----
-
-    updateNotes() {
-        let data = null;
-        if (nativeBridge && typeof nativeBridge.getNotifications === "function") {
-            try { data = JSON.parse(nativeBridge.getNotifications() || "null"); } catch (e) { data = null; }
-        }
-        this.notes.replaceChildren();
-        if (!data || data.mode === 0) return; // Browser, alte App oder in der App ausgeschaltet
-        if (!data.access) {
-            this.notes.append(this.#quiet("Benachrichtigungszugriff in der App erlauben"));
-            return;
-        }
-        const max = this.player && !this.player.hidden ? PhotoClock.#MAX_NOTES - 1 : PhotoClock.#MAX_NOTES;
-        const items = Array.isArray(data.items) ? data.items.slice(0, max) : [];
-        if (items.length === 0) {
-            this.notes.append(this.#quiet("Keine neuen Benachrichtigungen"));
-            return;
-        }
-        items.forEach(n => this.notes.append(this.#card(n)));
-    }
-
-    #quiet(text) {
-        const p = document.createElement("div");
-        p.className = "ph-quiet";
-        p.textContent = text;
-        return p;
-    }
-
-    /** Karte: App-Symbol, Titel, Zeit und (falls erlaubt) Text. Alles als Text, nie als HTML. */
-    #card(n) {
-        const card = document.createElement("div");
-        card.className = "ph-note";
-        if (typeof n.icon === "string" && n.icon.startsWith("data:image/")) {
-            const img = document.createElement("img");
-            img.src = n.icon;
-            img.alt = "";
-            card.append(img);
-        } else {
-            const i = document.createElement("i");
-            i.className = "ph-icon";
-            card.append(i);
-        }
-        const txt = document.createElement("div");
-        txt.className = "ph-txt";
-        const b = document.createElement("b");
-        b.textContent = String(n.title || "");
-        const em = document.createElement("em");
-        em.textContent = PhotoClock.#ago(n.when);
-        const span = document.createElement("span");
-        span.textContent = String(n.text || "");
-        txt.append(b, em, span);
-        card.append(txt);
-        return card;
-    }
-
-    static #ago(when) {
-        if (!Number.isFinite(when)) return "";
-        const min = Math.floor((Date.now() - when) / 60000);
-        if (min < 1) return "jetzt";
-        if (min < 60) return `vor ${min} Min.`;
-        const d = new Date(when), now = new Date();
-        if (min < 6 * 60 || d.toDateString() === now.toDateString()) {
-            const h = Math.floor(min / 60);
-            return min < 6 * 60 ? `vor ${h} Std.` : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-        }
-        return `${d.getDate()}.${d.getMonth() + 1}.`;
-    }
-
-    // ---- Farben: Ziffern je eine Palettenfarbe, Doppelpunkt und Datum in der Akzentfarbe ----
-
-    applyColorPalette() {
-        this.#color(settings.colorPalettes[settings.colorPaletteId]);
-    }
-
-    applyNoPalette() {
-        this.#color(null);
-    }
-
-    #color(palette) {
-        for (let i = 0; i < 5; i++) {
-            if (palette) this.element.style.setProperty(`--c${i}`, palette[i]);
-            else this.element.style.removeProperty(`--c${i}`);
-        }
-    }
-
-    clockClicked() {
-        if (settings.randomColorChangeEnabled) {
-            app.applyRandomColorPalette();
-        }
-        menu_button.show();
-    }
-}
-
-/**
  * Akkustand: in der App von Android, im Browser über die Battery-API (falls vorhanden).
  * Ruft cb mit {level, charging} oder null auf.
  */
@@ -2900,10 +3238,10 @@ function readBattery(cb) {
 }
 
 /**
- * Gemeinsamer Wetterdienst für Kalender, Himmel und Orbit. Daten von Open-Meteo (ohne Konto) mit
+ * Gemeinsamer Wetterdienst für Bento, Himmel und Orbit. Daten von Open-Meteo (ohne Konto) mit
  * dem ungefähren Standort aus der App, alle 30 Minuten neu, dazwischen aus dem Speicher.
  * Ohne Standort (Wetter in der App aus oder nicht erlaubt) bekommen die Uhren null.
- * Geladen wird nur, wenn Kalender, Himmel oder Orbit unter den gewählten Uhr-Stilen sind.
+ * Geladen wird nur, wenn Bento, Himmel oder Orbit unter den gewählten Uhr-Stilen sind.
  */
 class WeatherService {
     static #KEY = "standbyscreen-weather-v2";
@@ -2936,7 +3274,7 @@ class WeatherService {
         this.listeners.forEach(fn => fn(d));
     }
 
-    /** Standort aus der App als {lat, lon}; Kalender, Himmel und Orbit haben je einen eigenen Schalter. */
+    /** Standort aus der App als {lat, lon}; Bento, Himmel und Orbit haben je einen eigenen Schalter. */
     static #read(fn) {
         if (!nativeBridge || typeof nativeBridge[fn] !== "function") return null;
         try {
@@ -2945,12 +3283,12 @@ class WeatherService {
         } catch (e) { return null; }
     }
 
-    /** Wetter im Kalender eingeschaltet (und Standort bekannt)? */
-    get forCalendar() { return font_slider.fontIds.includes(CALENDAR_INDEX) && !!WeatherService.#read("getLocation"); }
+    /** Wetter in Bento eingeschaltet (und Standort bekannt)? */
+    get forBento() { return font_slider.fontIds.includes(BENTO_INDEX) && !!WeatherService.#read("getLocation"); }
 
     /**
      * Standort für den Stil „Himmel“. Die Web-App kommt per Update oft früher an als die App selbst:
-     * Kennt die installierte App den eigenen Schalter noch nicht, gilt der Wetter-Schalter des Kalenders.
+     * Kennt die installierte App den eigenen Schalter noch nicht, gilt der Wetter-Schalter von Bento.
      */
     static #styleLocation() {
         const own = nativeBridge && typeof nativeBridge.getWeatherLocation === "function";
@@ -2973,7 +3311,7 @@ class WeatherService {
     get forOrbit() { return font_slider.fontIds.includes(ORBIT_INDEX) && !!WeatherService.#orbitLocation(); }
 
     #location() {
-        return (font_slider.fontIds.includes(CALENDAR_INDEX) ? WeatherService.#read("getLocation") : null)
+        return (font_slider.fontIds.includes(BENTO_INDEX) ? WeatherService.#read("getLocation") : null)
             || (font_slider.fontIds.includes(WEATHER_INDEX) ? WeatherService.#styleLocation() : null)
             || (font_slider.fontIds.includes(ORBIT_INDEX) ? WeatherService.#orbitLocation() : null);
     }
@@ -3082,9 +3420,11 @@ class MediaInfo {
         this.refresh();
     }
 
+    /** Gibt eine Funktion zum Abmelden zurück */
     subscribe(fn) {
         this.listeners.push(fn);
         fn(this.data);
+        return () => { this.listeners = this.listeners.filter(f => f !== fn); };
     }
 
     refresh() {
@@ -3101,7 +3441,7 @@ class MediaInfo {
         try { nativeBridge.mediaAction(what); } catch (e) { /* ältere App-Version */ }
     }
 
-    /** Zeile „♪ Titel · Interpret“ für Kalender und Weltkarte: nur solange wirklich etwas spielt. */
+    /** Zeile „♪ Titel · Interpret“ für Weltkarte, Himmel und Erde: nur solange wirklich etwas spielt. */
     static showLine(el, d) {
         const on = !!(d && d.playing);
         el.hidden = !on;
@@ -3112,7 +3452,7 @@ class MediaInfo {
 }
 
 /**
- * Musikplayer mit Cover, Titel, Interpret und Steuerung für Galerie und Orbit (#63), nur zu sehen,
+ * Musikplayer mit Cover, Titel, Interpret und Steuerung für Bento und Orbit (#63), nur zu sehen,
  * wenn etwas läuft. prefix = Anfang der Klassennamen im HTML, onToggle kommt beim Ein- und Ausblenden.
  */
 class MediaPlayer {
@@ -3136,7 +3476,7 @@ class MediaPlayer {
                 media.action(what);
             });
         });
-        media.subscribe(d => this.#show(d));
+        this.destroy = media.subscribe(d => this.#show(d));
     }
 
     #show(d) {
@@ -3213,9 +3553,8 @@ const settings = new Settings();
 // Position der Uhren unter den Uhr-Stilen (Slide-Reihenfolge in index.html)
 const NUNITO_INDEX = 0;
 const ANALOG_INDEX = 1;
-const CALENDAR_INDEX = 2;
+const BENTO_INDEX = 2; // Platz 5 (früher „Galerie“) bleibt leer, siehe Settings
 const LOADBAR_INDEX = 4;
-const PHOTOS_INDEX = 5;
 const WEATHER_INDEX = 6;
 const EARTH_INDEX = 7;
 const ORBIT_INDEX = 8;
@@ -3229,17 +3568,16 @@ const font_snackbar = new FontSnackBar();
 // laufende Musik (#63), vor den Uhren, die sich dafür anmelden
 const media = new MediaInfo();
 
-// gemeinsames Wetter für Kalender, Himmel und Orbit, vor den Uhren, die sich dafür anmelden
+// gemeinsames Wetter für Bento, Himmel und Orbit, vor den Uhren, die sich dafür anmelden
 const weather = new WeatherService();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) weather.refresh(); });
 
 // playful clock instance
 const nunito_clock = new NunitoClock();
 const analog_clock = new AnalogClock();
-const calendar_clock = new CalendarClock();
+const bento_clock = new BentoClock();
 const world_clock = new WorldMapClock();
 const loadbar_clock = new LoadbarClock();
-const photo_clock = new PhotoClock();
 const sky_clock = new SkyClock();
 const earth_clock = new EarthClock();
 const orbit_clock = new OrbitClock();
@@ -3259,7 +3597,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); calendar_clock.updateTime(); world_clock.updateTime(); photo_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); orbit_clock.updateTime(); media.refresh(); weather.refresh(); },
+    () => { nunito_clock.updateTime(); bento_clock.updateTime(); world_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); orbit_clock.updateTime(); media.refresh(); weather.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

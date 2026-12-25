@@ -137,8 +137,10 @@ class MainActivity : Activity() {
         content.addView(ui.groupTitle("Uhr"))
         content.addView(ui.card().apply {
             val styles = clock.styles
-            val styleSummary = if (styles.all { it }) "Alle ${styles.size} Stile im Wechsel per Wischen"
-                else DisplaySettings.FONTS.filterIndexed { i, _ -> styles[i] }.joinToString(", ")
+            val styleSummary = DisplaySettings.FONTS.filterIndexed { i, _ -> styles[i] }.filterNotNull().let { on ->
+                if (on.size == DisplaySettings.FONTS.count { it != null }) "Alle ${on.size} Stile im Wechsel per Wischen"
+                else on.joinToString(", ")
+            }
             addView(ui.navRow(R.drawable.ic_style, "Uhr-Stile", styleSummary) {
                 open(SettingsActivity.PAGE_STYLE)
             })

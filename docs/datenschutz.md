@@ -14,12 +14,11 @@ Wetter wird er auf etwa einen Kilometer gerundet an den Wetterdienst
 Auf dem Gerät merkt sich die App nur das zuletzt abgerufene Wetter. Der Standort wird nicht mit
 anderen Daten verknüpft und an niemanden sonst weitergegeben.
 
-**Benachrichtigungen (optional).** Nur wenn du im Uhr-Stil „Galerie“ den Zugriff auf
-Benachrichtigungen erlaubst, zeigt die App bis zu drei aktuelle Benachrichtigungen neben deinen
-Fotos an. Sie werden nur auf dem Gerät angezeigt, nicht gespeichert und nicht übertragen.
+**Benachrichtigungen (optional).** Nur wenn du für den Uhr-Stil „Bento“ den Zugriff auf
+Benachrichtigungen erlaubst, zeigt die App dort bis zu vier aktuelle Benachrichtigungen an. Sie werden nur auf dem Gerät angezeigt, nicht gespeichert und nicht übertragen.
 Als geheim markierte Inhalte bleiben immer verborgen.
 
-**Fotos (optional).** Fotos für die Galerie wählst du über den Fotopicker von Android aus.
+**Fotos (optional).** Fotos für die Diashow wählst du über den Fotopicker von Android aus.
 Die App bekommt nur die gewählten Fotos, keinen Zugriff auf die ganze Galerie. Sie bleiben
 auf dem Gerät.
 

@@ -52,12 +52,12 @@ class Prefs(context: Context) {
         }
     }
 
-    /** Wetter im Kalender anzeigen (braucht den ungefähren Standort). */
+    /** Wetter im Stil „Bento“ (früher „Kalender“) anzeigen (braucht den ungefähren Standort). */
     var weatherEnabled: Boolean
         get() = sp.getBoolean("weather_enabled", false)
         set(v) = sp.edit().putBoolean("weather_enabled", v).apply()
 
-    /** Standort und Wetter im Stil „Himmel“ nutzen (braucht den ungefähren Standort), unabhängig vom Kalender. */
+    /** Standort und Wetter im Stil „Himmel“ nutzen (braucht den ungefähren Standort), unabhängig von Bento. */
     var weatherStyleEnabled: Boolean
         get() = sp.getBoolean("weather_style_enabled", false)
         set(v) = sp.edit().putBoolean("weather_style_enabled", v).apply()
@@ -77,14 +77,14 @@ class Prefs(context: Context) {
 
     /**
      * Wetter im Stil „Orbit“ zeigen (braucht den ungefähren Standort).
-     * Nie eingestellt: an, wenn schon Kalender oder „Himmel“ das Wetter zeigen.
+     * Nie eingestellt: an, wenn schon Bento oder „Himmel“ das Wetter zeigen.
      */
     var orbitWeatherEnabled: Boolean
         get() = sp.getBoolean("orbit_weather_enabled", weatherEnabled || weatherStyleEnabled)
         set(v) = sp.edit().putBoolean("orbit_weather_enabled", v).apply()
 
     /**
-     * Was die Foto-Ansicht von Benachrichtigungen zeigt (#49): aus, nur Anzahl je App,
+     * Was Bento von Benachrichtigungen zeigt (#49): aus, nur Anzahl je App,
      * Absender ohne Text (Standard) oder mit Text. Siehe [NotificationListener].
      */
     var notificationMode: Int
@@ -113,6 +113,26 @@ class Prefs(context: Context) {
 class DisplaySettings(context: Context) {
     private val sp = context.getSharedPreferences("standby_prefs", Context.MODE_PRIVATE)
 
+    init { migrateBento() }
+
+    /**
+     * „Kalender“ (Platz 2) und „Galerie“ (Platz 5) sind zu Bento zusammengelegt: Ein Stand ohne
+     * „bento“ stammt von davor. Wer zuletzt die Galerie genutzt hat (oder nur sie), startet mit
+     * „Trio“, alle anderen mit „Duo“. Genauso in script.js (Settings).
+     */
+    private fun migrateBento() {
+        if (sp.getString(KEY_JSON, null) == null || obj().optJSONObject("bento") != null) return
+        edit {
+            val active = optJSONArray("activeFonts")
+            val galleryOn = active?.optInt(RETIRED_GALLERY_INDEX, 0) == 1
+            val galleryLast = optInt("fontIndex", 0) == RETIRED_GALLERY_INDEX
+            val gallery = galleryLast || (galleryOn && active?.optInt(BENTO_INDEX, 0) != 1)
+            if (galleryOn) active?.put(BENTO_INDEX, 1)
+            if (galleryLast) put("fontIndex", BENTO_INDEX)
+            put("bento", JSONObject().put("layout", if (gallery) "trio" else "duo").put("boxes", JSONObject()))
+        }
+    }
+
     private fun obj(): JSONObject =
         runCatching { JSONObject(sp.getString(KEY_JSON, null) ?: "{}") }.getOrElse { JSONObject() }
 
@@ -138,13 +158,16 @@ class DisplaySettings(context: Context) {
         get() = obj().optInt("fontIndex", 0).coerceIn(0, FONTS.size - 1)
         set(v) = edit { put("fontIndex", v) }
 
-    /** Uhr-Stile, die im Standby per Wischen erscheinen (mindestens einer), je Eintrag in [FONTS]. */
+    /**
+     * Uhr-Stile, die im Standby per Wischen erscheinen (mindestens einer), je Eintrag in [FONTS].
+     * Der freie Platz der früheren „Galerie“ ist immer aus.
+     */
     var styles: List<Boolean>
         get() {
             val a = obj().optJSONArray("activeFonts")
             // Neue Uhr-Stile, die ein älterer Stand noch nicht kennt, sind eingeschaltet
-            val list = List(FONTS.size) { i -> a == null || a.length() > FONTS.size || i >= a.length() || a.optInt(i, 1) == 1 }
-            return if (list.any { it }) list else List(FONTS.size) { true }
+            val list = List(FONTS.size) { i -> FONTS[i] != null && (a == null || a.length() > FONTS.size || i >= a.length() || a.optInt(i, 1) == 1) }
+            return if (list.any { it }) list else FONTS.map { it != null }
         }
         set(v) = edit { put("activeFonts", JSONArray(v.map { if (it) 1 else 0 })) }
 
@@ -205,6 +228,24 @@ class DisplaySettings(context: Context) {
 
     fun resetOrbit() = edit { remove("orbit") }
 
+    /** Stil „Bento“: gewähltes Layout, siehe [BENTO_LAYOUTS]. Die Inhalte der Boxen wählt man im Standby per Wischen. */
+    var bentoLayout: BentoLayout
+        get() {
+            val id = obj().optJSONObject("bento")?.optString("layout")
+            return BENTO_LAYOUTS.firstOrNull { it.id == id } ?: BENTO_LAYOUTS.first()
+        }
+        set(v) = edit { put("bento", (optJSONObject("bento") ?: JSONObject()).put("layout", v.id)) }
+
+    /** Wurden im gewählten Layout schon Inhalte per Wischen geändert? */
+    val bentoCustomized: Boolean
+        get() = obj().optJSONObject("bento")?.optJSONObject("boxes")?.has(bentoLayout.id) == true
+
+    /** Boxen des gewählten Layouts wieder mit den Inhalten vom Anfang füllen. */
+    fun resetBentoBoxes() {
+        val id = bentoLayout.id
+        edit { optJSONObject("bento")?.optJSONObject("boxes")?.remove(id) }
+    }
+
     var dim: Boolean
         get() = obj().optBoolean("timeoutDarkenEnabled", true)
         set(v) = edit { put("timeoutDarkenEnabled", v) }
@@ -237,6 +278,10 @@ class DisplaySettings(context: Context) {
         put("timeoutDuration", DEFAULT_DIM)
     }
 
+    /** Box auf 4 × 2 Feldern: Spalte und Zeile ab 0, Breite und Höhe in Feldern. */
+    class BentoBox(val col: Int, val row: Int, val w: Int, val h: Int)
+    class BentoLayout(val id: String, val name: String, val boxes: List<BentoBox>)
+
     class Palette(val name: String, val colors: IntArray)
 
     companion object {
@@ -248,22 +293,32 @@ class DisplaySettings(context: Context) {
         /**
          * Uhr-Stile in der Reihenfolge der Slides in index.html, mit Schriftdatei unter src/
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
-         * übernommen, der Kalender den von Six Caps und die Weltkarte den von Badeen, damit
+         * übernommen, Bento den des Kalenders (davor Six Caps) und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu, die Foto-Ansicht als sechster, der Himmel (früher „Wetter“) als siebter, die Erde als achter,
+         * kam als fünfter Stil dazu, die „Galerie“ als sechster (steckt jetzt in Bento, ihr Platz bleibt als null frei), der Himmel (früher „Wetter“) als siebter, die Erde als achter,
          * „Orbit“ als neunter.
          */
-        val FONTS = listOf("Verspielt", "Analog", "Kalender", "Weltkarte", "Digital", "Galerie", "Himmel", "Erde", "Orbit")
+        val FONTS: List<String?> = listOf("Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Erde", "Orbit")
         val FONT_FILES = listOf(
             "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null, null
         )
-        const val CALENDAR_INDEX = 2
+        const val BENTO_INDEX = 2
         const val WORLDMAP_INDEX = 3
         const val LOADBAR_INDEX = 4
-        const val PHOTOS_INDEX = 5
+        private const val RETIRED_GALLERY_INDEX = 5
         const val WEATHER_INDEX = 6
         const val EARTH_INDEX = 7
         const val ORBIT_INDEX = 8
+
+        /** Layouts für den Stil „Bento“, dieselben wie BENTO_LAYOUTS in script.js. Der erste Eintrag ist der Standard. */
+        val BENTO_LAYOUTS = listOf(
+            BentoLayout("duo", "Duo", listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 2))),
+            BentoLayout("trio", "Trio", listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 1), BentoBox(2, 1, 2, 1))),
+            BentoLayout("panorama", "Panorama", listOf(BentoBox(0, 0, 3, 2), BentoBox(3, 0, 1, 1), BentoBox(3, 1, 1, 1))),
+            BentoLayout("klassik", "Klassik", listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 1), BentoBox(2, 1, 1, 1), BentoBox(3, 1, 1, 1))),
+            BentoLayout("quartett", "Quartett", listOf(BentoBox(0, 0, 2, 1), BentoBox(2, 0, 2, 1), BentoBox(0, 1, 2, 1), BentoBox(2, 1, 2, 1))),
+            BentoLayout("mitte", "Mitte", listOf(BentoBox(0, 0, 1, 1), BentoBox(0, 1, 1, 1), BentoBox(1, 0, 2, 2), BentoBox(3, 0, 1, 1), BentoBox(3, 1, 1, 1))),
+        )
 
         /** Auswahl für den Stil „Orbit“, Schlüssel wie in src/solar/solar.js. Der erste Eintrag ist der Standard. */
         val ORBIT_VIEWS = listOf("tilted" to "Schräg", "side" to "Seitlich", "front" to "Von vorn", "behind" to "Hinterher")

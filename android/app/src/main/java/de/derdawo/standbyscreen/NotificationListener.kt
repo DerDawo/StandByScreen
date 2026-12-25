@@ -23,7 +23,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Liest die Benachrichtigungen für die Foto-Ansicht (#49). Android verlangt dafür einmalig den
+ * Liest die Benachrichtigungen für Bento (#49). Android verlangt dafür einmalig den
  * Benachrichtigungszugriff in den Systemeinstellungen. Weitergegeben wird nur, was die Ansicht
  * zeigen soll: Stumme und laufende Benachrichtigungen (Musik, Downloads …) fallen weg, und je nach
  * Einstellung bleibt der Text auf dem Gerät ([Prefs.notificationMode]). Ist auf dem Sperrbildschirm

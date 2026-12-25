@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Updates: Web-App und neue APK von GitHub laden und installieren -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Ungefährer Standort fürs Wetter im Kalender (#23), nur wenn in den Uhr-Stilen eingeschaltet -->
+    <!-- Ungefährer Standort fürs Wetter (#23), nur wenn in den Uhr-Stilen eingeschaltet -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
@@ -19,7 +19,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
-    <!-- Name und Symbol der Apps, deren Benachrichtigungen die Foto-Ansicht zeigt (#49) -->
+    <!-- Name und Symbol der Apps, deren Benachrichtigungen Bento zeigt (#49) -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -83,7 +83,7 @@
                 android:value="Erkennt kabelloses Laden und Querformat, um einen Standby-Uhr-Bildschirm über dem Sperrbildschirm anzuzeigen." />
         </service>
 
-        <!-- Benachrichtigungen für die Foto-Ansicht (#49); läuft nur, wenn der Zugriff erlaubt ist -->
+        <!-- Benachrichtigungen für Bento (#49); läuft nur, wenn der Zugriff erlaubt ist -->
         <service
             android:name=".NotificationListener"
             android:exported="true"

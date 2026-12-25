@@ -146,7 +146,7 @@ class StandbyActivity : Activity() {
 
         // Neue Web-Dateien sofort anzeigen, auch wenn der Standby gerade offen ist
         Updater.onWebUpdated = { if (!isDestroyed) loadWeb() }
-        // Neue oder weggewischte Benachrichtigungen sofort in der Foto-Ansicht zeigen
+        // Neue oder weggewischte Benachrichtigungen sofort in Bento zeigen
         NotificationListener.onChanged = {
             if (!isDestroyed) webView.evaluateJavascript("window.onNotificationsChanged && window.onNotificationsChanged()", null)
         }
@@ -180,7 +180,7 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun startedAutomatically(): Boolean = this@StandbyActivity.startedAutomaticallyNow
 
-        /** Akkustand für den Kalender: {"level":82,"charging":true} */
+        /** Akkustand für Bento und Himmel: {"level":82,"charging":true} */
         @JavascriptInterface
         fun getBattery(): String {
             val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return ""
@@ -193,7 +193,7 @@ class StandbyActivity : Activity() {
         }
 
         /**
-         * Ungefährer Standort fürs Wetter im Kalender als "lat,lon", leer wenn das Wetter in der
+         * Ungefährer Standort fürs Wetter in Bento als "lat,lon", leer wenn das Wetter in der
          * App aus ist, die Berechtigung fehlt oder noch kein Standort bekannt ist.
          */
         @JavascriptInterface
@@ -218,19 +218,19 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getEarthLocation(): String = WeatherLocation.forEarth(this@StandbyActivity)
 
-        /** Fotos für die Foto-Ansicht als JSON-Liste von Adressen unter /photos/ (#49). */
+        /** Fotos für Bento als JSON-Liste von Adressen unter /photos/ (#49). */
         @JavascriptInterface
         fun getPhotos(): String = PhotoStore.json(this@StandbyActivity)
 
-        /** Benachrichtigungen für die Foto-Ansicht, schon nach der Einstellung aufbereitet (#49). */
+        /** Benachrichtigungen für Bento, schon nach der Einstellung aufbereitet (#49). */
         @JavascriptInterface
         fun getNotifications(): String = NotificationListener.json(this@StandbyActivity)
 
-        /** Laufende Musik für Galerie, Kalender, Weltkarte, Himmel, Erde und Orbit (#63), siehe [MediaPlayback.json]. */
+        /** Laufende Musik für Bento, Weltkarte, Himmel, Erde und Orbit (#63), siehe [MediaPlayback.json]. */
         @JavascriptInterface
         fun getMedia(): String = MediaPlayback.json(this@StandbyActivity)
 
-        /** Knöpfe des Musikplayers in Galerie und Orbit: "toggle", "next" oder "prev". */
+        /** Knöpfe des Musikplayers in Bento und Orbit: "toggle", "next" oder "prev". */
         @JavascriptInterface
         fun mediaAction(what: String) = MediaPlayback.action(this@StandbyActivity, what)
 
@@ -334,7 +334,7 @@ class StandbyActivity : Activity() {
     /** Aus einem Widget geöffnet (#30): mit dessen Uhr starten. Lädt in onResume neu. */
     private fun applyWidgetStyle(intent: Intent) {
         val style = intent.getIntExtra(WidgetClock.EXTRA_STYLE, -1)
-        if (style !in DisplaySettings.FONTS.indices) return
+        if (DisplaySettings.FONTS.getOrNull(style) == null) return
         intent.removeExtra(WidgetClock.EXTRA_STYLE)
         if (!clock.styles[style]) clock.styles = clock.styles.toMutableList().also { it[style] = true }
         if (clock.fontIndex != style) clock.fontIndex = style

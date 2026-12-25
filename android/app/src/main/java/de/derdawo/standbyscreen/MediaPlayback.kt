@@ -16,8 +16,8 @@ import org.json.JSONObject
 
 /**
  * Laufende Musik für die Uhren (#63): Titel, Interpret, Cover und Steuerung. Android gibt die
- * Mediensitzungen nur an Apps mit Benachrichtigungszugriff heraus; den hat die App schon für die
- * Foto-Ansicht, eine neue Berechtigung braucht es also nicht. Nur aktiv, solange der Standby offen ist.
+ * Mediensitzungen nur an Apps mit Benachrichtigungszugriff heraus; den hat die App schon für
+ * Bento, eine neue Berechtigung braucht es also nicht. Nur aktiv, solange der Standby offen ist.
  */
 object MediaPlayback {
 
