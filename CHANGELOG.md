@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 247
+
+*25. Dezember 2026 · Version 1.0.0-dev.247*
 
 ### Neu
 - **Farben:** Stell dir eigene Farbpaletten zusammen (kommt mit dem App-Update). Wähle einen
