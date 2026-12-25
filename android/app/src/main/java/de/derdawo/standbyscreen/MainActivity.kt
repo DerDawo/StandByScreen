@@ -144,11 +144,11 @@ class MainActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_style, "Uhr-Stile", styleSummary) {
                 open(SettingsActivity.PAGE_STYLE)
             })
-            val nPal = clock.palettes.count { it }
+            val nPal = clock.activePaletteIds.size
             addView(ui.navRow(
                 R.drawable.ic_palette, "Farben",
                 (if (clock.colorChange) "Alle " + DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.colorInterval)
-                else "Kein Wechsel") + " · $nPal von ${DisplaySettings.PALETTES.size} Paletten"
+                else "Kein Wechsel") + " · $nPal von ${DisplaySettings.PALETTES.size + clock.customPalettes.size} Paletten"
             ) { open(SettingsActivity.PAGE_COLORS) })
             addView(ui.navRow(
                 R.drawable.ic_moon, "Abdunkeln",

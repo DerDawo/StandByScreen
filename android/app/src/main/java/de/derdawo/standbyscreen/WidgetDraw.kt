@@ -422,7 +422,6 @@ object WidgetDraw {
     }
 
     /** Palette wie im Standby mit Deckkraft 0xdd; „Weiß“ (keine Palette) überall #ffffffdd. */
-    fun paletteColors(index: Int): IntArray =
-        if (index !in DisplaySettings.PALETTES.indices) IntArray(5) { 0xDDFFFFFF.toInt() }
-        else IntArray(5) { (DisplaySettings.PALETTES[index].colors[it] and 0xFFFFFF) or (0xDD shl 24) }
+    fun paletteColors(colors: IntArray?): IntArray =
+        IntArray(5) { ((colors?.get(it) ?: Color.WHITE) and 0xFFFFFF) or (0xDD shl 24) }
 }

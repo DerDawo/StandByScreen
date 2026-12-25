@@ -7,7 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -221,13 +221,14 @@ class SettingsActivity : Activity() {
     /**
      * Zeile einer Auswahl mit Vorschau (Uhr-Stile, Farbpaletten, Bento-Layouts): Häkchen oder, wenn
      * nur eins gewählt sein kann ([single]), Radio-Punkt, dann Name und rechts eine Vorschau in
-     * immer derselben Fläche, damit alle Listen gleich aussehen.
+     * immer derselben Fläche, damit alle Listen gleich aussehen. Mit [onEdit] steht ganz rechts
+     * ein Stift zum Bearbeiten.
      */
-    private fun previewRow(name: String, on: Boolean, preview: View, single: Boolean = false, onClick: () -> Unit) = LinearLayout(this).apply {
+    private fun previewRow(name: String, on: Boolean, preview: View, single: Boolean = false, onEdit: (() -> Unit)? = null, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = ui.dp(64)
-        setPadding(ui.dp(8), ui.dp(4), ui.dp(20), ui.dp(4))
+        setPadding(ui.dp(8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
         background = ui.rowRipple()
         isClickable = true
         isFocusable = true
@@ -244,6 +245,16 @@ class SettingsActivity : Activity() {
         addView(ui.text(name, 15f),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(8) })
         addView(preview, LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H)))
+        if (onEdit != null) addView(ImageView(this@SettingsActivity).apply {
+            setImageResource(R.drawable.ic_edit)
+            imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT_DIM)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = "$name bearbeiten"
+            background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, null)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onEdit() }
+        }, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
         setOnClickListener { onClick() }
     }
 
@@ -512,15 +523,30 @@ class SettingsActivity : Activity() {
             })
         }
 
-        val active = clock.palettes
-        group("Farbpaletten") { DisplaySettings.PALETTES.forEachIndexed { i, palette ->
-            val swatch = View(this@SettingsActivity).apply {
-                background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, palette.colors).apply {
-                    cornerRadius = ui.dp(8).toFloat()
-                }
-                alpha = if (active[i]) 1f else 0.35f
+        fun strip(colors: IntArray, on: Boolean) = PaletteStrip(this).apply {
+            this.colors = colors
+            alpha = if (on) 1f else 0.35f
+        }
+        val own = clock.customPalettes
+        group("Eigene Paletten") {
+            own.forEach { p ->
+                addView(previewRow(p.name, p.active, strip(p.colors, p.active),
+                    onEdit = { startActivity(PaletteActivity.intent(this@SettingsActivity, p.id)) }) {
+                    clock.setCustomPaletteActive(p.id, !p.active)
+                    build()
+                })
             }
-            addView(previewRow(palette.name, active[i], swatch) {
+            val full = own.size >= DisplaySettings.MAX_CUSTOM_PALETTES
+            addView(ui.row("Neue Palette",
+                if (full) "Höchstens ${DisplaySettings.MAX_CUSTOM_PALETTES} eigene Paletten" else "Mit Farbkreis und Harmonien zusammenstellen",
+                enabled = !full, iconRes = R.drawable.ic_palette, trailingIcon = R.drawable.ic_chevron) {
+                startActivity(PaletteActivity.intent(this@SettingsActivity))
+            })
+        }
+
+        val active = clock.palettes
+        group("Mitgelieferte Paletten") { DisplaySettings.PALETTES.forEachIndexed { i, palette ->
+            addView(previewRow(palette.name, active[i], strip(palette.colors, active[i])) {
                 clock.palettes = active.toMutableList().also { it[i] = !it[i] }
                 build()
             })

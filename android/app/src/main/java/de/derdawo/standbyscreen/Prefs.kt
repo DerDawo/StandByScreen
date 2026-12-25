@@ -145,6 +145,9 @@ class DisplaySettings(context: Context) {
     /** Stand, den die Web-App meldet. Ändert [version] nicht, damit der Standby nicht neu lädt. */
     fun saveFromWeb(value: String) {
         val o = runCatching { JSONObject(value) }.getOrNull() ?: return
+        // Eigene Paletten bearbeitet nur die App; ein älterer Stand der Web-App darf sie nicht überschreiben
+        val own = obj()
+        listOf(KEY_CUSTOM, KEY_CUSTOM_NEXT).forEach { k -> if (own.has(k)) o.put(k, own.get(k)) else o.remove(k) }
         sp.edit().putString(KEY_JSON, o.toString()).apply()
     }
 
@@ -262,7 +265,54 @@ class DisplaySettings(context: Context) {
         }
         set(v) = edit { put("activeColorPalettes", JSONArray(v.map { if (it) 1 else 0 })) }
 
+    /** Eigene Paletten, in der Reihenfolge, in der sie angelegt wurden. */
+    val customPalettes: List<CustomPalette>
+        get() {
+            val a = obj().optJSONArray(KEY_CUSTOM) ?: return emptyList()
+            return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { CustomPalette.fromJson(it) } }
+        }
+
+    private fun JSONObject.putCustom(list: List<CustomPalette>) = put(KEY_CUSTOM, JSONArray(list.map { it.toJson() }))
+
+    /**
+     * Legt eine eigene Palette an ([CustomPalette.id] = 0) oder ersetzt sie. Sie ist danach die
+     * aktuelle, damit sie auch ohne Farbwechsel gleich im Standby erscheint.
+     */
+    fun saveCustomPalette(p: CustomPalette) {
+        val list = customPalettes
+        edit {
+            // Kennungen werden nie neu vergeben, damit ein Widget nicht plötzlich eine andere Palette zeigt
+            val id = if (p.id != 0) p.id else optInt(KEY_CUSTOM_NEXT, FIRST_CUSTOM_ID).also { put(KEY_CUSTOM_NEXT, it + 1) }
+            val saved = p.copy(id = id)
+            putCustom(if (list.any { it.id == id }) list.map { if (it.id == id) saved else it } else list + saved)
+            if (p.active) put("colorPaletteId", id)
+        }
+    }
+
+    fun deleteCustomPalette(id: Int) {
+        val list = customPalettes
+        edit { putCustom(list.filter { it.id != id }) }
+    }
+
+    fun setCustomPaletteActive(id: Int, on: Boolean) {
+        val list = customPalettes
+        edit { putCustom(list.map { if (it.id == id) it.copy(active = on) else it }) }
+    }
+
+    /** Farben zu einer Kennung: Platz in [PALETTES] oder [CustomPalette.id]; null, wenn es sie nicht (mehr) gibt. */
+    fun paletteColors(id: Int): IntArray? =
+        PALETTES.getOrNull(id)?.colors ?: customPalettes.firstOrNull { it.id == id }?.colors
+
+    /** Kennungen aller aktiven Paletten, mitgelieferte und eigene. */
+    val activePaletteIds: List<Int>
+        get() {
+            val builtIn = palettes
+            return builtIn.indices.filter { builtIn[it] } + customPalettes.filter { it.active }.map { it.id }
+        }
+
+    /** Eigene Paletten bleiben dabei erhalten und werden wie alle anderen eingeschaltet. */
     fun resetColors() = edit {
+        putCustom(customPalettes.map { it.copy(active = true) })
         put("randomColorChangeEnabled", true)
         put("colorIntervalTime", DEFAULT_INTERVAL)
         put("activeColorPalettes", JSONArray(PALETTES.map { 1 }))
@@ -287,6 +337,11 @@ class DisplaySettings(context: Context) {
     companion object {
         private const val KEY_JSON = "display_json"
         private const val KEY_VERSION = "display_version"
+        private const val KEY_CUSTOM = "customPalettes"
+        private const val KEY_CUSTOM_NEXT = "customPaletteNext"
+        /** Weit über den Plätzen in [PALETTES] und [WidgetPrefs.PALETTE_WHITE]. */
+        private const val FIRST_CUSTOM_ID = 100
+        const val MAX_CUSTOM_PALETTES = 20
         private const val DEFAULT_INTERVAL = 60_000L
         private const val DEFAULT_DIM = 900_000L
 

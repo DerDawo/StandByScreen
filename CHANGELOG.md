@@ -7,6 +7,19 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Farben:** Stell dir eigene Farbpaletten zusammen (kommt mit dem App-Update). Wähle einen
+  Vorschlag oder drehe am Farbkreis. Harmonien wie „Nachbarn“, „Gegensatz“ oder „Dreiklang“
+  und vier Stimmungen sorgen dafür, dass die Farben zusammenpassen. Oben siehst du die Uhr
+  gleich in deinen Farben.
+- **Farben:** Im Feinschliff änderst du jede der fünf Farben einzeln oder tauschst ihre Plätze.
+- **Farben:** Eigene Paletten machen beim Farbwechsel mit, gelten für alle Uhr-Stile und lassen
+  sich auch für Widgets auswählen.
+
+---
+
 ## Build 242
 
 *25. Dezember 2026 · Version 1.0.0-dev.242*

@@ -53,6 +53,13 @@
             android:parentActivityName=".MainActivity"
             android:theme="@style/Theme.StandBy.Setup" />
 
+        <!-- Editor für eigene Farbpaletten -->
+        <activity
+            android:name=".PaletteActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:theme="@style/Theme.StandBy.Setup" />
+
         <!-- Auswahlseite (Radio-Liste) statt System-Dialog -->
         <activity
             android:name=".ChoiceActivity"

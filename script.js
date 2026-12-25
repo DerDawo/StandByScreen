@@ -200,6 +200,7 @@ class Settings {
         this.timeoutDuration = this.#timeoutDuration; // 15 minutes
         this.colorPalettes = this.#colorPalettes; // predefined color palettes
         this.activeColorPalettes = this.#defaultActivePalettes(); // all palettes active
+        this.customPalettes = []; // eigene Paletten aus der App, stehen in colorPalettes hinter den mitgelieferten
         this.colorPaletteId = this.#colorPaletteId; // default palette id
         this.noPalette = this.#noPalette;
         this.fonts = this.#fonts; // predefined fonts
@@ -222,8 +223,10 @@ class Settings {
             colorIntervalTime: this.colorIntervalTime,
             rotationMode: this.rotationMode,
             timeoutDuration: this.timeoutDuration,
-            activeColorPalettes: this.activeColorPalettes,
-            colorPaletteId: this.colorPaletteId,
+            activeColorPalettes: this.activeColorPalettes.slice(0, this.#colorPalettes.length),
+            customPalettes: this.customPalettes,
+            // eigene Paletten mit ihrer festen Kennung statt des Platzes, der sich beim Löschen verschiebt
+            colorPaletteId: this.customPalettes[this.colorPaletteId - this.#colorPalettes.length]?.id ?? this.colorPaletteId,
             fontIndex: this.fontIndex,
             activeFonts: this.activeFonts,
             bento: this.bento,
@@ -288,6 +291,15 @@ class Settings {
         }
     }
 
+    /** Eigene Paletten (fünf Farben als #rrggbb, bearbeitet in der App) hinter die mitgelieferten hängen */
+    #applyCustomPalettes(list) {
+        const builtIn = this.#colorPalettes.length;
+        this.customPalettes = (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.id) && p.id >= builtIn
+            && Array.isArray(p.colors) && p.colors.length === 5 && p.colors.every(c => /^#[0-9a-f]{6}$/i.test(c)));
+        this.colorPalettes = [...this.#colorPalettes, ...this.customPalettes.map(p => p.colors.map(c => c + "dd"))];
+        this.activeColorPalettes = [...this.activeColorPalettes.slice(0, builtIn), ...this.customPalettes.map(p => p.active === 0 ? 0 : 1)];
+    }
+
     setBentoBoxes(types) {
         this.bento.boxes[this.bento.layout] = types.slice();
         this.save();
@@ -305,11 +317,15 @@ class Settings {
         this.colorIntervalTime = num(data.colorIntervalTime, this.colorIntervalTime);
         if (data.rotationMode === "once" || data.rotationMode === "gradual") this.rotationMode = data.rotationMode;
         this.timeoutDuration = num(data.timeoutDuration, this.timeoutDuration);
-        if (Array.isArray(data.activeColorPalettes) && data.activeColorPalettes.length === this.colorPalettes.length) {
+        if (Array.isArray(data.activeColorPalettes) && data.activeColorPalettes.length === this.#colorPalettes.length) {
             this.activeColorPalettes = data.activeColorPalettes.map(v => v === 1 ? 1 : 0);
         }
-        if (Number.isInteger(data.colorPaletteId) && data.colorPaletteId >= 0 && data.colorPaletteId < this.colorPalettes.length) {
-            this.colorPaletteId = data.colorPaletteId;
+        this.#applyCustomPalettes(data.customPalettes);
+        if (Number.isInteger(data.colorPaletteId) && data.colorPaletteId >= 0) {
+            const builtIn = this.#colorPalettes.length;
+            const custom = this.customPalettes.findIndex(p => p.id === data.colorPaletteId);
+            if (custom >= 0) this.colorPaletteId = builtIn + custom;
+            else this.colorPaletteId = data.colorPaletteId < builtIn ? data.colorPaletteId : 0;
         }
         if (Number.isInteger(data.fontIndex) && data.fontIndex >= 0 && this.fonts[data.fontIndex]) {
             this.fontIndex = data.fontIndex;

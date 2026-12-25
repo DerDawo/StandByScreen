@@ -54,7 +54,7 @@ class WidgetTickReceiver : BroadcastReceiver() {
     }
 }
 
-/** Einstellungen je Widget: Deckkraft (0–100 %) und Palette (-1 = wie in der App). */
+/** Einstellungen je Widget: Deckkraft (0–100 %) und Palette (-1 = wie in der App, sonst siehe [DisplaySettings.paletteColors]). */
 class WidgetPrefs(context: Context) {
     private val sp = context.getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
 
@@ -155,10 +155,12 @@ object WidgetClock {
     fun look(context: Context, id: Int, style: Int, advance: Boolean, opacity: Int? = null, palette: Int? = null): WidgetDraw.Look {
         val wp = WidgetPrefs(context)
         val ds = DisplaySettings(context)
-        val choice = palette ?: wp.palette(id)
+        // Eine inzwischen gelöschte eigene Palette zählt als „Wie in der App“
+        val choice = (palette ?: wp.palette(id)).takeIf { it == WidgetPrefs.PALETTE_WHITE || ds.paletteColors(it) != null }
+            ?: WidgetPrefs.PALETTE_APP
         var shown = wp.shown(id)
         var rot = wp.rotations(id)
-        val active = ds.palettes.indices.filter { ds.palettes[it] }
+        val active = ds.activePaletteIds
         if (choice == WidgetPrefs.PALETTE_APP) {
             // Wie in der App: bei Farbwechsel jede Minute eine andere aktive Palette
             if (active.isEmpty()) shown = WidgetPrefs.PALETTE_WHITE
@@ -177,7 +179,7 @@ object WidgetClock {
         }
         if (palette == null) wp.saveShown(id, shown, rot)
         return WidgetDraw.Look(
-            palette = WidgetDraw.paletteColors(shown),
+            palette = WidgetDraw.paletteColors(ds.paletteColors(shown)),
             white = shown == WidgetPrefs.PALETTE_WHITE,
             rotations = rot,
             opacity = opacity ?: wp.opacity(id),
