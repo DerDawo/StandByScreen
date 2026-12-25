@@ -182,6 +182,11 @@ class DisplaySettings(context: Context) {
         get() = orbit("view", ORBIT_VIEWS)
         set(v) = setOrbit("view", v)
 
+    /** Was in der Mitte steht: das ganze System oder ein Planet. */
+    var orbitFocus: String
+        get() = orbit("focus", ORBIT_FOCUS)
+        set(v) = setOrbit("focus", v)
+
     var orbitTail: String
         get() = orbit("tail", ORBIT_TAILS)
         set(v) = setOrbit("tail", v)
@@ -262,7 +267,9 @@ class DisplaySettings(context: Context) {
 
         /** Auswahl für den Stil „Orbit“, Schlüssel wie in src/solar/solar.js. Der erste Eintrag ist der Standard. */
         val ORBIT_VIEWS = listOf("tilted" to "Schräg", "side" to "Seitlich", "front" to "Von vorn", "behind" to "Hinterher")
-        val ORBIT_TAILS = listOf("short" to "Kurz", "medium" to "Mittel", "long" to "Lang")
+        val ORBIT_FOCUS = listOf("system" to "Ganzes Sonnensystem", "mercury" to "Merkur", "venus" to "Venus", "earth" to "Erde",
+            "mars" to "Mars", "jupiter" to "Jupiter", "saturn" to "Saturn", "uranus" to "Uranus", "neptune" to "Neptun", "pluto" to "Pluto")
+        val ORBIT_TAILS = listOf("short" to "Kurz", "medium" to "Mittel", "long" to "Lang", "none" to "Aus")
         val ORBIT_SPEEDS = listOf("fast" to "Schnell", "medium" to "Mittel", "slow" to "Langsam")
         val ORBIT_COLORS = listOf("planets" to "Planeten", "clock" to "Uhrfarben")
 

@@ -382,16 +382,17 @@ class SettingsActivity : Activity() {
                 ui.choose(title, options, current) { onPick(it); build() }
             }
         group("Sonnensystem") {
+            addView(choice("In der Mitte", R.drawable.ic_location, DisplaySettings.ORBIT_FOCUS, clock.orbitFocus) { clock.orbitFocus = it })
             addView(choice("Blickwinkel", R.drawable.ic_eye, DisplaySettings.ORBIT_VIEWS, clock.orbitView) { clock.orbitView = it })
-            addView(choice("Schweiflänge", R.drawable.ic_orbit, DisplaySettings.ORBIT_TAILS, clock.orbitTail) { clock.orbitTail = it })
-            addView(choice("Schweiffarbe", R.drawable.ic_palette, DisplaySettings.ORBIT_COLORS, clock.orbitColors) { clock.orbitColors = it })
+            addView(choice("Schweif", R.drawable.ic_orbit, DisplaySettings.ORBIT_TAILS, clock.orbitTail) { clock.orbitTail = it })
+            if (clock.orbitTail != "none") addView(choice("Schweiffarbe", R.drawable.ic_palette, DisplaySettings.ORBIT_COLORS, clock.orbitColors) { clock.orbitColors = it })
             addView(choice("Flug durchs All", R.drawable.ic_timer, DisplaySettings.ORBIT_SPEEDS, clock.orbitSpeed) { clock.orbitSpeed = it })
             addView(ui.row("Planetennamen", onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose("Planetennamen", ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
             })
         }
         note("Im Standby drehst du das Sonnensystem in der Mitte mit dem Finger und zoomst mit zwei Fingern. " +
-            "Tippst du einen Planeten an, fliegst du hin. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
+            "Tippst du einen Planeten an, fliegst du hin. Nach einer Weile geht es zurück zu dem, was du unter „In der Mitte“ gewählt hast. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
         group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Wetter anzeigen", ON_OFF, orbitWeatherOn()) { on ->
                 prefs.orbitWeatherEnabled = on

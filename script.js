@@ -1,7 +1,7 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
-import { SolarScene, PLANETS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
+import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -164,8 +164,8 @@ class Settings {
         ["#ff0a54dd", "#ff477edd", "#ff5c8add", "#ff7096dd", "#ff85a1dd"], //pink
         ["#ffee70dd", "#ffec5cdd", "#ffe747dd", "#ffe433dd", "#ffdd1fdd"] //yellow
     ]
-    // Uhr-Stil „Orbit“; view, tail und speed sind Schlüssel aus src/solar/solar.js, colors "planets" oder "clock"
-    #orbit = { view: "tilted", tail: "short", speed: "fast", colors: "planets", names: false };
+    // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js, colors "planets" oder "clock"
+    #orbit = { view: "tilted", focus: "system", tail: "short", speed: "fast", colors: "planets", names: false };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
@@ -268,8 +268,9 @@ class Settings {
             this.activeFonts = this.fonts.map((_, i) => i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
         }
         if (data.orbit && typeof data.orbit === "object") {
-            const { view, tail, speed, colors, names } = data.orbit;
+            const { view, focus, tail, speed, colors, names } = data.orbit;
             if (Object.hasOwn(VIEWS, view)) this.orbit.view = view;
+            if (FOCUS.includes(focus)) this.orbit.focus = focus;
             if (Object.hasOwn(TAILS, tail)) this.orbit.tail = tail;
             if (Object.hasOwn(SPEEDS, speed)) this.orbit.speed = speed;
             if (colors === "planets" || colors === "clock") this.orbit.colors = colors;
@@ -1958,7 +1959,7 @@ class EarthClock {
  * Orbit: das Sonnensystem fliegt durchs Weltall, die Planeten ziehen Schweife hinter sich her
  * (src/solar/solar.js). Oben rechts die Uhr, links Wetter, Datum und Musikplayer. In der Mitte dreht
  * ein Finger die Ansicht, zwei Finger zoomen überall, Antippen fliegt zu einem Planeten. Nach ein paar
- * Sekunden Ruhe geht es von selbst zurück. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
+ * Sekunden Ruhe geht es von selbst zurück, zum ganzen System oder zum gewählten Planeten. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
  */
 class OrbitClock {
     static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -1979,8 +1980,8 @@ class OrbitClock {
         this.ready = false;
         this.data = null;
         this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const { view, tail, speed, names } = settings.orbit;
-        this.scene = new SolarScene(this.element.querySelector(".or-space"), { view, tail, speed });
+        const { view, focus, tail, speed, names } = settings.orbit;
+        this.scene = new SolarScene(this.element.querySelector(".or-space"), { view, focus, tail, speed });
         this.names = names ? PLANETS.map(p => {
             const label = document.createElement("span");
             label.textContent = p.name;
@@ -2076,7 +2077,9 @@ class OrbitClock {
             last = now;
             scene.draw();
             this.#showNames();
-            this.planet.classList.toggle("on", scene.target >= 0);
+            this.#showPlanet(scene.target);
+            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen eingeschaltet sind
+            this.planet.classList.toggle("on", scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0));
             const pause = timeout_overlay.isVisible ? OrbitClock.#DIMMED_FRAME_MS : OrbitClock.#FRAME_MS;
             if (scene.busy || font_slider.isDragging) requestAnimationFrame(frame);
             else setTimeout(() => requestAnimationFrame(frame), pause - 8);
@@ -2103,13 +2106,16 @@ class OrbitClock {
 
     #flyTo(index) {
         this.scene.flyTo(index);
-        boostFrameRate(2500);
-        if (index >= 0) {
-            const b = document.createElement("b");
-            b.textContent = PLANETS[index].name;
-            this.planet.replaceChildren(b, `Ein Umlauf dauert ${PLANETS[index].year}`);
-        }
+        boostFrameRate(this.scene.duration * 1000 + 300);
         this.wake();
+    }
+
+    #showPlanet(index) {
+        if (index < 0 || this.shownPlanet === index) return;
+        this.shownPlanet = index;
+        const b = document.createElement("b");
+        b.textContent = PLANETS[index].name;
+        this.planet.replaceChildren(b, `Ein Umlauf dauert ${PLANETS[index].year}`);
     }
 
     #enableGestures() {
