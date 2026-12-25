@@ -79,8 +79,8 @@ class PaletteActivity : Activity() {
     private lateinit var hueBar: ColorBar
     private lateinit var chromaBar: ColorBar
     private lateinit var lightBar: ColorBar
-    private lateinit var left: View
-    private lateinit var right: View
+    private lateinit var toLeft: View
+    private lateinit var toRight: View
     private lateinit var auto: View
     private val styleTabs = ArrayList<TextView>()
     private val harmonyTiles = ArrayList<Tile>()
@@ -249,12 +249,12 @@ class PaletteActivity : Activity() {
                 hueBar = colorBar(this, "Farbton", 359) { v, old -> old.copy(h = v.toFloat(), c = maxOf(old.c, .02f)) }
                 chromaBar = colorBar(this, "Sättigung", 100) { v, old -> old.copy(c = v / 100f * Lch.MAX_C) }
                 lightBar = colorBar(this, "Helligkeit", 100) { v, old -> old.copy(l = Lch.MIN_L + v / 100f * (Lch.MAX_L - Lch.MIN_L)) }
-                left = ui.textButton("Nach links") { move(-1) }
-                right = ui.textButton("Nach rechts") { move(1) }
+                toLeft = ui.textButton("Nach links") { move(-1) }
+                toRight = ui.textButton("Nach rechts") { move(1) }
                 auto = ui.textButton("Automatisch") { recipe.pin(slot, null); changed() }
                 addView(LinearLayout(this@PaletteActivity).apply {
-                    addView(left)
-                    addView(right)
+                    addView(toLeft)
+                    addView(toRight)
                     addView(View(this@PaletteActivity), LinearLayout.LayoutParams(0, 1, 1f))
                     addView(auto)
                 }, ui.lp(top = 4))
@@ -435,8 +435,8 @@ class PaletteActivity : Activity() {
             show(hueBar, c.h.roundToInt() % 360) { c.copy(h = it * 359, c = maxOf(c.c, .08f)) }
             show(chromaBar, (c.c / Lch.MAX_C * 100).roundToInt()) { c.copy(c = it * Lch.MAX_C) }
             show(lightBar, ((c.l - Lch.MIN_L) / (Lch.MAX_L - Lch.MIN_L) * 100).roundToInt()) { c.copy(l = Lch.MIN_L + it * (Lch.MAX_L - Lch.MIN_L)) }
-            enable(left, slot > 0)
-            enable(right, slot < SLOTS.size - 1)
+            enable(toLeft, slot > 0)
+            enable(toRight, slot < SLOTS.size - 1)
             auto.visibility = if (recipe.isPinned(slot)) View.VISIBLE else View.INVISIBLE
         }
         if (nameField.text.toString() != name) nameField.setText(name)
