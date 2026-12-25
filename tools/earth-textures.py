@@ -4,12 +4,11 @@ Erzeugt die Texturen für den Uhr-Stil „Erde“ (src/earth/*.webp).
   day.webp     Blue Marble (NASA, gemeinfrei)
   lights.webp  Lichter der Städte aus NASA Earth at Night (gemeinfrei), nur Helligkeit
   clouds.webp  Wolken, selbst berechnet (Rauschen auf der Kugel mit Klimazonen)
-  moon.webp    Mondkarte und
-  moon-height.webp  Höhen der Mondoberfläche, beide von der NASA-Sonde LRO (gemeinfrei)
+  moon.webp    Fotokarte der ganzen Mondoberfläche von der NASA-Sonde LRO (gemeinfrei)
 
-Aufruf: python3 tools/earth-textures.py <earth-blue-marble.jpg> <earth-night.jpg> <lunar_surface.jpg> <lunar_bumpmap.jpg>
+Aufruf: python3 tools/earth-textures.py <earth-blue-marble.jpg> <earth-night.jpg> <lunar_surface.jpg>
 Die beiden NASA-Bilder (4096×2048) liegen z. B. im npm-Paket three-globe unter example/img/,
-die beiden Mondkarten im npm-Paket globe.gl unter example/moon-landing-sites/.
+die Mondkarte im npm-Paket globe.gl unter example/moon-landing-sites/.
 Braucht Pillow und numpy.
 """
 import sys
@@ -75,7 +74,7 @@ def clouds(w=2048, h=1024):
     return np.clip(c * (0.55 + 0.9 * fine), 0, 1)
 
 
-def main(day, night, moon, moon_height):
+def main(day, night, moon):
     OUT.mkdir(parents=True, exist_ok=True)
     Image.open(day).convert("RGB").save(OUT / "day.webp", quality=76, method=6)
     n = np.asarray(Image.open(night).convert("RGB")).astype(np.int16)
@@ -83,8 +82,7 @@ def main(day, night, moon, moon_height):
     lights = np.clip((n[..., 0] - 0.7 * n[..., 2]) * 4, 0, 255).astype(np.uint8)
     Image.fromarray(lights).save(OUT / "lights.webp", quality=82, method=6)
     Image.fromarray((clouds() * 255).astype(np.uint8)).save(OUT / "clouds.webp", quality=70, method=6)
-    Image.open(moon).convert("RGB").resize((1024, 512), Image.LANCZOS).save(OUT / "moon.webp", quality=80, method=6)
-    Image.open(moon_height).convert("L").resize((1024, 512)).save(OUT / "moon-height.webp", quality=90, method=6)
+    Image.open(moon).convert("RGB").resize((2048, 1024), Image.LANCZOS).save(OUT / "moon.webp", quality=80, method=6)
 
 
-main(*sys.argv[1:5])
+main(*sys.argv[1:4])

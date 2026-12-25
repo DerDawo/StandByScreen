@@ -1413,10 +1413,10 @@ class EarthClock {
     static #HOME_MS = 1800;
     static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen oder Zoomen stehen
     static #ZOOM = [0.6, 2.2]; // ganz draußen ist die ganze Kugel zu sehen, ganz drinnen etwa ein Kontinent
-    // Lichter, Wolken und Mondhöhen sind reine Helligkeit: ein Kanal reicht und spart Speicher
+    // Lichter und Wolken sind reine Helligkeit: ein Kanal reicht und spart Speicher
     static #TEXTURES = [
         { name: "day", file: "day", color: true }, { name: "lights", file: "lights" }, { name: "clouds", file: "clouds" },
-        { name: "moon", file: "moon", color: true }, { name: "moonHeight", file: "moon-height" },
+        { name: "moon", file: "moon", color: true },
     ];
     // Sternebenen von hinten nach vorn: wie stark sie Drehen und Zoomen mitmachen
     static #STARS = [
@@ -1424,7 +1424,6 @@ class EarthClock {
         { name: "skyMid", turn: 0.75, zoom: 0.4 },
         { name: "skyNear", turn: 1.25, zoom: 0.7 },
     ];
-    static #ORBIT = 0.6; // Abstand der Kamera zur Erde, gemessen an dem des Monds (stark übertrieben)
     static #R = Math.PI / 180;
 
     static #VERTEX = `#version 300 es
@@ -1445,7 +1444,7 @@ class EarthClock {
         uniform float disc;     // Radius des Monds in Kugelradien
         uniform mat3 skyFar, skyMid, skyNear; // wie view, für die drei Sternebenen
         uniform vec3 skyFov;    // Blickwinkel der Sternebenen, Bogenmaß je Kugelradius
-        uniform sampler2D day, lights, clouds, moon, moonHeight;
+        uniform sampler2D day, lights, clouds, moon;
         out vec4 color;
         const float PI = 3.14159265;
 
@@ -1484,7 +1483,7 @@ class EarthClock {
                 + starLayer(p, skyNear, skyFov.z, 8., .80, vec2(.046, .076), vec2(.85, 1.4));
         }
 
-        // Mond als Kugel: Karte und Höhen der echten Oberfläche, beleuchtet aus der Richtung der Sonne
+        // Mond als Kugel mit rundum aufgelegtem Foto der Oberfläche, beleuchtet aus der Richtung der Sonne
         vec3 addMoon(vec3 sky, vec2 p) {
             vec2 m = (p - moonAt) / disc;
             float r = length(m);
@@ -1494,18 +1493,10 @@ class EarthClock {
             if (r > 1.) return sky;
             vec3 n = moonView * vec3(m, sqrt(1. - r * r));
             vec2 uv = vec2(atan(n.y, n.x) / (2. * PI) + .5, .5 - asin(clamp(n.z, -1., 1.)) / PI);
-            float lod = max(log2(1024. / (2. * PI * disc * radius)), 0.);
-            // Neigung des Geländes aus den Höhen: Kraterränder fangen Licht und werfen Schatten
-            vec2 e = vec2(1. / 1024., 1. / 512.) * exp2(lod);
-            float dx = textureLod(moonHeight, uv + vec2(e.x, 0.), lod).r - textureLod(moonHeight, uv - vec2(e.x, 0.), lod).r;
-            float dy = textureLod(moonHeight, uv - vec2(0., e.y), lod).r - textureLod(moonHeight, uv + vec2(0., e.y), lod).r;
-            vec3 east = normalize(vec3(-n.y, n.x, 1e-5));
-            vec3 bumped = normalize(n - 3.2 * exp2(-lod) * (dx * east + dy * cross(n, east)));
-            vec3 ground = pow(textureLod(moon, uv, lod).rgb, vec3(1.9)) * 2.5;
-            float light = smoothstep(-.03, .10, dot(n, moonSun)) * smoothstep(-.02, .75, dot(bumped, moonSun));
-            // Zum Rand hin etwas dunkler, das macht die Kugel rund
-            light *= .55 + .45 * sqrt(1. - r * r);
-            return mix(sky, ground * (.02 + 1.15 * light), smoothstep(1., 1. - 1.5 / (disc * radius), r));
+            float lod = max(log2(2048. / (2. * PI * disc * radius)), 0.);
+            vec3 photo = pow(textureLod(moon, uv, lod).rgb, vec3(1.7)) * 1.75;
+            float light = smoothstep(-.04, .30, dot(n, moonSun));
+            return mix(sky, photo * (.035 + light), smoothstep(1., 1. - 1.5 / (disc * radius), r));
         }
 
         vec3 sunGlow(vec2 p) {
@@ -1927,18 +1918,16 @@ class EarthClock {
             const away = [Math.cos(angle) * x, Math.cos(angle) * y, Math.sin(angle)], across = [-y, x, 0];
             return [away.map((a, i) => a * x - across[i] * y), away.map((a, i) => a * y + across[i] * x), v.map(a => -a)];
         };
-        // Mond: Stellung und Phase sind echt, und er zeigt der Erde immer dieselbe Seite. Die Kamera
-        // kreist in einigem Abstand um die Erde, deshalb dreht sich die Mondkugel beim Drehen mit.
+        // Mond: Stellung und Phase sind echt, seine Vorderseite zeigt immer zur Erde. Die Kugel steht fest
+        // im Raum: Dreht man sich um die Erde, sieht man den Mond von unten, von oben oder von der Seite.
         const over = moonOverEarth(now.getTime()), moonDir = toScreen(over.dec, over.lon), m = inSky(moonDir);
         const toEarth = moonDir.map(v => -v), pole = [0, north[2], front[2]];
         const moonNorth = unit(pole.map((v, i) => v - toEarth[i] * dot(pole, toEarth)));
-        const moonAxes = [toEarth, cross(moonNorth, toEarth), moonNorth];
-        const look = unit([moonDir[0], moonDir[1], moonDir[2] - C.#ORBIT]), lookAxes = localAxes(look);
+        const moonAxes = [toEarth, cross(moonNorth, toEarth), moonNorth]; // auf den Bildschirm bezogen
         const light = localAxes(moonDir).map(a => dot(a, sunDir)); // Sonne, vom Bildschirm am Mond aus gesehen
-        const lit = [0, 1, 2].map(i => lookAxes.reduce((sum, a, k) => sum + a[i] * light[k], 0));
         gl.uniform2f(u.moonAt, m.x * m.angle / fov, m.y * m.angle / fov);
-        gl.uniformMatrix3fv(u.moonView, false, lookAxes.flatMap(v => moonAxes.map(a => dot(a, v))));
-        gl.uniform3fv(u.moonSun, moonAxes.map(a => dot(a, lit)));
+        gl.uniformMatrix3fv(u.moonView, false, [0, 1, 2].flatMap(i => moonAxes.map(a => a[i])));
+        gl.uniform3fv(u.moonSun, moonAxes.map(a => dot(a, light)));
         gl.uniform1f(u.disc, h * 0.05 * depth / radius);
 
         for (const layer of C.#STARS) gl.uniformMatrix3fv(u[layer.name], false, axes(layer.turn).flat());
