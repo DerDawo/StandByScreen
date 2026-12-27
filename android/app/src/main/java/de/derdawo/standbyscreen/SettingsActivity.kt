@@ -20,7 +20,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.CheckBox
-import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -219,21 +218,21 @@ class SettingsActivity : Activity() {
     // ---- Uhr ----
 
     /**
-     * Zeile einer Auswahl mit Vorschau (Uhr-Stile, Farbpaletten, Bento-Layouts): Häkchen oder, wenn
-     * nur eins gewählt sein kann ([single]), Radio-Punkt, dann Name und rechts eine Vorschau in
-     * immer derselben Fläche, damit alle Listen gleich aussehen. Mit [onEdit] steht ganz rechts
+     * Zeile einer Auswahl mit Vorschau (Uhr-Stile, Farbpaletten, Bento-Layouts): Häkchen, Name und
+     * rechts eine Vorschau in immer derselben Fläche, damit alle Listen gleich aussehen. Kann nur
+     * eins gewählt sein ([single]), entfällt das Häkchen und der gewählte Name ist hervorgehoben. Mit [onEdit] steht ganz rechts
      * ein Stift zum Bearbeiten.
      */
     private fun previewRow(name: String, on: Boolean, preview: View, single: Boolean = false, onEdit: (() -> Unit)? = null, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = ui.dp(64)
-        setPadding(ui.dp(8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
+        setPadding(ui.dp(if (single) 12 else 8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
         background = ui.rowRipple()
         isClickable = true
         isFocusable = true
-        contentDescription = name + if (on) ", aktiv" else ", aus"
-        addView((if (single) RadioButton(this@SettingsActivity) else CheckBox(this@SettingsActivity)).apply {
+        contentDescription = name + if (on) ", aktiv" else if (single) "" else ", aus"
+        if (!single) addView(CheckBox(this@SettingsActivity).apply {
             isChecked = on
             isClickable = false
             isFocusable = false
@@ -242,7 +241,7 @@ class SettingsActivity : Activity() {
                 intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
             )
         })
-        addView(ui.text(name, 15f),
+        addView(ui.text(name, 15f, if (single && on) Ui.ACCENT_TEXT else Ui.TEXT, bold = single && on),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(8) })
         addView(preview, LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H)))
         if (onEdit != null) addView(ImageView(this@SettingsActivity).apply {
@@ -334,7 +333,7 @@ class SettingsActivity : Activity() {
             val on = layout.id == clock.bentoLayout.id
             val preview = BentoPreview(this@SettingsActivity, layout,
                 if (on) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED)
-            addView(previewRow("${layout.name} · ${layout.boxes.size} Boxen", on, preview, single = true) {
+            addView(previewRow(layout.name, on, preview, single = true) {
                 if (!on) {
                     clock.bentoLayout = layout
                     build()
