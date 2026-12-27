@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 250
+
+*27. Dezember 2026 · Version 1.0.0-dev.250*
 
 ### Verbessert
 - **Bento:** Die Layout-Liste ist schlichter: nur noch Name und Vorschau, das aktive Layout ist
