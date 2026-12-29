@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 275
+
+*29. Dezember 2026 · Version 1.0.0-dev.275*
 
 ### Verbessert
 - **Himmelskörper:** Unter „Im Fokus“ zeigt ein Auswahlpunkt vor jedem Namen, was gewählt ist. Alle
