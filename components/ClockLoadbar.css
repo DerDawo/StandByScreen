@@ -1,6 +1,5 @@
-/* Ladebalken-Uhr (#45, Entwurf „C3“): Balken am Bildschirmrand, 7-Segment-Ziffern in der Mitte.
-   Spur und Striche sind statisches SVG, die Balken ein Canvas mit zwei Linien pro Frame,
-   die Ziffern ändern sich nur, wenn eine Ziffer wechselt. */
+/* Ladebalken-Uhr (#45, Entwurf „C3“): Balken aus Segmenten am Bildschirmrand, 7-Segment-Ziffern
+   in der Mitte. Alles SVG, script.js schaltet einmal pro Sekunde Klassen um. */
 #loadbar {
     /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
     --c0: #ffffffdd;
@@ -15,8 +14,7 @@
     background: #000;
 }
 
-#loadbar>svg,
-#loadbar>canvas {
+#loadbar>svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -25,24 +23,51 @@
 }
 
 #loadbar .lb-track {
-    fill: none;
-    stroke: #ffffff14;
+    fill: #ffffff14;
 }
 
 #loadbar .lb-track.inner {
-    stroke: #ffffff10;
+    fill: #ffffff10;
+}
+
+/* Neue Segmente faden ein, der volle Ring fadet als Ganzes aus */
+#loadbar .lb-lit polygon {
+    opacity: 0;
+    transition: opacity .7s ease-out;
+}
+
+#loadbar .lb-lit polygon.on {
+    opacity: 1;
+}
+
+#loadbar .lb-lit.inner {
+    fill: var(--c4);
+}
+
+/* Beim Öffnen faden Balken und Ziffern zusammen ein */
+#loadbar .lb-lit,
+#loadbar .lb-digits {
+    opacity: 0;
+    transition: opacity .8s ease-out;
+}
+
+#loadbar.ready .lb-lit,
+#loadbar.ready .lb-digits {
+    opacity: 1;
 }
 
 #loadbar .lb-face line {
+    stroke: #7d7d85;
     stroke-linecap: round;
 }
 
-#loadbar .lb-face .major {
-    stroke: #d8d8dc;
-}
+@media (prefers-reduced-motion: reduce) {
 
-#loadbar .lb-face .minor {
-    stroke: #55555b;
+    #loadbar .lb-lit,
+    #loadbar .lb-lit polygon,
+    #loadbar .lb-digits {
+        transition: none;
+    }
 }
 
 /* Nicht leuchtende Segmente bleiben schwach sichtbar wie bei einem Wecker */

@@ -12,6 +12,20 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
   update).
 - **Time format:** Choose between 24 hours, 12 hours or the same as your phone, for all clocks and
   widgets (with the app update).
+
+### Improved
+- **Digital:** The two bars at the edge are now made of segments with pointed ends, matching the
+  digits. Instead of running through, a new one fades in every minute on the outside and every
+  second on the inside. When the ring is full, it fades out and starts over. The small ticks are
+  gone, and the clock fades in gently when it opens instead of counting up.
+
+---
+
+## Build 281
+
+*2026-12-29 · 1.0.0-dev.281*
+
+### New
 - **Favorite clock:** Under “Start automatically” you decide which clock appears at every
   automatic start. If you don’t choose one, it’s the last one shown, as before (with the app
   update).
