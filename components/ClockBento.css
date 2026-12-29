@@ -446,21 +446,29 @@
 
 #bento .w .be-weather .be-temp {
     flex-direction: row;
-    gap: calc(9 * var(--u));
-    font-size: calc(50 * var(--u));
+    flex-shrink: 0;
+    gap: calc(6 * var(--u));
+    font-size: calc(43 * var(--u));
 }
 
 #bento .w .be-weather .be-temp svg {
-    width: calc(50 * var(--u));
-    height: calc(50 * var(--u));
+    width: calc(43 * var(--u));
+    height: calc(43 * var(--u));
 }
 
 #bento .w .be-weather > small {
     flex-direction: column;
     margin: 0;
-    font-size: calc(13 * var(--u));
-    line-height: 1.35;
+    font-size: calc(12 * var(--u));
+    line-height: 1.25;
     color: #c9c9cf;
+    /* Lange Wetterlagen („Teilweise bewölkt“) brechen um */
+    min-width: 0;
+    white-space: normal;
+}
+
+#bento .w .be-weather > small span + span {
+    white-space: nowrap;
 }
 
 #bento :is(.l, .x) .be-weather .be-temp {

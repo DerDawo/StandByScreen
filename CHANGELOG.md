@@ -7,6 +7,19 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Sprachen:** Lumo gibt es jetzt auch auf Spanisch, Französisch, Italienisch, Portugiesisch,
+  Niederländisch, Polnisch, Tschechisch, Türkisch, Russisch und Ukrainisch (Einstellungen und
+  Widgets mit dem App-Update).
+
+### Verbessert
+- **Bento:** Lange Wetterangaben brechen in breiten Boxen um, statt am Rand abgeschnitten zu
+  werden.
+
+---
+
 ## Build 290
 
 *29. Dezember 2026 · Version 1.0.0-dev.290*
