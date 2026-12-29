@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 293
+
+*2026-12-29 · 1.0.0-dev.293*
 
 ### New
 - **Jazyky:** Lumo je teď k dispozici také ve španělštině, francouzštině, italštině,
@@ -13,3 +15,5 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ### Improved
 - **Bento:** Dlouhé popisy počasí se v širokých polích zalomí, místo aby byly na okraji uříznuté.
+
+---
