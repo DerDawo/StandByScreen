@@ -19,7 +19,7 @@ const SUN_ANGLE = 95 * RAD;
    sunAt: Platz der Sonne am Himmel (Anteil von Breite und Höhe); sunSize: ihr Radius. Er folgt der Wurzel aus dem
    Abstand, ausgerichtet an der Erde, maßstabsgetreu wäre sie nur ein Punkt. Radien in Einheiten der Bildhöhe */
 export const PORTRAITS = {
-    jupiter: { maps: ["jupiter"], lat: -29, lon: -30, roll: -4, r: .84, at: [.44, .74], spin: 0, sunAt: [.07, .13], sunSize: .0165, flashes: .55 },
+    jupiter: { maps: ["jupiter"], lat: -29, lon: -30, roll: -4, r: .84, at: [.5, .74], spin: 0, sunAt: [.07, .13], sunSize: .0165, flashes: .55 },
     saturn: { maps: ["saturn", "ring"], lat: 11, lon: 0, roll: 14, r: .47, at: [.47, .58], spin: 2.4, sunAt: [.11, .11], sunSize: .0122 },
     neptune: { maps: ["neptune"], lat: -10, lon: 30, roll: 18, r: .58, at: [.5, .7], spin: 0, sunAt: [.14, .2], sunSize: .0068, flashes: 1 },
 };
@@ -138,18 +138,20 @@ vec3 io(vec3 c, vec2 p) {
     const float SIZE = .040;
     vec2 m = (p - uMoon.xy) / SIZE;
     float r = length(m);
-    if (r > 1. || uMoon.z < 0.) return c;
+    if (r > 1.) return c;
     vec3 n = vec3(m, sqrt(1. - r * r));
     float s = dot(n, uSun);
-    vec3 ground = vec3(1., .80, .38) * (.55 + .9 * fbm(n * 5.));
-    return mix(c, ground * (smoothstep(-.03, .15, s) * max(s, 0.) * 1.7 + .012), smoothstep(1., 1. - 2. / (SIZE * uRadius), r));
+    vec3 ground = vec3(1., .80, .38) * (.55 + .9 * fbm(n * 5.)); // auch nachts schwach zu sehen, im Licht von Jupiter
+    return mix(c, ground * (smoothstep(-.03, .15, s) * max(s, 0.) * 1.7 + .05), smoothstep(1., 1. - 2. / (SIZE * uRadius), r));
 }
 
 vec3 scene(vec2 p, vec3 sky) {
     float r = length(p);
+    // Hinter der Kugel verdeckt Jupiter den Mond nur dort, wo er wirklich davor steht
+    if (uMoon.z < 0.) sky = io(sky, p);
     vec3 c = sky + air(p, vec3(1., .82, .64), .014, .5);
     if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
-    return io(c, p);
+    return uMoon.z < 0. ? c : io(c, p);
 }`,
     saturn: `
 const vec2 RING = vec2(1.241, 2.274); // innerer und äußerer Rand der Ringe, wie in ring.webp
