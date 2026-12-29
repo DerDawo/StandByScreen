@@ -7,6 +7,14 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Behoben
+- **Himmelskörper:** Jupiter steht jetzt in der Mitte des Bildes. Sein Mond Io verschwindet beim
+  Drehen nicht mehr neben dem Planeten, sondern erst, wenn er wirklich hinter Jupiter steht.
+
+---
+
 ## Build 263
 
 *29. Dezember 2026 · Version 1.0.0-dev.263*
