@@ -426,7 +426,7 @@
     <string name="mood_pastel">Пастель</string>
     <string name="mood_vivid">Яскравий</string>
     <string name="mood_neon">Неон</string>
-    <string name="mood_muted">Приглушений</string>
+    <string name="mood_muted">М’який</string>
     <string name="background">Тло</string>
     <string name="background_note">Чорне. 0 % = прозоре, лише годинник на шпалерах.</string>
     <string name="color_palette">Палітра кольорів</string>

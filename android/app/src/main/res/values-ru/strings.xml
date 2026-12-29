@@ -426,7 +426,7 @@
     <string name="mood_pastel">Пастель</string>
     <string name="mood_vivid">Яркое</string>
     <string name="mood_neon">Неон</string>
-    <string name="mood_muted">Приглушённое</string>
+    <string name="mood_muted">Мягкое</string>
     <string name="background">Фон</string>
     <string name="background_note">Чёрный. 0 % = прозрачный, только часы на обоях.</string>
     <string name="color_palette">Цветовая палитра</string>

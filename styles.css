@@ -29,3 +29,13 @@ body {
     margin: 0;
     overflow: hidden;
 }
+
+/* Arabisch: Jeder Text läuft in seiner eigenen Richtung, der Kalender von rechts nach links.
+   Die Uhren selbst bleiben, wie sie sind. */
+html:lang(ar) * {
+    unicode-bidi: plaintext;
+}
+
+html:lang(ar) #bento .be-calendar {
+    direction: rtl;
+}

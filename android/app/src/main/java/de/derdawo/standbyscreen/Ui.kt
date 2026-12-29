@@ -96,14 +96,14 @@ class Ui(private val a: Activity) {
 
     /** Kleines Icon vorn in einer Zeile, wie im Hauptmenü. */
     private fun LinearLayout.leadingIcon(res: Int?, color: Int) {
-        if (res != null) addView(icon(res, color), LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(16) })
+        if (res != null) addView(icon(res, color), LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(16) })
     }
 
     /** Zeile, die eine Unterseite öffnet: Icon, Titel, aktueller Wert, Pfeil. */
     fun navRow(iconRes: Int, title: String, summary: CharSequence, onClick: () -> Unit) = baseRow(60).apply {
         leadingIcon(iconRes, TEXT_DIM)
         addView(texts(title, summary, true, TEXT_DIM), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        addView(icon(R.drawable.ic_chevron), LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
+        addView(icon(R.drawable.ic_chevron), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(8) })
         clickable(onClick)
     }
 
@@ -120,7 +120,7 @@ class Ui(private val a: Activity) {
     ) = baseRow(if (iconRes != null) 60 else 56).apply {
         leadingIcon(iconRes, if (enabled) iconColor else TEXT_DISABLED)
         addView(texts(title, summary, enabled, summaryColor), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (trailingIcon != null) addView(icon(trailingIcon), LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
+        if (trailingIcon != null) addView(icon(trailingIcon), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(8) })
         if (onClick != null && enabled) clickable(onClick)
     }
 
@@ -144,7 +144,7 @@ class Ui(private val a: Activity) {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(64)
-        setPadding(dp(4), 0, dp(16), 0)
+        setPaddingRelative(dp(4), 0, dp(16), 0)
         addView(ImageView(a).apply {
             setImageResource(R.drawable.ic_back)
             imageTintList = ColorStateList.valueOf(TEXT)
@@ -155,7 +155,7 @@ class Ui(private val a: Activity) {
             isFocusable = true
             setOnClickListener { onBack() }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        addView(text(title, 20f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(8) })
+        addView(text(title, 20f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
     }
 
     fun primaryButton(label: String, onClick: () -> Unit) = button(label, ACCENT, Color.BLACK, 16f, onClick)

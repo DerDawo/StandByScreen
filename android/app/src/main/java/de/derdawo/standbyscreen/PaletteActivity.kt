@@ -206,7 +206,7 @@ class PaletteActivity : Activity() {
                     }
                     t.strip.colors = PaletteRecipe(idea.hue, idea.harmony, idea.mood).colors()
                     ideaTiles += t
-                    addView(t.view, LinearLayout.LayoutParams(ui.dp(104), ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.dp(8) })
+                    addView(t.view, LinearLayout.LayoutParams(ui.dp(104), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = ui.dp(8) })
                 }
             })
         })
@@ -234,13 +234,15 @@ class PaletteActivity : Activity() {
         content.addView(ui.card().apply {
             setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(12))
             addView(LinearLayout(this@PaletteActivity).apply {
+                // Reihenfolge wie auf der Uhr, auch in Sprachen von rechts nach links
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
                 SLOTS.indices.forEach { i ->
                     val v = ui.text("", 16f, Color.BLACK, bold = true).apply {
                         gravity = Gravity.CENTER
                         setOnClickListener { slot = if (slot == i) -1 else i; refresh() }
                     }
                     slotViews += v
-                    addView(v, LinearLayout.LayoutParams(0, ui.dp(56), 1f).apply { leftMargin = ui.dp(4); rightMargin = ui.dp(4) })
+                    addView(v, LinearLayout.LayoutParams(0, ui.dp(56), 1f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
                 }
             })
             fineHint = ui.note(getString(R.string.fine_hint)).apply { gravity = Gravity.CENTER }
@@ -333,7 +335,7 @@ class PaletteActivity : Activity() {
     private fun grid(content: LinearLayout, tiles: List<Tile>, columns: Int) = tiles.chunked(columns).forEachIndexed { r, row ->
         content.addView(LinearLayout(this).apply {
             row.forEachIndexed { i, t ->
-                addView(t.view, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) leftMargin = ui.dp(8) })
+                addView(t.view, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = ui.dp(8) })
             }
         }, ui.lp(top = if (r == 0) 0 else 8))
     }

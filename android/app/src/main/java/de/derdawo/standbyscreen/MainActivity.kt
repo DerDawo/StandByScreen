@@ -113,7 +113,7 @@ class MainActivity : Activity() {
                     val row = ui.row(title, Updater.progressText(this@MainActivity), summaryColor = Ui.ACCENT_TEXT)
                     addView(row)
                     val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
-                    addView(bar, ui.lp().apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16); bottomMargin = ui.dp(12) })
+                    addView(bar, ui.lp().apply { marginStart = ui.dp(16); marginEnd = ui.dp(16); bottomMargin = ui.dp(12) })
                     updateBar = bar
                     updateText = ui.summaryOf(row)
                 }

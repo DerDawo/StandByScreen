@@ -96,7 +96,7 @@ android {
     // (Ersatzsprache in res/resources.properties).
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("cs", "de", "en", "es", "fr", "it", "nl", "pl", "pt", "ru", "tr", "uk")
+        localeFilters += listOf("ar", "cs", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "uk", "b+zh+Hans")
     }
     // Google Play soll alle Sprachen mitliefern, sonst fehlt eine, die nur für Lumo gewählt ist
     bundle {

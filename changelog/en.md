@@ -4,6 +4,14 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### New
+- **Languages:** Lumo is now also available in Japanese, Korean, Chinese, Hindi and Arabic, for a
+  total of 17 languages (settings and widgets with the app update).
+
+---
+
 ## Build 293
 
 *2026-12-29 · 1.0.0-dev.293*
