@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 290
+
+*29. Dezember 2026 · Version 1.0.0-dev.290*
 
 ### Neu
 - **Sprachen:** Lumo spricht jetzt auch Englisch und richtet sich nach der Sprache deines Handys.

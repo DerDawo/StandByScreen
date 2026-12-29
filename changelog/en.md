@@ -4,7 +4,9 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
-## Next build
+## Build 290
+
+*2026-12-29 · 1.0.0-dev.290*
 
 ### New
 - **Languages:** Lumo now speaks English too and follows your phone’s language. The date, the
