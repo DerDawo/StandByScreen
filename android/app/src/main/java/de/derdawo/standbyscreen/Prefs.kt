@@ -5,7 +5,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Volle Stunde als „21:00“. */
-fun hourLabel(hour: Int) = "%02d:00".format(hour)
 
 /** Native Einstellungen der App (automatisch starten usw.). Die Uhr-Einstellungen stehen in [DisplaySettings]. */
 class Prefs(context: Context) {
@@ -106,6 +105,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("samsung_tip_dismissed", v).apply()
 
     /** Benachrichtigungs-Abfrage kam schon einmal; lehnt man sie ab, führt der Knopf in die Einstellungen. */
+    /** Uhrzeit-Format der Uhren und Widgets: [TIME_PHONE], [TIME_24] oder [TIME_12]. */
+    var timeFormat: Int
+        get() = sp.getInt("time_format", TIME_PHONE)
+        set(v) = sp.edit().putInt("time_format", v).apply()
+
     var notificationAsked: Boolean
         get() = sp.getBoolean("notification_asked", false)
         set(v) = sp.edit().putBoolean("notification_asked", v).apply()
@@ -113,6 +117,9 @@ class Prefs(context: Context) {
     companion object {
         /** Kein Favorit: automatisch mit der zuletzt gezeigten Uhr starten. */
         const val NO_FAVORITE = -1
+        const val TIME_PHONE = 0
+        const val TIME_24 = 24
+        const val TIME_12 = 12
     }
 }
 
@@ -124,7 +131,7 @@ class Prefs(context: Context) {
  * (z. B. den per Wischen gewählten Uhr-Stil). Beim ersten Start übernimmt sie dabei die alten
  * localStorage-Werte, bearbeitet wird alles nur noch in der App.
  */
-class DisplaySettings(context: Context) {
+class DisplaySettings(private val context: Context) {
     private val sp = context.getSharedPreferences("standby_prefs", Context.MODE_PRIVATE)
 
     init { migrateBento() }
@@ -212,7 +219,7 @@ class DisplaySettings(context: Context) {
         get() = obj().optString("rotationMode") == "gradual"
         set(v) = edit { put("rotationMode", if (v) "gradual" else "once") }
 
-    private fun orbit(key: String, options: List<Pair<String, String>>): String {
+    private fun orbit(key: String, options: List<Pair<String, Int>>): String {
         val v = obj().optJSONObject("orbit")?.optString(key)
         return options.firstOrNull { it.first == v }?.first ?: options.first().first
     }
@@ -254,7 +261,7 @@ class DisplaySettings(context: Context) {
 
     fun resetOrbit() = edit { remove("orbit") }
 
-    private fun planet(key: String, options: List<Pair<String, String>>): String {
+    private fun planet(key: String, options: List<Pair<String, Int>>): String {
         val v = obj().optJSONObject("planet")?.optString(key)
         return options.firstOrNull { it.first == v }?.first ?: options.first().first
     }
@@ -317,6 +324,7 @@ class DisplaySettings(context: Context) {
         get() {
             val a = obj().optJSONArray(KEY_CUSTOM) ?: return emptyList()
             return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { CustomPalette.fromJson(it) } }
+                .map { if (it.name.isBlank()) it.copy(name = context.getString(R.string.my_palette)) else it }
         }
 
     private fun JSONObject.putCustom(list: List<CustomPalette>) = put(KEY_CUSTOM, JSONArray(list.map { it.toJson() }))
@@ -377,9 +385,9 @@ class DisplaySettings(context: Context) {
 
     /** Box auf 4 × 2 Feldern: Spalte und Zeile ab 0, Breite und Höhe in Feldern. */
     class BentoBox(val col: Int, val row: Int, val w: Int, val h: Int)
-    class BentoLayout(val id: String, val name: String, val boxes: List<BentoBox>)
+    class BentoLayout(val id: String, val name: Int, val boxes: List<BentoBox>)
 
-    class Palette(val name: String, val colors: IntArray)
+    class Palette(val name: Int, val colors: IntArray)
 
     companion object {
         private const val KEY_JSON = "display_json"
@@ -400,7 +408,7 @@ class DisplaySettings(context: Context) {
          * kam als fünfter Stil dazu, die „Galerie“ als sechster (steckt jetzt in Bento, ihr Platz bleibt als null frei), der Himmel (früher „Wetter“) als siebter, „Himmelskörper“ (früher „Erde“) als achter,
          * „Orbit“ als neunter.
          */
-        val FONTS: List<String?> = listOf("Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Himmelskörper", "Orbit")
+        val FONTS: List<Int?> = listOf(R.string.style_playful, R.string.style_analog, R.string.style_bento, R.string.style_worldmap, R.string.style_digital, null, R.string.style_sky, R.string.style_bodies, R.string.style_orbit)
         val FONT_FILES = listOf(
             "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null, null
         )
@@ -414,53 +422,56 @@ class DisplaySettings(context: Context) {
 
         /** Layouts für den Stil „Bento“, dieselben wie BENTO_LAYOUTS in script.js. Der erste Eintrag ist der Standard. */
         val BENTO_LAYOUTS = listOf(
-            BentoLayout("duo", "Duo", listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 2))),
-            BentoLayout("trio", "Trio", listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 1), BentoBox(2, 1, 2, 1))),
-            BentoLayout("panorama", "Panorama", listOf(BentoBox(0, 0, 3, 2), BentoBox(3, 0, 1, 1), BentoBox(3, 1, 1, 1))),
-            BentoLayout("klassik", "Klassik", listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 1), BentoBox(2, 1, 1, 1), BentoBox(3, 1, 1, 1))),
-            BentoLayout("quartett", "Quartett", listOf(BentoBox(0, 0, 2, 1), BentoBox(2, 0, 2, 1), BentoBox(0, 1, 2, 1), BentoBox(2, 1, 2, 1))),
-            BentoLayout("mitte", "Mitte", listOf(BentoBox(0, 0, 1, 1), BentoBox(0, 1, 1, 1), BentoBox(1, 0, 2, 2), BentoBox(3, 0, 1, 1), BentoBox(3, 1, 1, 1))),
+            BentoLayout("duo", R.string.layout_duo, listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 2))),
+            BentoLayout("trio", R.string.layout_trio, listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 1), BentoBox(2, 1, 2, 1))),
+            BentoLayout("panorama", R.string.layout_panorama, listOf(BentoBox(0, 0, 3, 2), BentoBox(3, 0, 1, 1), BentoBox(3, 1, 1, 1))),
+            BentoLayout("klassik", R.string.layout_classic, listOf(BentoBox(0, 0, 2, 2), BentoBox(2, 0, 2, 1), BentoBox(2, 1, 1, 1), BentoBox(3, 1, 1, 1))),
+            BentoLayout("quartett", R.string.layout_quartet, listOf(BentoBox(0, 0, 2, 1), BentoBox(2, 0, 2, 1), BentoBox(0, 1, 2, 1), BentoBox(2, 1, 2, 1))),
+            BentoLayout("mitte", R.string.layout_center, listOf(BentoBox(0, 0, 1, 1), BentoBox(0, 1, 1, 1), BentoBox(1, 0, 2, 2), BentoBox(3, 0, 1, 1), BentoBox(3, 1, 1, 1))),
         )
 
         /** Auswahl für den Stil „Orbit“, Schlüssel wie in src/solar/solar.js. Der erste Eintrag ist der Standard. */
-        val ORBIT_VIEWS = listOf("tilted" to "Schräg", "side" to "Seitlich", "front" to "Von vorn", "behind" to "Hinterher")
-        val ORBIT_FOCUS = listOf("system" to "Ganzes Sonnensystem", "rotate" to "Rotierend", "mercury" to "Merkur", "venus" to "Venus", "earth" to "Erde",
-            "mars" to "Mars", "jupiter" to "Jupiter", "saturn" to "Saturn", "uranus" to "Uranus", "neptune" to "Neptun", "pluto" to "Pluto")
-        val ORBIT_EVERY = listOf("1" to "Jede Minute", "5" to "Alle 5 Minuten", "15" to "Alle 15 Minuten")
-        val ORBIT_TAILS = listOf("short" to "Kurz", "medium" to "Mittel", "long" to "Lang", "none" to "Aus")
-        val ORBIT_SPEEDS = listOf("fast" to "Schnell", "medium" to "Mittel", "slow" to "Langsam")
-        val ORBIT_COLORS = listOf("planets" to "Planeten", "clock" to "Uhrfarben")
+        val ORBIT_VIEWS = listOf("tilted" to R.string.view_tilted, "side" to R.string.view_side, "front" to R.string.view_front, "behind" to R.string.view_behind)
+        val ORBIT_FOCUS = listOf("system" to R.string.whole_system, "rotate" to R.string.rotating, "mercury" to R.string.mercury, "venus" to R.string.venus, "earth" to R.string.earth,
+            "mars" to R.string.mars, "jupiter" to R.string.jupiter, "saturn" to R.string.saturn, "uranus" to R.string.uranus, "neptune" to R.string.neptune, "pluto" to R.string.pluto)
+        val ORBIT_EVERY = listOf("1" to R.string.every_minute, "5" to R.string.every_5_minutes, "15" to R.string.every_15_minutes)
+        val ORBIT_TAILS = listOf("short" to R.string.trail_short, "medium" to R.string.trail_medium, "long" to R.string.trail_long, "none" to R.string.off)
+        val ORBIT_SPEEDS = listOf("fast" to R.string.speed_fast, "medium" to R.string.speed_medium, "slow" to R.string.speed_slow)
+        val ORBIT_COLORS = listOf("planets" to R.string.trail_planets, "clock" to R.string.trail_clock)
 
         /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */
-        val PLANET_FOCUS = listOf("earth" to "Erde", "rotate" to "Rotierend", "sun" to "Sonne", "mercury" to "Merkur", "venus" to "Venus",
-            "moon" to "Mond", "mars" to "Mars", "jupiter" to "Jupiter", "saturn" to "Saturn", "uranus" to "Uranus", "neptune" to "Neptun", "pluto" to "Pluto")
-        val PLANET_MOTION = listOf("charging" to "Nur beim Laden", "always" to "Immer", "off" to "Aus")
+        val PLANET_FOCUS = listOf("earth" to R.string.earth, "rotate" to R.string.rotating, "sun" to R.string.sun, "mercury" to R.string.mercury, "venus" to R.string.venus,
+            "moon" to R.string.moon, "mars" to R.string.mars, "jupiter" to R.string.jupiter, "saturn" to R.string.saturn, "uranus" to R.string.uranus, "neptune" to R.string.neptune, "pluto" to R.string.pluto)
+        val PLANET_MOTION = listOf("charging" to R.string.motion_charging, "always" to R.string.always, "off" to R.string.off)
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(
-            Palette("Orange", colors(0xcc5803, 0xe2711d, 0xff9505, 0xffb627, 0xffc971)),
-            Palette("Lila", colors(0xffd6ff, 0xe7c6ff, 0xc8b6ff, 0xb8c0ff, 0xbbd0ff)),
-            Palette("Koralle", colors(0xf08080, 0xf4978e, 0xf8ad9d, 0xfbc4ab, 0xffdab9)),
-            Palette("Grün", colors(0xd8f3dc, 0xb7e4c7, 0x95d5b2, 0x74c69d, 0x52b788)),
-            Palette("Blau", colors(0xd7e3fc, 0xccdbfd, 0xc1d3fe, 0xb6ccfe, 0xabc4ff)),
-            Palette("Pink", colors(0xff0a54, 0xff477e, 0xff5c8a, 0xff7096, 0xff85a1)),
-            Palette("Gelb", colors(0xffee70, 0xffec5c, 0xffe747, 0xffe433, 0xffdd1f)),
+            Palette(R.string.palette_orange, colors(0xcc5803, 0xe2711d, 0xff9505, 0xffb627, 0xffc971)),
+            Palette(R.string.palette_purple, colors(0xffd6ff, 0xe7c6ff, 0xc8b6ff, 0xb8c0ff, 0xbbd0ff)),
+            Palette(R.string.palette_coral, colors(0xf08080, 0xf4978e, 0xf8ad9d, 0xfbc4ab, 0xffdab9)),
+            Palette(R.string.palette_green, colors(0xd8f3dc, 0xb7e4c7, 0x95d5b2, 0x74c69d, 0x52b788)),
+            Palette(R.string.palette_blue, colors(0xd7e3fc, 0xccdbfd, 0xc1d3fe, 0xb6ccfe, 0xabc4ff)),
+            Palette(R.string.palette_pink, colors(0xff0a54, 0xff477e, 0xff5c8a, 0xff7096, 0xff85a1)),
+            Palette(R.string.palette_yellow, colors(0xffee70, 0xffec5c, 0xffe747, 0xffe433, 0xffdd1f)),
         )
 
-        val CHANGE_INTERVALS = listOf(
-            5_000L to "5 Sekunden", 30_000L to "30 Sekunden", 60_000L to "1 Minute",
-            300_000L to "5 Minuten", 600_000L to "10 Minuten", 900_000L to "15 Minuten",
-            1_200_000L to "20 Minuten", 1_800_000L to "30 Minuten", 3_600_000L to "60 Minuten",
-        )
+        val CHANGE_INTERVALS = listOf(5_000L, 30_000L, 60_000L, 300_000L, 600_000L, 900_000L, 1_200_000L, 1_800_000L, 3_600_000L)
+        val DIM_TIMEOUTS = listOf(5_000L, 10_000L, 30_000L, 60_000L, 120_000L, 300_000L, 600_000L, 900_000L)
 
-        val DIM_TIMEOUTS = listOf(
-            5_000L to "5 Sekunden", 10_000L to "10 Sekunden", 30_000L to "30 Sekunden",
-            60_000L to "1 Minute", 120_000L to "2 Minuten", 300_000L to "5 Minuten",
-            600_000L to "10 Minuten", 900_000L to "15 Minuten",
-        )
+        /** „5 Sekunden“, „10 Minuten“ */
+        fun duration(context: Context, ms: Long) = quantity(context, ms, R.plurals.seconds, R.plurals.minutes)
+        /** „Alle 10 Minuten“ */
+        fun every(context: Context, ms: Long) = quantity(context, ms, R.plurals.every_seconds, R.plurals.every_minutes)
+        /** „Nach 10 Minuten“ */
+        fun after(context: Context, ms: Long) = quantity(context, ms, R.plurals.after_seconds, R.plurals.after_minutes)
+        /** Auswahl aus [CHANGE_INTERVALS] oder [DIM_TIMEOUTS] mit Beschriftung. */
+        fun durations(context: Context, options: List<Long>) = options.map { it to duration(context, it) }
 
-        fun label(options: List<Pair<Long, String>>, value: Long) =
-            options.firstOrNull { it.first == value }?.second ?: "${value / 1000} Sekunden"
+        private fun quantity(context: Context, ms: Long, seconds: Int, minutes: Int): String {
+            val whole = ms % 60_000L == 0L
+            val n = (if (whole) ms / 60_000L else ms / 1000).toInt()
+            return context.resources.getQuantityString(if (whole) minutes else seconds, n, n)
+        }
 
         private fun colors(vararg rgb: Int) = IntArray(rgb.size) { (0xFF shl 24) or rgb[it] }
     }

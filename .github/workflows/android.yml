@@ -14,6 +14,8 @@ on:
       - "src/**"
       - "images/**"
       - "CHANGELOG.md"
+      - "changelog/**"
+      - "tools/check-i18n.py"
       - ".github/workflows/android.yml"
     tags:
       # Versions-Tags, mit oder ohne "v" davor (v1.2.0 oder 1.2.0)
@@ -37,6 +39,10 @@ jobs:
           # Ganze Historie samt Tags, damit die Versionsnummer aus dem letzten v*-Tag kommt
           fetch-depth: 0
 
+      - name: Übersetzungen prüfen
+        working-directory: .
+        run: python3 tools/check-i18n.py
+
       - name: Versionsnummer bestimmen
         run: |
           # Sichtbare Version (SemVer) kommt aus Git-Tags:
@@ -58,8 +64,9 @@ jobs:
         working-directory: .
         run: |
           # "## Nächster Build" wird zu "## Build <Nummer>", bevor APK und web.zip gebaut werden
-          cp CHANGELOG.md "$RUNNER_TEMP/changelog-built.md"
-          python3 tools/changelog.py stamp CHANGELOG.md --build ${{ github.run_number }} --version "$APP_VERSION_NAME"
+          mkdir -p "$RUNNER_TEMP/changelog-built"
+          cp -r CHANGELOG.md changelog "$RUNNER_TEMP/changelog-built/"
+          python3 tools/changelog.py stamp --build ${{ github.run_number }} --version "$APP_VERSION_NAME"
 
       - uses: actions/setup-java@v4
         with:
@@ -151,7 +158,7 @@ jobs:
           cat update.json
           # Web-App für Updates ohne APK (gleiche Dateien wie copyWebAssets in build.gradle.kts).
           # update.json liegt mit drin, damit die App prüfen kann, ob das ZIP zum Build passt.
-          (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json CHANGELOG.md components src images)
+          (cd .. && zip -r -q android/web.zip index.html script.js styles.css manifest.json CHANGELOG.md changelog components src images)
           zip -q web.zip update.json
           {
             echo "Version $APP_VERSION_NAME, automatisch gebaut aus Commit ${{ github.sha }}."
@@ -183,7 +190,7 @@ jobs:
         continue-on-error: true
         run: |
           # Nichts eingetragen (keine Einträge unter "Nächster Build")
-          git diff --quiet HEAD -- CHANGELOG.md && exit 0
+          git diff --quiet HEAD -- CHANGELOG.md changelog && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           # Auf dem neuesten main eintragen; nur die Einträge, die in diesem Build stecken
@@ -192,9 +199,9 @@ jobs:
             DIR="$RUNNER_TEMP/changelog-$i"
             git worktree add -f -q --detach "$DIR" origin/main
             if (cd "$DIR" \
-                && python3 "$GITHUB_WORKSPACE/tools/changelog.py" stamp CHANGELOG.md \
+                && python3 "$GITHUB_WORKSPACE/tools/changelog.py" stamp \
                      --build ${{ github.run_number }} --version "$APP_VERSION_NAME" \
-                     --only-from "$RUNNER_TEMP/changelog-built.md" \
+                     --only-from "$RUNNER_TEMP/changelog-built" \
                 && { git diff --quiet || { git commit -q -am "Release Notes: Build ${{ github.run_number }} [skip ci]" \
                      && git push -q origin HEAD:main; }; }); then
               exit 0

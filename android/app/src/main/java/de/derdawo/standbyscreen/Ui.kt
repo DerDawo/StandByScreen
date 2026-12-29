@@ -135,8 +135,8 @@ class Ui(private val a: Activity) {
         enabled: Boolean = true,
         iconRes: Int? = null,
         onChange: (Boolean) -> Unit,
-    ) = row(title, if (checked) "An" else "Aus", enabled = enabled, trailingIcon = R.drawable.ic_chevron, iconRes = iconRes) {
-        choose(title, listOf(true to "An", false to "Aus"), checked, summary, onChange)
+    ) = row(title, if (checked) a.getString(R.string.on) else a.getString(R.string.off), enabled = enabled, trailingIcon = R.drawable.ic_chevron, iconRes = iconRes) {
+        choose(title, listOf(true to a.getString(R.string.on), false to a.getString(R.string.off)), checked, summary, onChange)
     }
 
     /** Kopfzeile einer Unterseite mit Zurück-Pfeil (die System-Zurück-Geste macht dasselbe). */
@@ -149,7 +149,7 @@ class Ui(private val a: Activity) {
             setImageResource(R.drawable.ic_back)
             imageTintList = ColorStateList.valueOf(TEXT)
             scaleType = ImageView.ScaleType.CENTER
-            contentDescription = "Zurück"
+            contentDescription = a.getString(R.string.back)
             background = RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null, null)
             isClickable = true
             isFocusable = true

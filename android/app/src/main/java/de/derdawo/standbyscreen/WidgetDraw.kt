@@ -40,9 +40,6 @@ object WidgetDraw {
 
     const val ANALOG_INDEX = 1
     private const val INK = 0xFFF4F4F6.toInt()
-    private val WD = arrayOf("So", "Mo", "Di", "Mi", "Do", "Fr", "Sa")
-    private val WDL = arrayOf("Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag")
-    private val MON = arrayOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 
     @Volatile private var nunito: Typeface? = null
 
@@ -81,14 +78,12 @@ object WidgetDraw {
     }
 
     private fun pad(v: Int) = v.toString().padStart(2, '0')
-    private fun dateShort(d: Calendar) =
-        "${WD[d.get(Calendar.DAY_OF_WEEK) - 1]}., ${d.get(Calendar.DAY_OF_MONTH)}. ${MON[d.get(Calendar.MONTH)].take(3)}."
-    private fun dateLong(d: Calendar) =
-        "${WDL[d.get(Calendar.DAY_OF_WEEK) - 1]}, ${d.get(Calendar.DAY_OF_MONTH)}. ${MON[d.get(Calendar.MONTH)]}"
+    private fun dateShort(context: Context, d: Calendar) = Lang.date(context, d, "EEEdMMM")
+    private fun dateLong(context: Context, d: Calendar) = Lang.date(context, d, "EEEEdMMMM")
 
-    /** Vier Ziffern HHMM, im 12/24-Stunden-Format des Geräts. */
+    /** Vier Ziffern HHMM, im eingestellten 12/24-Stunden-Format. */
     private fun timeDigits(context: Context, d: Calendar): String {
-        val hour = if (android.text.format.DateFormat.is24HourFormat(context)) d.get(Calendar.HOUR_OF_DAY)
+        val hour = if (Lang.is24Hour(context)) d.get(Calendar.HOUR_OF_DAY)
         else d.get(Calendar.HOUR).let { if (it == 0) 12 else it }
         return pad(hour) + pad(d.get(Calendar.MINUTE))
     }
@@ -163,11 +158,11 @@ object WidgetDraw {
             if (withDate && ch >= 2) {
                 val fs = minOf(W * .86f / rowW, H * .62f / .72f, maxFs)
                 row(W / 2, H * .43f, fs)
-                date(if (cw >= 4 && ch >= 3) dateLong(now) else dateShort(now), W / 2, H * .43f + fs * .36f + max(16f * d, fs * .3f), max(12f * d, fs * .17f))
+                date(if (cw >= 4 && ch >= 3) dateLong(context, now) else dateShort(context, now), W / 2, H * .43f + fs * .36f + max(16f * d, fs * .3f), max(12f * d, fs * .17f))
             } else if (withDate) {
                 val fs = minOf(W * .58f / rowW, H * .8f / .72f, maxFs)
                 row(W * .34f, H / 2, fs)
-                date(dateShort(now), W * .66f, H / 2 + fs * .1f, max(12f * d, fs * .26f), Paint.Align.LEFT)
+                date(dateShort(context, now), W * .66f, H / 2 + fs * .1f, max(12f * d, fs * .26f), Paint.Align.LEFT)
             } else {
                 row(W / 2, H / 2, minOf(W * .88f / rowW, H * .8f / .72f, maxFs))
             }
@@ -177,7 +172,7 @@ object WidgetDraw {
             val fs = minOf(W * .86f / (dig + .6f), avH * .88f / (lhS + .72f), maxFs)
             val cy = if (withDate) H * .43f else H / 2
             stack(W / 2, cy, fs)
-            if (withDate) date(if (cw >= 3) dateLong(now) else dateShort(now), W / 2, cy + fs * (lhS / 2 + .36f) + max(14f * d, fs * .25f), max(12f * d, min(fs * .17f, W / 13f)))
+            if (withDate) date(if (cw >= 3) dateLong(context, now) else dateShort(context, now), W / 2, cy + fs * (lhS / 2 + .36f) + max(14f * d, fs * .25f), max(12f * d, min(fs * .17f, W / 13f)))
         }
     }
 

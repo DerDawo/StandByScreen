@@ -10,6 +10,11 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 ## Nächster Build
 
 ### Neu
+- **Sprachen:** Lumo spricht jetzt auch Englisch und richtet sich nach der Sprache deines Handys.
+  Datum, Wochenbeginn und °C oder °F folgen der Region des Handys (Einstellungen und Widgets mit dem
+  App-Update).
+- **Uhrzeit-Format:** Wähle zwischen 24 Stunden, 12 Stunden oder „Wie im Handy“, für alle Uhren und
+  Widgets (kommt mit dem App-Update).
 - **Favoritenuhr:** Unter „Automatisch starten“ legst du fest, welche Uhr bei jedem automatischen Start
   erscheint. Ohne Festlegung kommt wie bisher die zuletzt gezeigte (kommt mit dem App-Update).
 

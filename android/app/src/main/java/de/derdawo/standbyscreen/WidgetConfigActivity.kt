@@ -65,7 +65,7 @@ class WidgetConfigActivity : Activity() {
             addView(preview, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(180)))
         }, ui.lp(top = 4))
 
-        content.addView(ui.groupTitle("Hintergrund"))
+        content.addView(ui.groupTitle(getString(R.string.background)))
         val bgCard = ui.card()
         content.addView(bgCard)
         opacityLabel = ui.text("", 15f)
@@ -91,19 +91,19 @@ class WidgetConfigActivity : Activity() {
                 override fun onStopTrackingTouch(s: SeekBar) {}
             })
         }, ui.lp(top = 8).apply { leftMargin = ui.dp(8); rightMargin = ui.dp(8); bottomMargin = ui.dp(16) })
-        content.addView(ui.note("Schwarz. 0 % = transparent, nur die Uhr auf dem Hintergrundbild."))
+        content.addView(ui.note(getString(R.string.background_note)))
 
-        content.addView(ui.groupTitle("Farbpalette"))
+        content.addView(ui.groupTitle(getString(R.string.color_palette)))
         paletteList = ui.card()
         content.addView(paletteList)
 
-        content.addView(ui.primaryButton("Fertig") { save() }, ui.lp(top = 24).apply { height = ui.dp(52) })
+        content.addView(ui.primaryButton(getString(R.string.done)) { save() }, ui.lp(top = 24).apply { height = ui.dp(52) })
 
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
             fitsSystemWindows = true
-            addView(ui.pageHeader(DisplaySettings.FONTS[style].orEmpty() + "-Widget bearbeiten") { finish() })
+            addView(ui.pageHeader(getString(R.string.edit_widget, DisplaySettings.FONTS[style]?.let(::getString).orEmpty())) { finish() })
             addView(ScrollView(this@WidgetConfigActivity).apply {
                 isVerticalScrollBarEnabled = false
                 addView(content)
@@ -113,7 +113,7 @@ class WidgetConfigActivity : Activity() {
     }
 
     private fun refresh() {
-        opacityLabel.text = if (opacity == 0) "Deckkraft 0 % (transparent)" else "Deckkraft $opacity %"
+        opacityLabel.text = getString(if (opacity == 0) R.string.opacity_transparent else R.string.opacity, Lang.percent(this, opacity))
         buildPalettes()
         val manager = AppWidgetManager.getInstance(this)
         val o = manager.getAppWidgetOptions(id)
@@ -128,10 +128,10 @@ class WidgetConfigActivity : Activity() {
 
     private fun buildPalettes() {
         paletteList.removeAllViews()
-        val options = listOf(WidgetPrefs.PALETTE_APP to "Wie in der App") +
+        val options = listOf(WidgetPrefs.PALETTE_APP to getString(R.string.like_app)) +
             clock.customPalettes.map { it.id to it.name } +
-            DisplaySettings.PALETTES.mapIndexed { i, p -> i to p.name } +
-            listOf(WidgetPrefs.PALETTE_WHITE to "Weiß")
+            DisplaySettings.PALETTES.mapIndexed { i, p -> i to getString(p.name) } +
+            listOf(WidgetPrefs.PALETTE_WHITE to getString(R.string.palette_white))
         options.forEachIndexed { n, (value, name) ->
             if (n > 0) paletteList.addView(ui.divider(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
             paletteList.addView(paletteRow(value, name, value == palette))
@@ -159,10 +159,10 @@ class WidgetConfigActivity : Activity() {
                     LinearLayout.LayoutParams(ui.dp(9), ui.dp(16)).apply { rightMargin = ui.dp(2) })
             }
         }, LinearLayout.LayoutParams(ui.dp(56), ViewGroup.LayoutParams.WRAP_CONTENT))
-        addView(ui.text(if (value == WidgetPrefs.PALETTE_APP) "$name (wechselt mit dem Farbwechsel)" else name, 15f),
+        addView(ui.text(if (value == WidgetPrefs.PALETTE_APP) getString(R.string.like_app_note) else name, 15f),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (selected) addView(ui.text("✓", 18f, Ui.ACCENT_TEXT, bold = true))
-        contentDescription = name + if (selected) ", gewählt" else ""
+        contentDescription = if (selected) getString(R.string.a11y_selected, name) else name
     }
 
     private fun save() {

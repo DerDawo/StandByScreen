@@ -127,23 +127,23 @@ class SettingsActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_LOCATION && !hasLocation()) {
             prefs.weatherEnabled = false
-            Toast.makeText(this, "Ohne Standort kann Bento kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_location_bento), Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_WEATHER_LOCATION && !hasLocation()) {
             prefs.weatherStyleEnabled = false
-            Toast.makeText(this, "Ohne Standort zeigt der Stil „Himmel“ kein Wetter und die Sterne nur ungefähr.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_location_sky), Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_MAP_LOCATION && !hasLocation()) {
             prefs.mapLocationEnabled = false
-            Toast.makeText(this, "Ohne Standort markiert die Weltkarte deine Zeitzone.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_location_worldmap), Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_EARTH_LOCATION && !hasLocation()) {
             prefs.earthLocationEnabled = false
-            Toast.makeText(this, "Ohne Standort zeigt die Erde deine Zeitzone.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_location_earth), Toast.LENGTH_SHORT).show()
         }
         if (requestCode == REQ_ORBIT_LOCATION && !hasLocation()) {
             prefs.orbitWeatherEnabled = false
-            Toast.makeText(this, "Ohne Standort kann „Orbit“ kein Wetter zeigen.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.no_location_orbit), Toast.LENGTH_SHORT).show()
         }
         build()
     }
@@ -158,9 +158,9 @@ class SettingsActivity : Activity() {
         PhotoStore.importPhotos(this, uris) { added ->
             if (isDestroyed) return@importPhotos
             val text = when {
-                added == uris.size -> if (added == 1) "1 Foto hinzugefügt" else "$added Fotos hinzugefügt"
-                added == 0 -> "Die Fotos konnten nicht übernommen werden."
-                else -> "$added von ${uris.size} Fotos hinzugefügt"
+                added == uris.size -> resources.getQuantityString(R.plurals.photos_added, added, added)
+                added == 0 -> getString(R.string.photos_failed)
+                else -> getString(R.string.photos_added_some, added, uris.size)
             }
             Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
             build()
@@ -169,20 +169,20 @@ class SettingsActivity : Activity() {
     }
 
     private fun title() = when (page) {
-        PAGE_STYLE -> "Uhr-Stile"
-        PAGE_ROTATION -> "Verspielt"
-        PAGE_BENTO -> "Bento"
-        PAGE_WEATHER -> "Himmel"
-        PAGE_WORLDMAP -> "Weltkarte"
-        PAGE_EARTH -> "Himmelskörper"
-        PAGE_ORBIT -> "Orbit"
-        PAGE_EARTH_FOCUS, PAGE_ORBIT_FOCUS -> "Im Fokus"
-        PAGE_COLORS -> "Farben"
-        PAGE_DIM -> "Abdunkeln"
-        PAGE_AUTOMATIC -> "Automatisch starten"
-        PAGE_UPDATES -> "Updates"
-        PAGE_NOTES -> "Was ist neu"
-        else -> "Info"
+        PAGE_STYLE -> getString(R.string.clock_styles)
+        PAGE_ROTATION -> getString(R.string.style_playful)
+        PAGE_BENTO -> getString(R.string.style_bento)
+        PAGE_WEATHER -> getString(R.string.style_sky)
+        PAGE_WORLDMAP -> getString(R.string.style_worldmap)
+        PAGE_EARTH -> getString(R.string.style_bodies)
+        PAGE_ORBIT -> getString(R.string.style_orbit)
+        PAGE_EARTH_FOCUS, PAGE_ORBIT_FOCUS -> getString(R.string.in_focus)
+        PAGE_COLORS -> getString(R.string.colors)
+        PAGE_DIM -> getString(R.string.dim)
+        PAGE_AUTOMATIC -> getString(R.string.start_automatically)
+        PAGE_UPDATES -> getString(R.string.updates)
+        PAGE_NOTES -> getString(R.string.whats_new)
+        else -> getString(R.string.info)
     }
 
     private fun build() {
@@ -237,7 +237,7 @@ class SettingsActivity : Activity() {
         background = ui.rowRipple()
         isClickable = true
         isFocusable = true
-        contentDescription = name + if (on) ", aktiv" else if (single) "" else ", aus"
+        contentDescription = if (on) getString(R.string.a11y_active, name) else if (single) name else getString(R.string.a11y_inactive, name)
         if (single) addView(ui.radio(on)) else addView(CheckBox(this@SettingsActivity).apply {
             isChecked = on
             isClickable = false
@@ -255,7 +255,7 @@ class SettingsActivity : Activity() {
             setImageResource(R.drawable.ic_edit)
             imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT_DIM)
             scaleType = ImageView.ScaleType.CENTER
-            contentDescription = "$name bearbeiten"
+            contentDescription = getString(R.string.a11y_edit, name)
             background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, null)
             isClickable = true
             isFocusable = true
@@ -266,7 +266,7 @@ class SettingsActivity : Activity() {
 
     private fun buildStyle() {
         val active = clock.styles
-        group("Stile im Standby") { DisplaySettings.FONTS.forEachIndexed { i, name ->
+        group(getString(R.string.styles_in_standby)) { DisplaySettings.FONTS.forEachIndexed { i, name ->
             if (name == null) return@forEachIndexed
             val previewColor = if (active[i]) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED
             val preview = if (i == 0) NunitoPreview(this@SettingsActivity, fontPreview(0), if (active[i]) null else Ui.TEXT_DISABLED)
@@ -285,36 +285,36 @@ class SettingsActivity : Activity() {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 imageTintList = android.content.res.ColorStateList.valueOf(previewColor)
             }
-            addView(previewRow(name, active[i], preview) {
+            addView(previewRow(getString(name), active[i], preview) {
                 if (active[i] && active.count { it } == 1) {
-                    Toast.makeText(this@SettingsActivity, "Mindestens ein Uhr-Stil muss aktiv sein.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SettingsActivity, getString(R.string.one_style_needed), Toast.LENGTH_SHORT).show()
                 } else {
                     clock.styles = active.toMutableList().also { it[i] = !it[i] }
                     build()
                 }
             })
         } }
-        note("Zwischen den gewählten Stilen wechselst du im Standby per Wischen nach links oder rechts.")
+        note(getString(R.string.styles_note))
 
         // Einstellungen je Stil als Unterseiten, damit alle Zeilen gleich hoch bleiben.
-        group("Einstellungen je Stil") {
-            addView(ui.navRow(R.drawable.ic_rotate, "Verspielt",
-                if (clock.rotation) (if (clock.rotationGradual) "Ziffern pendeln fließend" else "Ziffern drehen sich jede Minute")
-                else "Ziffern gerade") { open(PAGE_ROTATION) })
-            addView(ui.navRow(R.drawable.ic_bento, "Bento",
-                "${clock.bentoLayout.name} · ${clock.bentoLayout.boxes.size} Boxen") { open(PAGE_BENTO) })
-            addView(ui.navRow(R.drawable.ic_location, "Weltkarte",
-                if (mapLocationOn()) "Mit Standort" else "Zeitzone markiert") { open(PAGE_WORLDMAP) })
-            addView(ui.navRow(R.drawable.ic_moon, "Himmel",
-                if (weatherStyleOn()) "Mit Standort und Wetter" else "Ohne Standort") { open(PAGE_WEATHER) })
-            addView(ui.navRow(R.drawable.ic_globe, "Himmelskörper",
+        group(getString(R.string.style_settings)) {
+            addView(ui.navRow(R.drawable.ic_rotate, getString(R.string.style_playful),
+                if (clock.rotation) (if (clock.rotationGradual) getString(R.string.digits_swing) else getString(R.string.digits_minute))
+                else getString(R.string.digits_straight)) { open(PAGE_ROTATION) })
+            addView(ui.navRow(R.drawable.ic_bento, getString(R.string.style_bento),
+                getString(clock.bentoLayout.name) + " · " + clock.bentoLayout.boxes.size.let { resources.getQuantityString(R.plurals.boxes, it, it) }) { open(PAGE_BENTO) })
+            addView(ui.navRow(R.drawable.ic_location, getString(R.string.style_worldmap),
+                if (mapLocationOn()) getString(R.string.with_location) else getString(R.string.timezone_marked)) { open(PAGE_WORLDMAP) })
+            addView(ui.navRow(R.drawable.ic_moon, getString(R.string.style_sky),
+                if (weatherStyleOn()) getString(R.string.with_location_weather) else getString(R.string.without_location)) { open(PAGE_WEATHER) })
+            addView(ui.navRow(R.drawable.ic_globe, getString(R.string.style_bodies),
                 orbitLabel(DisplaySettings.PLANET_FOCUS, clock.planetFocus) + when {
                     clock.planetFocus != "earth" -> ""
-                    earthLocationOn() -> " · mit Standort"
-                    else -> " · ohne Standort"
+                    earthLocationOn() -> " · " + getString(R.string.with_location)
+                    else -> " · " + getString(R.string.without_location)
                 }) { open(PAGE_EARTH) })
-            addView(ui.navRow(R.drawable.ic_orbit, "Orbit",
-                orbitLabel(DisplaySettings.ORBIT_VIEWS, clock.orbitView) + if (orbitWeatherOn()) " · mit Wetter" else " · ohne Wetter") { open(PAGE_ORBIT) })
+            addView(ui.navRow(R.drawable.ic_orbit, getString(R.string.style_orbit),
+                orbitLabel(DisplaySettings.ORBIT_VIEWS, clock.orbitView) + " · " + getString(if (orbitWeatherOn()) R.string.with_weather else R.string.without_weather)) { open(PAGE_ORBIT) })
         }
     }
 
@@ -324,106 +324,100 @@ class SettingsActivity : Activity() {
     private fun weatherStyleOn() = prefs.weatherStyleEnabled && hasLocation()
     private fun mapLocationOn() = prefs.mapLocationEnabled && hasLocation()
     private fun orbitWeatherOn() = prefs.orbitWeatherEnabled && hasLocation()
-    private fun orbitLabel(options: List<Pair<String, String>>, value: String) = options.first { it.first == value }.second
+    private fun orbitLabel(options: List<Pair<String, Int>>, value: String) = getString(options.first { it.first == value }.second)
+    private fun texts(options: List<Pair<String, Int>>) = options.map { (key, text) -> key to getString(text) }
     private fun earthLocationOn() = prefs.earthLocationEnabled && hasLocation()
 
     private fun photoCountLabel(count: Int) = when {
-        PhotoStore.importing -> "Wird übernommen …"
-        count == 0 -> "Noch keine Fotos"
-        count == 1 -> "1 Foto"
-        else -> "$count Fotos"
+        PhotoStore.importing -> getString(R.string.photos_importing)
+        count == 0 -> getString(R.string.photos_none)
+        else -> resources.getQuantityString(R.plurals.photos, count, count)
     }
 
-    private val ROTATION_MODES = listOf(false to "Jede Minute", true to "Fließend")
-    private val ON_OFF = listOf(true to "An", false to "Aus")
-    private fun onOff(on: Boolean) = if (on) "An" else "Aus"
+    private val ROTATION_MODES get() = listOf(false to getString(R.string.every_minute), true to getString(R.string.smooth))
+    private val ON_OFF get() = listOf(true to getString(R.string.on), false to getString(R.string.off))
+    private fun onOff(on: Boolean) = if (on) getString(R.string.on) else getString(R.string.off)
 
     /** Bento: Layout, dazu was Fotos, Benachrichtigungen und Wetter brauchen. Die Inhalte wählt man im Standby. */
     private fun buildBento() {
-        group("Layout") { DisplaySettings.BENTO_LAYOUTS.forEach { layout ->
+        group(getString(R.string.layout)) { DisplaySettings.BENTO_LAYOUTS.forEach { layout ->
             val on = layout.id == clock.bentoLayout.id
             val preview = BentoPreview(this@SettingsActivity, layout,
                 if (on) DisplaySettings.PALETTES[0].colors[3] else Ui.TEXT_DISABLED)
-            addView(previewRow(layout.name, on, preview, single = true) {
+            addView(previewRow(getString(layout.name), on, preview, single = true) {
                 if (!on) {
                     clock.bentoLayout = layout
                     build()
                 }
             })
         } }
-        note("Im Standby wischst du auf einer Box nach oben oder unten, um ihren Inhalt zu wechseln: Uhr, Kalender, Fotos, " +
-            "Wetter, Musik, Benachrichtigungen oder Akku. Jedes Layout merkt sich seine Boxen.")
+        note(getString(R.string.bento_note))
         if (clock.bentoCustomized) {
-            add(ui.textButton("Boxen von „${clock.bentoLayout.name}“ zurücksetzen") { clock.resetBentoBoxes(); build() }, resetLp())
+            add(ui.textButton(getString(R.string.bento_reset, getString(clock.bentoLayout.name))) { clock.resetBentoBoxes(); build() }, resetLp())
         }
         buildPhotos()
         buildNotifications()
-        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(weatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Wetter anzeigen", ON_OFF, weatherOn()) { on ->
+        group(getString(R.string.weather)) { addView(ui.row(getString(R.string.show_weather), onOff(weatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose(getString(R.string.show_weather), ON_OFF, weatherOn()) { on ->
                 prefs.weatherEnabled = on
                 pendingLocationRequest = if (on && !hasLocation()) REQ_LOCATION else null
                 build()
             }
         }) }
-        note("Für das Wetter braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo.")
+        note(getString(R.string.weather_note))
     }
 
     /** Stil „Himmel“: eigener Schalter für Standort und Wetter, unabhängig von Bento. */
     private fun buildWeather() {
-        group("Standort") { addView(ui.row("Standort und Wetter", onOff(weatherStyleOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Standort und Wetter", ON_OFF, weatherStyleOn()) { on ->
+        group(getString(R.string.location)) { addView(ui.row(getString(R.string.location_weather), onOff(weatherStyleOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose(getString(R.string.location_weather), ON_OFF, weatherStyleOn()) { on ->
                 prefs.weatherStyleEnabled = on
                 pendingLocationRequest = if (on && !hasLocation()) REQ_WEATHER_LOCATION else null
                 build()
             }
         }) }
-        note("Zeigt Sonne, Mond, Sternbilder und Wolken so, wie sie gerade über dir stehen, und unten das Wetter für heute. " +
-            "Dafür braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo. " +
-            "Ist es aus, steht der Himmel nur ungefähr nach deiner Zeitzone und ohne Wetter.")
+        note(getString(R.string.sky_note))
     }
 
     /** Weltkarte: eigener Standort als Punkt, als Auswahl An/Aus. */
     private fun buildWorldmap() {
-        group("Standort") { addView(ui.row("Standort zeigen", onOff(mapLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Standort zeigen", ON_OFF, mapLocationOn()) { on ->
+        group(getString(R.string.location)) { addView(ui.row(getString(R.string.show_location), onOff(mapLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose(getString(R.string.show_location), ON_OFF, mapLocationOn()) { on ->
                 prefs.mapLocationEnabled = on
                 pendingLocationRequest = if (on && !hasLocation()) REQ_MAP_LOCATION else null
                 build()
             }
         }) }
-        note("Setzt auf der Weltkarte einen Punkt an deinen ungefähren Standort. Der Standort bleibt auf dem Gerät. " +
-            "Ist es aus, wird stattdessen der Streifen deiner Zeitzone hervorgehoben.")
+        note(getString(R.string.worldmap_note))
     }
 
     /** Himmelskörper: welcher zu sehen ist. Die Erde zeigt auf Wunsch den eigenen Standort, unabhängig von der Weltkarte, die anderen bewegen sich. */
     private fun buildEarth() {
-        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, description: String? = null, onPick: (String) -> Unit) =
+        fun choice(title: String, icon: Int, options: List<Pair<String, Int>>, current: String, description: String? = null, onPick: (String) -> Unit) =
             ui.row(title, orbitLabel(options, current), iconRes = icon, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose(title, options, current, description) { onPick(it); build() }
+                ui.choose(title, texts(options), current, description) { onPick(it); build() }
             }
         val earth = clock.planetFocus == "earth"
         val rotating = clock.planetFocus == "rotate"
-        group("Ansicht") {
+        group(getString(R.string.view)) {
             val focus = orbitLabel(DisplaySettings.PLANET_FOCUS, clock.planetFocus)
-            addView(ui.navRow(R.drawable.ic_globe, "Im Fokus",
+            addView(ui.navRow(R.drawable.ic_globe, getString(R.string.in_focus),
                 if (rotating) "$focus · ${orbitLabel(DisplaySettings.ORBIT_EVERY, clock.planetEvery)}" else focus) { open(PAGE_EARTH_FOCUS) })
-            if (rotating) addView(choice("Wechsel", R.drawable.ic_rotate, DisplaySettings.ORBIT_EVERY, clock.planetEvery,
-                "Von der Sonne bis Pluto und wieder von vorn.") { clock.planetEvery = it })
-            if (!earth) addView(choice("Bewegung", R.drawable.ic_timer, DisplaySettings.PLANET_MOTION, clock.planetMotion,
-                "Bewegung braucht mehr Strom. Ohne Bewegung steht das Bild still.") { clock.planetMotion = it })
+            if (rotating) addView(choice(getString(R.string.change), R.drawable.ic_rotate, DisplaySettings.ORBIT_EVERY, clock.planetEvery,
+                getString(R.string.bodies_change_note)) { clock.planetEvery = it })
+            if (!earth) addView(choice(getString(R.string.motion), R.drawable.ic_timer, DisplaySettings.PLANET_MOTION, clock.planetMotion,
+                getString(R.string.motion_note)) { clock.planetMotion = it })
         }
-        note("Im Standby drehst du den Himmelskörper mit dem Finger und zoomst mit zwei Fingern. Nach ein paar Sekunden geht es von selbst zurück. " +
-            if (earth) "Zum Wechseln der Uhr wischst du neben der Erde." else "Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
+        note(getString(if (earth) R.string.bodies_note_earth else R.string.bodies_note_other))
         if (!earth && !rotating) return
-        group("Standort") { addView(ui.row("Standort zeigen", onOff(earthLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Standort zeigen", ON_OFF, earthLocationOn()) { on ->
+        group(getString(R.string.location)) { addView(ui.row(getString(R.string.show_location), onOff(earthLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose(getString(R.string.show_location), ON_OFF, earthLocationOn()) { on ->
                 prefs.earthLocationEnabled = on
                 pendingLocationRequest = if (on && !hasLocation()) REQ_EARTH_LOCATION else null
                 build()
             }
         }) }
-        note("Dreht die Erde zu deinem ungefähren Standort und markiert ihn mit einem Punkt. Der Standort bleibt auf dem Gerät. " +
-            "Ist es aus, zeigt die Erde die Seite mit deiner Zeitzone.")
+        note(getString(R.string.earth_location_note))
     }
 
     /** Himmelskörper › Im Fokus: Liste mit Bildern, in der Reihenfolge von der Sonne nach außen. */
@@ -443,52 +437,50 @@ class SettingsActivity : Activity() {
             build()
         }
         group(null) { addView(bodyRow("rotate", R.drawable.body_rotate)) }
-        note("Zeigt reihum alle Himmelskörper. Wie oft gewechselt wird, stellst du eine Seite zurück ein.")
-        group("Fester Himmelskörper") { images.forEach { (key, image) -> addView(bodyRow(key, image)) } }
+        note(getString(R.string.bodies_rotate_note))
+        group(getString(R.string.fixed_body)) { images.forEach { (key, image) -> addView(bodyRow(key, image)) } }
     }
 
     /** Orbit: Aussehen des Sonnensystems und eigener Schalter fürs Wetter. */
     private fun buildOrbit() {
-        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) =
+        fun choice(title: String, icon: Int, options: List<Pair<String, Int>>, current: String, onPick: (String) -> Unit) =
             ui.row(title, orbitLabel(options, current), iconRes = icon, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose(title, options, current) { onPick(it); build() }
+                ui.choose(title, texts(options), current) { onPick(it); build() }
             }
-        group("Kamera") {
+        group(getString(R.string.camera)) {
             val focus = orbitLabel(DisplaySettings.ORBIT_FOCUS, clock.orbitFocus)
-            addView(ui.navRow(R.drawable.ic_location, "Im Fokus",
+            addView(ui.navRow(R.drawable.ic_location, getString(R.string.in_focus),
                 if (clock.orbitFocus == "rotate") "$focus · ${orbitLabel(DisplaySettings.ORBIT_EVERY, clock.orbitEvery)}" else focus) { open(PAGE_ORBIT_FOCUS) })
-            addView(choice("Blickwinkel", R.drawable.ic_eye, DisplaySettings.ORBIT_VIEWS, clock.orbitView) { clock.orbitView = it })
+            addView(choice(getString(R.string.view_angle), R.drawable.ic_eye, DisplaySettings.ORBIT_VIEWS, clock.orbitView) { clock.orbitView = it })
         }
-        group("Aussehen") {
-            addView(choice("Schweif", R.drawable.ic_orbit, DisplaySettings.ORBIT_TAILS, clock.orbitTail) { clock.orbitTail = it })
-            if (clock.orbitTail != "none") addView(choice("Schweiffarbe", R.drawable.ic_palette, DisplaySettings.ORBIT_COLORS, clock.orbitColors) { clock.orbitColors = it })
-            addView(choice("Flug durchs All", R.drawable.ic_timer, DisplaySettings.ORBIT_SPEEDS, clock.orbitSpeed) { clock.orbitSpeed = it })
-            addView(ui.row("Planetennamen", onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Planetennamen", ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
+        group(getString(R.string.appearance)) {
+            addView(choice(getString(R.string.trail), R.drawable.ic_orbit, DisplaySettings.ORBIT_TAILS, clock.orbitTail) { clock.orbitTail = it })
+            if (clock.orbitTail != "none") addView(choice(getString(R.string.trail_color), R.drawable.ic_palette, DisplaySettings.ORBIT_COLORS, clock.orbitColors) { clock.orbitColors = it })
+            addView(choice(getString(R.string.space_flight), R.drawable.ic_timer, DisplaySettings.ORBIT_SPEEDS, clock.orbitSpeed) { clock.orbitSpeed = it })
+            addView(ui.row(getString(R.string.planet_names), onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose(getString(R.string.planet_names), ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
             })
         }
-        note("Im Standby drehst du das Sonnensystem in der Mitte mit dem Finger und zoomst mit zwei Fingern. " +
-            "Tippst du einen Planeten an, fliegst du hin. Nach einer Weile geht es zurück zu dem, was du unter „Im Fokus“ gewählt hast. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
-        group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Wetter anzeigen", ON_OFF, orbitWeatherOn()) { on ->
+        note(getString(R.string.orbit_note))
+        group(getString(R.string.weather)) { addView(ui.row(getString(R.string.show_weather), onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose(getString(R.string.show_weather), ON_OFF, orbitWeatherOn()) { on ->
                 prefs.orbitWeatherEnabled = on
                 pendingLocationRequest = if (on && !hasLocation()) REQ_ORBIT_LOCATION else null
                 build()
             }
         }) }
-        note("Zeigt oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
-            "die Wetterdaten kommen von Open-Meteo.")
-        add(ui.textButton("Aussehen auf Standard zurücksetzen") { clock.resetOrbit(); build() }, resetLp())
+        note(getString(R.string.orbit_weather_note))
+        add(ui.textButton(getString(R.string.appearance_reset)) { clock.resetOrbit(); build() }, resetLp())
     }
 
     /** Orbit › Im Fokus: Ziel der Kamera. „Wechsel“ ist nur bei „Rotierend“ zu sehen. */
     private fun buildOrbitFocus() {
         /** Zeilen mit Auswahlpunkt; Listen mit derselben [radios]-Sammlung schließen sich gegenseitig aus. */
-        fun LinearLayout.choices(options: List<Pair<String, String>>, current: String, radios: MutableMap<String, android.widget.RadioButton>, onPick: (String) -> Unit) =
+        fun LinearLayout.choices(options: List<Pair<String, Int>>, current: String, radios: MutableMap<String, android.widget.RadioButton>, onPick: (String) -> Unit) =
             options.forEach { (key, label) ->
                 val radio = ui.radio(key == current)
                 radios[key] = radio
-                addView(ui.choiceRow(label, radio) {
+                addView(ui.choiceRow(getString(label), radio) {
                     radios.forEach { (k, r) -> r.isChecked = k == key }
                     onPick(key)
                 })
@@ -496,11 +488,11 @@ class SettingsActivity : Activity() {
         val every = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = if (clock.orbitFocus == "rotate") View.VISIBLE else View.GONE
-            addView(ui.groupTitle("Wechsel"))
+            addView(ui.groupTitle(getString(R.string.change)))
             addView(ui.card().apply {
                 choices(DisplaySettings.ORBIT_EVERY, clock.orbitEvery, mutableMapOf()) { clock.orbitEvery = it }
             }, ui.lp())
-            addView(ui.note("Los geht es beim ganzen Sonnensystem, dann von Merkur bis Pluto und wieder von vorn."))
+            addView(ui.note(getString(R.string.orbit_change_note)))
         }
         val focusRadios = mutableMapOf<String, android.widget.RadioButton>()
         val pickFocus = { key: String ->
@@ -511,15 +503,15 @@ class SettingsActivity : Activity() {
         val (modes, planets) = DisplaySettings.ORBIT_FOCUS.partition { it.first == "system" || it.first == "rotate" }
         group(null) { choices(modes, clock.orbitFocus, focusRadios, pickFocus) }
         add(every)
-        group("Fester Planet") { choices(planets, clock.orbitFocus, focusRadios, pickFocus) }
+        group(getString(R.string.fixed_planet)) { choices(planets, clock.orbitFocus, focusRadios, pickFocus) }
     }
 
     /** Fotos für die Diashow in Bento (#49), über den System-Fotopicker. */
     private fun buildPhotos() {
         val count = PhotoStore.count(this)
-        group("Fotos") {
+        group(getString(R.string.photos_title)) {
         addView(ui.row(
-            "Fotos hinzufügen",
+            getString(R.string.photos_add),
             photoCountLabel(count),
             enabled = !PhotoStore.importing,
             trailingIcon = R.drawable.ic_open,
@@ -529,58 +521,56 @@ class SettingsActivity : Activity() {
                 @Suppress("DEPRECATION")
                 startActivityForResult(PhotoStore.pickIntent(), REQ_PHOTOS)
             }.onFailure {
-                Toast.makeText(this@SettingsActivity, "Keine Fotoauswahl gefunden.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SettingsActivity, getString(R.string.photos_no_picker), Toast.LENGTH_SHORT).show()
             }
         })
         if (count > 0 && !PhotoStore.importing) {
-            addView(ui.row("Alle Fotos entfernen", "Löscht nur die Kopien in Lumo, nicht die Galerie", iconRes = R.drawable.ic_trash) {
+            addView(ui.row(getString(R.string.photos_remove), getString(R.string.photos_remove_summary), iconRes = R.drawable.ic_trash) {
                 android.app.AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle("Alle Fotos entfernen?")
-                    .setMessage("Die Diashow ist danach leer. Deine Galerie bleibt unverändert.")
-                    .setNegativeButton("Abbrechen", null)
-                    .setPositiveButton("Entfernen") { _, _ -> PhotoStore.clear(this@SettingsActivity); build() }
+                    .setTitle(getString(R.string.photos_remove_title))
+                    .setMessage(getString(R.string.photos_remove_text))
+                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setPositiveButton(getString(R.string.remove)) { _, _ -> PhotoStore.clear(this@SettingsActivity); build() }
                     .show()
             })
         }
         }
-        note("Eine Foto-Box zeigt deine Fotos als Diashow. " +
-            "Lumo sieht nur die Fotos, die du hier auswählst, und speichert sie verkleinert.")
+        note(getString(R.string.photos_note))
     }
 
     /** Benachrichtigungen in Bento (#49) mit Datenschutz-Stufe. */
     private fun buildNotifications() {
         val mode = prefs.notificationMode
-        group("Benachrichtigungen") {
-        addView(ui.row("Anzeigen", NOTIFICATION_MODES.first { it.first == mode }.second, iconRes = R.drawable.ic_bell,
+        group(getString(R.string.notifications)) {
+        addView(ui.row(getString(R.string.show), NOTIFICATION_MODES.first { it.first == mode }.second, iconRes = R.drawable.ic_bell,
             trailingIcon = R.drawable.ic_chevron) {
-            ui.choose("Benachrichtigungen", NOTIFICATION_MODES, mode) {
+            ui.choose(getString(R.string.notifications), NOTIFICATION_MODES, mode) {
                 prefs.notificationMode = it
                 build()
             }
         })
         if (mode != NotificationListener.MODE_OFF) {
             if (NotificationListener.hasAccess(this@SettingsActivity)) {
-                addView(ui.row("Benachrichtigungszugriff", "Erlaubt", summaryColor = Ui.OK, trailingIcon = R.drawable.ic_open,
+                addView(ui.row(getString(R.string.notification_access), getString(R.string.allowed), summaryColor = Ui.OK, trailingIcon = R.drawable.ic_open,
                     iconRes = R.drawable.ic_shield) {
                     NotificationListener.openAccessSettings(this@SettingsActivity)
                 })
             } else {
-                addView(ui.row("Benachrichtigungszugriff", "Fehlt · Tippen zum Erlauben", summaryColor = Ui.WARN, trailingIcon = R.drawable.ic_open,
+                addView(ui.row(getString(R.string.notification_access), getString(R.string.missing_tap), summaryColor = Ui.WARN, trailingIcon = R.drawable.ic_open,
                     iconRes = R.drawable.ic_warning, iconColor = Ui.WARN) {
                     NotificationListener.openAccessSettings(this@SettingsActivity)
                 })
             }
         }
         }
-        note("Stumme und laufende Benachrichtigungen wie Musik oder Downloads erscheinen nicht. " +
-            "Blendet dein Sperrbildschirm Inhalte aus, zeigt Lumo im gesperrten Zustand nie den Text.")
+        note(getString(R.string.notifications_note))
     }
 
-    private val NOTIFICATION_MODES = listOf(
-        NotificationListener.MODE_SENDER to "Absender, ohne Text",
-        NotificationListener.MODE_FULL to "Absender und Text",
-        NotificationListener.MODE_COUNT to "Nur Anzahl je App",
-        NotificationListener.MODE_OFF to "Aus",
+    private val NOTIFICATION_MODES get() = listOf(
+        NotificationListener.MODE_SENDER to getString(R.string.notes_sender),
+        NotificationListener.MODE_FULL to getString(R.string.notes_full),
+        NotificationListener.MODE_COUNT to getString(R.string.notes_count),
+        NotificationListener.MODE_OFF to getString(R.string.off),
     )
 
     private fun hasLocation() =
@@ -595,14 +585,14 @@ class SettingsActivity : Activity() {
 
     private fun buildColors() {
         val on = clock.colorChange
-        group("Wechsel") {
-            addView(ui.switchRow("Farbwechsel", "Wechselt die Farbpalette automatisch", on, iconRes = R.drawable.ic_palette) {
+        group(getString(R.string.change)) {
+            addView(ui.switchRow(getString(R.string.color_change), getString(R.string.color_change_summary), on, iconRes = R.drawable.ic_palette) {
                 clock.colorChange = it
                 build()
             })
-            addView(ui.row("Intervall", DisplaySettings.label(DisplaySettings.CHANGE_INTERVALS, clock.colorInterval), enabled = on,
+            addView(ui.row(getString(R.string.interval), DisplaySettings.duration(this@SettingsActivity, clock.colorInterval), enabled = on,
                 iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Farbwechsel alle", DisplaySettings.CHANGE_INTERVALS, clock.colorInterval) {
+                ui.choose(getString(R.string.color_change_every), DisplaySettings.durations(this@SettingsActivity, DisplaySettings.CHANGE_INTERVALS), clock.colorInterval) {
                     clock.colorInterval = it
                     build()
                 }
@@ -614,7 +604,7 @@ class SettingsActivity : Activity() {
             alpha = if (on) 1f else 0.35f
         }
         val own = clock.customPalettes
-        group("Eigene Paletten") {
+        group(getString(R.string.own_palettes)) {
             own.forEach { p ->
                 addView(previewRow(p.name, p.active, strip(p.colors, p.active),
                     onEdit = { startActivity(PaletteActivity.intent(this@SettingsActivity, p.id)) }) {
@@ -623,65 +613,62 @@ class SettingsActivity : Activity() {
                 })
             }
             val full = own.size >= DisplaySettings.MAX_CUSTOM_PALETTES
-            addView(ui.row("Neue Palette",
-                if (full) "Höchstens ${DisplaySettings.MAX_CUSTOM_PALETTES} eigene Paletten" else "Mit Farbkreis und Harmonien zusammenstellen",
+            addView(ui.row(getString(R.string.new_palette),
+                if (full) getString(R.string.palettes_max, DisplaySettings.MAX_CUSTOM_PALETTES) else getString(R.string.new_palette_summary),
                 enabled = !full, iconRes = R.drawable.ic_palette, trailingIcon = R.drawable.ic_chevron) {
                 startActivity(PaletteActivity.intent(this@SettingsActivity))
             })
         }
 
         val active = clock.palettes
-        group("Mitgelieferte Paletten") { DisplaySettings.PALETTES.forEachIndexed { i, palette ->
-            addView(previewRow(palette.name, active[i], strip(palette.colors, active[i])) {
+        group(getString(R.string.builtin_palettes)) { DisplaySettings.PALETTES.forEachIndexed { i, palette ->
+            addView(previewRow(getString(palette.name), active[i], strip(palette.colors, active[i])) {
                 clock.palettes = active.toMutableList().also { it[i] = !it[i] }
                 build()
             })
         } }
-        note("Aktive Paletten wechseln sich ab. Antippen zum An- und Abwählen. Ist keine aktiv, bleibt die Uhr weiß.")
-        add(ui.textButton("Auf Standard zurücksetzen") { clock.resetColors(); build() }, resetLp())
+        note(getString(R.string.palettes_note))
+        add(ui.textButton(getString(R.string.reset_default)) { clock.resetColors(); build() }, resetLp())
     }
 
     private fun buildRotation() {
         val on = clock.rotation
-        group("Ziffern verdrehen") {
-            addView(ui.row("Verdrehen", onOff(on), iconRes = R.drawable.ic_rotate, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Ziffern verdrehen", ON_OFF, on) {
+        group(getString(R.string.tilt_digits)) {
+            addView(ui.row(getString(R.string.tilt), onOff(on), iconRes = R.drawable.ic_rotate, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose(getString(R.string.tilt_digits), ON_OFF, on) {
                     clock.rotation = it
                     build()
                 }
             })
-            addView(ui.row("Rotationsmodus", ROTATION_MODES.first { it.first == clock.rotationGradual }.second, enabled = on,
+            addView(ui.row(getString(R.string.rotation_mode), ROTATION_MODES.first { it.first == clock.rotationGradual }.second, enabled = on,
                 iconRes = R.drawable.ic_style, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Rotationsmodus", ROTATION_MODES, clock.rotationGradual,
-                    "Jede Minute: Mit jedem Minutenwechsel kippen die Ziffern in eine neue Lage. " +
-                        "Fließend: Sie pendeln ständig sanft hin und her.") {
+                ui.choose(getString(R.string.rotation_mode), ROTATION_MODES, clock.rotationGradual,
+                    getString(R.string.rotation_mode_note)) {
                     clock.rotationGradual = it
                     build()
                 }
             })
         }
-        note("Dreht die Ziffern der verspielten Uhr leicht und spielerisch schräg, jede Minute neu oder " +
-            "fließend hin und her. Antippen der Uhr verdreht sie sofort neu. Ist es aus, stehen die Ziffern gerade. " +
-            "Widgets drehen sich immer nur zum Minutenwechsel.")
+        note(getString(R.string.rotation_note))
     }
 
     private fun buildDim() {
         val on = clock.dim
-        group("Bildschirm") {
-            addView(ui.switchRow("Bildschirm abdunkeln", "Nach einer Weile ohne Berührung", on, iconRes = R.drawable.ic_moon) {
+        group(getString(R.string.screen)) {
+            addView(ui.switchRow(getString(R.string.dim_screen), getString(R.string.dim_summary), on, iconRes = R.drawable.ic_moon) {
                 clock.dim = it
                 build()
             })
-            addView(ui.row("Abdunkeln nach", DisplaySettings.label(DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout), enabled = on,
+            addView(ui.row(getString(R.string.dim_after), DisplaySettings.duration(this@SettingsActivity, clock.dimTimeout), enabled = on,
                 iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Abdunkeln nach", DisplaySettings.DIM_TIMEOUTS, clock.dimTimeout) {
+                ui.choose(getString(R.string.dim_after), DisplaySettings.durations(this@SettingsActivity, DisplaySettings.DIM_TIMEOUTS), clock.dimTimeout) {
                     clock.dimTimeout = it
                     build()
                 }
             })
         }
-        note("Antippen hellt die Uhr wieder auf.")
-        add(ui.textButton("Auf Standard zurücksetzen") { clock.resetDim(); build() }, resetLp())
+        note(getString(R.string.dim_note))
+        add(ui.textButton(getString(R.string.reset_default)) { clock.resetDim(); build() }, resetLp())
     }
 
     private fun resetLp() = ui.lp(top = 12, wrap = true)
@@ -690,110 +677,103 @@ class SettingsActivity : Activity() {
 
     private fun buildAutomatic() {
         val auto = prefs.autoStandbyEnabled
-        add(ui.note("Stell dein Handy quer in einen Ladeständer und sperre es. Nach ein, zwei Sekunden erscheint der " +
-            "Standby. Nimmst du das Handy ab oder drehst es hochkant, schließt er sich wieder."), ui.lp(top = 4))
+        add(ui.note(getString(R.string.automatic_intro)), ui.lp(top = 4))
         group(null) {
-            addView(ui.switchRow("Standby automatisch starten", "Wenn das Handy lädt, gesperrt ist und " +
-                (if (prefs.allowFlat) "quer steht oder flach liegt" else "quer steht"), auto,
+            addView(ui.switchRow(getString(R.string.automatic_switch), getString(if (prefs.allowFlat) R.string.automatic_when_flat else R.string.automatic_when_landscape), auto,
                 iconRes = R.drawable.ic_bolt) { on ->
                 prefs.autoStandbyEnabled = on
                 if (on) StandbyMonitorService.start(this@SettingsActivity) else StandbyMonitorService.stop(this@SettingsActivity)
                 build()
             })
         }
-        group("Welche Uhr") {
+        group(getString(R.string.which_clock)) {
             val styles = clock.styles
-            val options = listOf(Prefs.NO_FAVORITE to "Zuletzt gezeigte") +
-                DisplaySettings.FONTS.mapIndexedNotNull { i, name -> if (name != null && styles[i]) i to name else null }
+            val options = listOf(Prefs.NO_FAVORITE to getString(R.string.last_shown)) +
+                DisplaySettings.FONTS.mapIndexedNotNull { i, name -> if (name != null && styles[i]) i to getString(name) else null }
             val favorite = clock.favoriteOrNone(prefs.favoriteStyle)
-            addView(ui.row("Favoritenuhr", options.first { it.first == favorite }.second, enabled = auto,
+            addView(ui.row(getString(R.string.favorite_clock), options.first { it.first == favorite }.second, enabled = auto,
                 iconRes = R.drawable.ic_style, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Favoritenuhr", options, favorite,
-                    "Mit dieser Uhr beginnt jeder automatische Start. Wischen kannst du danach trotzdem. " +
-                        "Zur Wahl stehen die Stile, die unter „Uhr-Stile“ eingeschaltet sind.") {
+                ui.choose(getString(R.string.favorite_clock), options, favorite,
+                    getString(R.string.favorite_note)) {
                     prefs.favoriteStyle = it
                     build()
                 }
             })
         }
-        group("Wann starten") {
-            addView(ui.row("Beim Laden", label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto,
+        group(getString(R.string.when_to_start)) {
+            addView(ui.row(getString(R.string.when_charging), label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto,
                 iconRes = R.drawable.ic_plug, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Beim Laden", CHARGING_OPTIONS, prefs.allowWiredCharging) {
+                ui.choose(getString(R.string.when_charging), CHARGING_OPTIONS, prefs.allowWiredCharging) {
                     prefs.allowWiredCharging = it
                     build()
                 }
             })
-            addView(ui.row("Lage", label(POSITION_OPTIONS, prefs.allowFlat), enabled = auto,
+            addView(ui.row(getString(R.string.position), label(POSITION_OPTIONS, prefs.allowFlat), enabled = auto,
                 iconRes = R.drawable.ic_phone, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Lage", POSITION_OPTIONS, prefs.allowFlat,
-                    "Flach heißt: mit dem Display nach oben, zum Beispiel auf einem Ladepad. " +
-                        "Liegt das Handy mit dem Display nach unten, startet der Standby nicht.") {
+                ui.choose(getString(R.string.position), POSITION_OPTIONS, prefs.allowFlat,
+                    getString(R.string.position_note)) {
                     prefs.allowFlat = it
                     build()
                 }
             })
-            addView(ui.row("Zeitplan", if (prefs.timeWindowEnabled) windowLabel() else "Immer", enabled = auto,
+            addView(ui.row(getString(R.string.schedule), if (prefs.timeWindowEnabled) windowLabel() else getString(R.string.always), enabled = auto,
                 iconRes = R.drawable.ic_moon, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose("Zeitplan", SCHEDULE_OPTIONS, prefs.timeWindowEnabled,
-                    "Außerhalb des Zeitplans startet der Standby nicht von selbst. " +
-                        "Ist er schon offen, bleibt er offen, bis du das Handy abnimmst.") {
+                ui.choose(getString(R.string.schedule), SCHEDULE_OPTIONS, prefs.timeWindowEnabled,
+                    getString(R.string.schedule_note)) {
                     prefs.timeWindowEnabled = it
                     build()
                 }
             })
             if (prefs.timeWindowEnabled) {
-                addView(ui.row("Von", hourLabel(prefs.windowStart) + " Uhr", enabled = auto,
+                addView(ui.row(getString(R.string.from), Lang.clockTime(this@SettingsActivity, prefs.windowStart), enabled = auto,
                     iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
-                    ui.choose("Von", HOUR_OPTIONS, prefs.windowStart) { prefs.windowStart = it; build() }
+                    ui.choose(getString(R.string.from), HOUR_OPTIONS, prefs.windowStart) { prefs.windowStart = it; build() }
                 })
-                addView(ui.row("Bis", hourLabel(prefs.windowEnd) + " Uhr", enabled = auto,
+                addView(ui.row(getString(R.string.until), Lang.clockTime(this@SettingsActivity, prefs.windowEnd), enabled = auto,
                     iconRes = R.drawable.ic_timer, trailingIcon = R.drawable.ic_chevron) {
-                    ui.choose("Bis", HOUR_OPTIONS, prefs.windowEnd) { prefs.windowEnd = it; build() }
+                    ui.choose(getString(R.string.until), HOUR_OPTIONS, prefs.windowEnd) { prefs.windowEnd = it; build() }
                 })
             }
         }
-        note("Gut zu wissen: Entsperren allein schließt den Standby nicht. Hast du ihn selbst geschlossen, " +
-            "erscheint er erst wieder, wenn du das Handy einmal abnimmst oder hochkant drehst.")
-        group("Damit es zuverlässig klappt") {
+        note(getString(R.string.automatic_note))
+        group(getString(R.string.reliable)) {
             Permissions.all(this@SettingsActivity).forEach { p ->
-                if (p.granted) addView(ui.row(p.title, "Erledigt · ${p.desc}", trailingIcon = R.drawable.ic_open,
+                if (p.granted) addView(ui.row(p.title, getString(R.string.perm_done, p.desc), trailingIcon = R.drawable.ic_open,
                     iconRes = R.drawable.ic_check_circle, iconColor = Ui.OK) { p.open() })
-                else addView(ui.row(p.title, "Fehlt · ${p.desc} Tippen zum Erlauben.", summaryColor = Ui.WARN,
+                else addView(ui.row(p.title, getString(R.string.perm_missing, p.desc), summaryColor = Ui.WARN,
                     trailingIcon = R.drawable.ic_open, iconRes = R.drawable.ic_warning, iconColor = Ui.WARN) {
                     p.request()
                 })
             }
-            addView(ui.row("App-Info im System", "Alle Berechtigungen, Akku und Benachrichtigungen von Lumo",
+            addView(ui.row(getString(R.string.app_info), getString(R.string.app_info_summary),
                 trailingIcon = R.drawable.ic_open, iconRes = R.drawable.ic_info) {
                 Permissions.openAppDetails(this@SettingsActivity)
             })
         }
-        note("Tippe auf eine Zeile, um die passende Seite in den Handy-Einstellungen zu öffnen.")
+        note(getString(R.string.permissions_note))
         if (Permissions.isSamsung()) {
             group("Samsung") {
                 addView(ui.row(
-                    "Nie in Standby versetzte Apps",
-                    "Lumo dort hinzufügen, sonst kann One UI die Überwachung nach einiger Zeit stoppen. " +
-                        "Zu finden unter Einstellungen › Akku › Hintergrundnutzungslimits.",
+                    getString(R.string.samsung_apps),
+                    getString(R.string.samsung_apps_summary),
                     trailingIcon = R.drawable.ic_open,
                     iconRes = R.drawable.ic_phone
                 ) {
                     if (!Permissions.openSamsungNeverSleeping(this@SettingsActivity))
                         Toast.makeText(this@SettingsActivity,
-                            "Weiter unter Akku › Hintergrundnutzungslimits › Nie in Standby versetzte Apps",
+                            getString(R.string.samsung_apps_path),
                             Toast.LENGTH_LONG).show()
                 })
             }
         }
     }
 
-    private val CHARGING_OPTIONS = listOf(true to "Kabellos und per Kabel", false to "Nur kabellos")
-    private val POSITION_OPTIONS = listOf(false to "Nur quer stehend", true to "Quer stehend oder flach liegend")
-    private val SCHEDULE_OPTIONS = listOf(false to "Immer", true to "Nur zu bestimmten Zeiten")
-    private val HOUR_OPTIONS = (0..23).map { it to hourLabel(it) + " Uhr" }
+    private val CHARGING_OPTIONS get() = listOf(true to getString(R.string.charging_any), false to getString(R.string.charging_wireless))
+    private val POSITION_OPTIONS get() = listOf(false to getString(R.string.position_landscape), true to getString(R.string.position_flat))
+    private val SCHEDULE_OPTIONS get() = listOf(false to getString(R.string.always), true to getString(R.string.schedule_times))
+    private val HOUR_OPTIONS get() = (0..23).map { it to Lang.clockTime(this, it) }
 
-    private fun windowLabel() = "${hourLabel(prefs.windowStart)} bis ${hourLabel(prefs.windowEnd)} Uhr"
+    private fun windowLabel() = getString(R.string.time_window, Lang.hour(this, prefs.windowStart), Lang.clockTime(this, prefs.windowEnd))
 
     private fun label(options: List<Pair<Boolean, String>>, value: Boolean) = options.first { it.first == value }.second
 
@@ -808,29 +788,29 @@ class SettingsActivity : Activity() {
         val phase = Updater.phase
         val (title, summary, color) = when {
             phase == Updater.Phase.DOWNLOADING -> Triple(
-                if (latest.isEmpty()) "Update wird heruntergeladen" else "Version $latest wird heruntergeladen",
-                Updater.progressText(), Ui.ACCENT_TEXT
+                if (latest.isEmpty()) getString(R.string.update_downloading) else getString(R.string.update_downloading_version, latest),
+                Updater.progressText(this), Ui.ACCENT_TEXT
             )
-            phase == Updater.Phase.INSTALLING -> Triple("Update wird installiert", Updater.progressText(), Ui.ACCENT_TEXT)
-            phase == Updater.Phase.CONFIRMING -> Triple("Bitte das Update bestätigen", Updater.progressText(), Ui.WARN)
+            phase == Updater.Phase.INSTALLING -> Triple(getString(R.string.update_installing), Updater.progressText(this), Ui.ACCENT_TEXT)
+            phase == Updater.Phase.CONFIRMING -> Triple(getString(R.string.update_confirm), Updater.progressText(this), Ui.WARN)
             Updater.busy -> Triple(
-                if (available) "Wird aktualisiert …" else "Suche nach Updates …",
-                "Einen Moment.", Ui.TEXT_DIM
+                if (available) getString(R.string.updating) else getString(R.string.update_searching),
+                getString(R.string.one_moment), Ui.TEXT_DIM
             )
             available -> Triple(
-                "Update verfügbar",
-                if (latest.isEmpty()) "Eine neue Version ist bereit." else "Version $latest ist bereit.",
+                getString(R.string.update_available),
+                if (latest.isEmpty()) getString(R.string.update_ready) else getString(R.string.update_ready_version, latest),
                 Ui.ACCENT_TEXT
             )
-            last == 0L -> Triple("Noch nicht geprüft", "Version ${Updater.shownVersion(this)}", Ui.TEXT_DIM)
-            else -> Triple("Lumo ist auf dem neuesten Stand", "Version ${Updater.shownVersion(this)}", Ui.OK)
+            last == 0L -> Triple(getString(R.string.update_not_checked), getString(R.string.version, Updater.shownVersion(this)), Ui.TEXT_DIM)
+            else -> Triple(getString(R.string.up_to_date), getString(R.string.version, Updater.shownVersion(this)), Ui.OK)
         }
         val statusIcon = when {
             phase == Updater.Phase.CONFIRMING -> R.drawable.ic_warning
             phase != Updater.Phase.IDLE || Updater.busy || available || last == 0L -> R.drawable.ic_download
             else -> R.drawable.ic_check_circle
         }
-        group("Status") {
+        group(getString(R.string.status)) {
             val statusRow = ui.row(title, summary, summaryColor = color, iconRes = statusIcon, iconColor = color)
             addView(statusRow)
             if (phase == Updater.Phase.DOWNLOADING || phase == Updater.Phase.INSTALLING) {
@@ -839,7 +819,7 @@ class SettingsActivity : Activity() {
                 // Laufender Download: nur Balken und Text auffrischen, nicht die ganze Seite
                 progressViews = bar to ui.summaryOf(statusRow)
             }
-            addView(ui.row("Zuletzt geprüft", if (last == 0L) "Nie" else
+            addView(ui.row(getString(R.string.last_checked), if (last == 0L) getString(R.string.never) else
                 DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
                 iconRes = R.drawable.ic_history))
         }
@@ -847,20 +827,20 @@ class SettingsActivity : Activity() {
         val buttonLp = ui.lp(top = 16, wrap = true)
         when {
             phase == Updater.Phase.CONFIRMING ->
-                add(ui.tonalButton("Bestätigung erneut öffnen") { Updater.reopenConfirmation(this) }, buttonLp)
+                add(ui.tonalButton(getString(R.string.reopen_confirmation)) { Updater.reopenConfirmation(this) }, buttonLp)
             phase != Updater.Phase.IDLE ->
-                add(ui.disabledButton(if (phase == Updater.Phase.DOWNLOADING) "Wird heruntergeladen …" else "Wird installiert …"), buttonLp)
+                add(ui.disabledButton(if (phase == Updater.Phase.DOWNLOADING) getString(R.string.downloading) else getString(R.string.installing)), buttonLp)
             Updater.busy ->
-                add(ui.disabledButton(if (available) "Wird aktualisiert …" else "Suche läuft …"), buttonLp)
-            available -> add(ui.primaryButton("Jetzt aktualisieren") { Updater.updateNow(this); build() }, buttonLp)
-            else -> add(ui.tonalButton("Nach Updates suchen") { Updater.checkAsync(this, force = true); build() }, buttonLp)
+                add(ui.disabledButton(if (available) getString(R.string.updating) else getString(R.string.searching)), buttonLp)
+            available -> add(ui.primaryButton(getString(R.string.update_now)) { Updater.updateNow(this); build() }, buttonLp)
+            else -> add(ui.tonalButton(getString(R.string.update_check)) { Updater.checkAsync(this, force = true); build() }, buttonLp)
         }
         add(ui.note(
-            if (BuildConfig.PLAY_STORE) "Lumo spielt kleine Updates still im Hintergrund ein. Neue App-Versionen kommen über Google Play."
-            else "Lumo sucht regelmäßig selbst nach Updates und spielt die meisten still im Hintergrund ein."
+            if (BuildConfig.PLAY_STORE) getString(R.string.updates_note_play)
+            else getString(R.string.updates_note)
         ), ui.lp(top = 8))
-        group("Versionen") {
-            addView(ui.navRow(R.drawable.ic_news, "Was ist neu", "Release Notes aller Versionen") {
+        group(getString(R.string.versions)) {
+            addView(ui.navRow(R.drawable.ic_news, getString(R.string.whats_new), getString(R.string.release_notes_all)) {
                 startActivity(intent(this@SettingsActivity, PAGE_NOTES))
             })
         }
@@ -868,12 +848,12 @@ class SettingsActivity : Activity() {
 
     /** Release Notes aller Versionen aus CHANGELOG.md, die neueste oben, je Version eine Karte. */
     private fun buildNotes() {
-        val releases = ReleaseNotes.read(this)?.let(ReleaseNotes::parse).orEmpty()
+        val releases = ReleaseNotes.all(this)
         if (releases.isEmpty()) {
-            add(ui.note("Die Release Notes konnten nicht geladen werden."), ui.lp(top = 8))
+            add(ui.note(getString(R.string.notes_failed)), ui.lp(top = 8))
             return
         }
-        add(ui.note("Installiert: Version ${Updater.shownVersion(this)}"), ui.lp(top = 4))
+        add(ui.note(getString(R.string.installed_version, Updater.shownVersion(this))), ui.lp(top = 4))
         releases.forEachIndexed { i, r ->
             val card = ui.card(highlight = if (i == 0) Ui.ACCENT else null).apply {
                 setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14))
@@ -905,23 +885,31 @@ class SettingsActivity : Activity() {
         val (bar, text) = progressViews ?: return
         if (Updater.phase != Updater.Phase.DOWNLOADING) return
         with(ui) { bar.setFraction(Updater.downloadFraction) }
-        text?.text = Updater.progressText()
+        text?.text = Updater.progressText(this)
     }
 
     private fun buildInfo() {
-        group("Credits") {
+        group(getString(R.string.credits)) {
             fun link(icon: Int, title: String, summary: String, url: String) =
                 addView(ui.row(title, summary, trailingIcon = R.drawable.ic_open, iconRes = icon) { openUrl(url) })
-            link(R.drawable.ic_lightbulb, "Design-Inspiration", "Apple StandBy",
+            link(R.drawable.ic_lightbulb, getString(R.string.inspiration), "Apple StandBy",
                 "https://support.apple.com/de-de/guide/iphone/iph878d77632/ios")
-            link(R.drawable.ic_text, "Schriften", "Nunito · Google Fonts", "https://fonts.google.com/")
-            link(R.drawable.ic_cloud, "Wetterdaten", "Open-Meteo.com", "https://open-meteo.com/")
-            link(R.drawable.ic_globe, "Kartendaten", "Natural Earth · gemeinfrei", "https://www.naturalearthdata.com/")
-            link(R.drawable.ic_moon, "Sternkarte und Mondfoto", "d3-celestial © Olaf Frohn (BSD) · NASA", "https://github.com/ofrohn/d3-celestial")
-            link(R.drawable.ic_orbit, "Planetenbilder", "Solar System Scope (CC BY 4.0, angepasst) · NASA · USGS", "https://www.solarsystemscope.com/textures/")
-            link(R.drawable.ic_person, "Autor", "DerDawo · GitHub", "https://github.com/DerDawo/")
+            link(R.drawable.ic_text, getString(R.string.fonts), "Nunito · Google Fonts", "https://fonts.google.com/")
+            link(R.drawable.ic_cloud, getString(R.string.weather_data), "Open-Meteo.com", "https://open-meteo.com/")
+            link(R.drawable.ic_globe, getString(R.string.map_data), getString(R.string.map_data_source), "https://www.naturalearthdata.com/")
+            link(R.drawable.ic_moon, getString(R.string.star_map), "d3-celestial © Olaf Frohn (BSD) · NASA", "https://github.com/ofrohn/d3-celestial")
+            link(R.drawable.ic_orbit, getString(R.string.planet_images), getString(R.string.planet_images_source), "https://www.solarsystemscope.com/textures/")
+            link(R.drawable.ic_person, getString(R.string.author), "DerDawo · GitHub", "https://github.com/DerDawo/")
         }
-        val diag = group("Diagnose") {}
+        group(getString(R.string.language)) {
+            // Ab Android 13 lässt sich im System eine eigene Sprache für Lumo einstellen
+            val perApp = android.os.Build.VERSION.SDK_INT >= 33
+            addView(ui.row(getString(R.string.language), getString(R.string.language_name), iconRes = R.drawable.ic_text,
+                trailingIcon = if (perApp) R.drawable.ic_open else null, onClick = if (!perApp) null else ({
+                    Permissions.openSettings(this@SettingsActivity, android.provider.Settings.ACTION_APP_LOCALE_SETTINGS)
+                })))
+        }
+        val diag = group(getString(R.string.diagnostics)) {}
         fun diagTitle(icon: Int, title: String) = diag.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -932,25 +920,25 @@ class SettingsActivity : Activity() {
             }, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { rightMargin = ui.dp(16) })
             addView(ui.text(title, 15f))
         })
-        diagTitle(R.drawable.ic_download, "Updates")
-        diag.addView(ui.text(buildString {
-            appendLine("Version:           ${Updater.shownVersion(this@SettingsActivity)}")
-            appendLine("App-Build:         ${Updater.installedBuild(this@SettingsActivity)} (${Updater.installedVersion(this@SettingsActivity)})")
-            appendLine("Web-App-Build:     ${Updater.shownWebBuild(this@SettingsActivity)}" +
-                if (Updater.activeWebDir(this@SettingsActivity) != null) " (heruntergeladen)" else " (eingebaut)")
-            appendLine("Neuester Build:    ${Updater.latestBuild(this@SettingsActivity).takeIf { it > 0 } ?: "–"}" +
-                Updater.latestVersion(this@SettingsActivity).let { if (it.isEmpty()) "" else " ($it)" })
-            appendLine("APK nötig:         ${if (Updater.nativeUpdateAvailable(this@SettingsActivity)) "ja" else "nein"}")
-            append("Letzte Meldung:    ${Updater.lastDetail}")
-        }, 13f, Ui.TEXT_DIM).apply {
+        diagTitle(R.drawable.ic_download, getString(R.string.updates))
+        diag.addView(ui.text(table(
+            R.string.diag_version to Updater.shownVersion(this),
+            R.string.diag_app_build to "${Updater.installedBuild(this)} (${Updater.installedVersion(this)})",
+            R.string.diag_web_build to "${Updater.shownWebBuild(this)} (" +
+                getString(if (Updater.activeWebDir(this) != null) R.string.diag_downloaded else R.string.diag_builtin) + ")",
+            R.string.diag_latest to "${Updater.latestBuild(this).takeIf { it > 0 } ?: "–"}" +
+                Updater.latestVersion(this).let { if (it.isEmpty()) "" else " ($it)" },
+            R.string.diag_apk_needed to yesNo(Updater.nativeUpdateAvailable(this)),
+            R.string.diag_last_message to Updater.lastDetail,
+        ), 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE
             setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(4))
         })
         if (Updater.activeWebDir(this) != null) {
-            diag.addView(ui.textButton("Web-Update verwerfen") { Updater.resetWeb(this); build() },
+            diag.addView(ui.textButton(getString(R.string.web_reset)) { Updater.resetWeb(this); build() },
                 ui.lp(wrap = true).apply { leftMargin = ui.dp(4) })
         }
-        diagTitle(R.drawable.ic_bolt, "Live-Status: automatisch starten")
+        diagTitle(R.drawable.ic_bolt, getString(R.string.live_status))
         liveText = ui.text("", 13f, Ui.TEXT_DIM).apply {
             typeface = Typeface.MONOSPACE
             setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(16))
@@ -962,18 +950,26 @@ class SettingsActivity : Activity() {
     private fun updateLive() {
         val t = liveText ?: return
         val s = StandbyStatus
-        fun yn(b: Boolean) = if (b) "ja" else "nein"
-        t.text = buildString {
-            appendLine("Überwachung läuft: ${yn(s.serviceRunning)}")
-            appendLine("Lädt:              ${yn(s.charging)}")
-            appendLine("Kabellos:          ${yn(s.wireless)}")
-            appendLine("Querformat:        ${yn(s.landscape)}")
-            appendLine("Flach liegend:     ${yn(s.flat)}")
-            appendLine("Im Zeitplan:       ${yn(s.inWindow)}")
-            appendLine("Gesperrt:          ${yn(s.locked)}")
-            appendLine("Sensor:            ${s.gravity}")
-            append("Letztes Ereignis:  ${s.lastEvent}")
-        }
+        t.text = table(
+            R.string.diag_running to yesNo(s.serviceRunning),
+            R.string.diag_charging to yesNo(s.charging),
+            R.string.diag_wireless to yesNo(s.wireless),
+            R.string.diag_landscape to yesNo(s.landscape),
+            R.string.diag_flat to yesNo(s.flat),
+            R.string.diag_in_schedule to yesNo(s.inWindow),
+            R.string.diag_locked to yesNo(s.locked),
+            R.string.diag_sensor to s.gravity,
+            R.string.diag_last_event to s.lastEvent,
+        )
+    }
+
+    private fun yesNo(b: Boolean) = getString(if (b) R.string.yes else R.string.no)
+
+    /** Zeilen „Name:   Wert“ für Festbreitenschrift, die Werte stehen untereinander. */
+    private fun table(vararg rows: Pair<Int, String>): String {
+        val names = rows.map { getString(it.first) + ":" }
+        val width = names.maxOf { it.length } + 1
+        return rows.indices.joinToString("\n") { names[it].padEnd(width) + rows[it].second }
     }
 
     private fun openUrl(url: String) {

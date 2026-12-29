@@ -11,7 +11,7 @@ val webAssetsDir = layout.buildDirectory.dir("generated/webassets")
 val copyWebAssets by tasks.registering(Sync::class) {
     from(webRoot) {
         include("index.html", "script.js", "styles.css", "manifest.json", "CHANGELOG.md")
-        include("components/**", "src/**", "images/**")
+        include("components/**", "src/**", "images/**", "changelog/**")
     }
     into(webAssetsDir.map { it.dir("web") })
 }
@@ -90,6 +90,17 @@ android {
             // Release-Schlüssel (Upload-Schlüssel für die Play Console), lokal ersatzweise Debug
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
+    }
+
+    // Sprachen der App. Android trägt sie auch in die Systemeinstellung „App-Sprachen“ ein
+    // (Ersatzsprache in res/resources.properties).
+    androidResources {
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "de")
+    }
+    // Google Play soll alle Sprachen mitliefern, sonst fehlt eine, die nur für Lumo gewählt ist
+    bundle {
+        language { enableSplit = false }
     }
 
     buildFeatures {

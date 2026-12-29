@@ -47,7 +47,7 @@ class PaletteActivity : Activity() {
         private const val STATE_STYLE = "style"
         private const val STATE_TOUCHED = "touched"
         private const val STATE_DIRTY = "dirty"
-        private val SLOTS = listOf("Stunde, erste Ziffer", "Stunde, zweite Ziffer", "Doppelpunkt", "Minute, erste Ziffer", "Minute, zweite Ziffer")
+        private val SLOTS = listOf(R.string.slot_hour_1, R.string.slot_hour_2, R.string.slot_colon, R.string.slot_minute_1, R.string.slot_minute_2)
         private val STYLES = listOf(0, WidgetDraw.ANALOG_INDEX, DisplaySettings.LOADBAR_INDEX)
         private val ROTATIONS = floatArrayOf(-6f, 5f, 0f, 7f, -4f)
 
@@ -102,7 +102,7 @@ class PaletteActivity : Activity() {
             ?: clock.customPalettes.firstOrNull { it.id == paletteId }
         if (stored == null) paletteId = 0 // neu, oder inzwischen gelöscht
         recipe = stored?.recipe ?: PaletteRecipe()
-        name = stored?.name ?: PaletteRecipe.IDEAS[0].label
+        name = stored?.name ?: getString(PaletteRecipe.IDEAS[0].label)
         active = stored?.active ?: true
         nameTouched = savedInstanceState?.getBoolean(STATE_TOUCHED) ?: (stored != null)
         slot = savedInstanceState?.getInt(STATE_SLOT) ?: -1
@@ -125,7 +125,7 @@ class PaletteActivity : Activity() {
             addView(preview, LinearLayout.LayoutParams(match, ui.dp(160)))
             addView(LinearLayout(this@PaletteActivity).apply {
                 STYLES.forEach { s ->
-                    val tab = ui.text(DisplaySettings.FONTS[s].orEmpty(), 13f).apply {
+                    val tab = ui.text(DisplaySettings.FONTS[s]?.let(::getString).orEmpty(), 13f).apply {
                         gravity = Gravity.CENTER
                         setPadding(ui.dp(14), 0, ui.dp(14), 0)
                         setOnClickListener { style = s; refresh() }
@@ -160,8 +160,8 @@ class PaletteActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
             fitsSystemWindows = true
-            addView(ui.pageHeader(if (paletteId == 0) "Neue Palette" else "Palette bearbeiten") { back() }.apply {
-                addView(ui.tonalButton("Überraschen") { surprise() })
+            addView(ui.pageHeader(if (paletteId == 0) getString(R.string.new_palette) else getString(R.string.edit_palette)) { back() }.apply {
+                addView(ui.tonalButton(getString(R.string.surprise)) { surprise() })
             })
             addView(body, LinearLayout.LayoutParams(match, 0, 1f))
         })
@@ -188,21 +188,21 @@ class PaletteActivity : Activity() {
         val now = SystemClock.elapsedRealtime()
         if (!dirty || now - lastBack < 4000) { finish(); return }
         lastBack = now
-        Toast.makeText(this, "Noch nicht gespeichert. Zum Verwerfen nochmal zurück.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.not_saved), Toast.LENGTH_SHORT).show()
     }
 
     // ---- Aufbau ----
 
     private fun build(content: LinearLayout) {
-        content.addView(ui.groupTitle("Vorschläge").apply { setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(8)) })
+        content.addView(ui.groupTitle(getString(R.string.ideas)).apply { setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(8)) })
         content.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(LinearLayout(this@PaletteActivity).apply {
                 PaletteRecipe.IDEAS.forEach { idea ->
-                    val t = tile(idea.label, null) {
+                    val t = tile(getString(idea.label), null) {
                         recipe.apply(idea)
                         slot = -1
-                        changed(idea.label)
+                        changed(getString(idea.label))
                     }
                     t.strip.colors = PaletteRecipe(idea.hue, idea.harmony, idea.mood).colors()
                     ideaTiles += t
@@ -211,26 +211,26 @@ class PaletteActivity : Activity() {
             })
         })
 
-        content.addView(ui.groupTitle("Grundfarbe"))
+        content.addView(ui.groupTitle(getString(R.string.base_color)))
         wheel = PaletteWheel(this).apply { onHue = { recipe.hue = it; changed() } }
         content.addView(ui.card().apply {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(12))
             addView(wheel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(ui.note("Der große Punkt ist deine Grundfarbe, die anderen folgen der Harmonie.").apply { gravity = Gravity.CENTER })
+            addView(ui.note(getString(R.string.wheel_note)).apply { gravity = Gravity.CENTER })
         })
 
-        content.addView(ui.groupTitle("Harmonie"))
+        content.addView(ui.groupTitle(getString(R.string.harmony)))
         grid(content, PaletteRecipe.HARMONIES.mapIndexed { i, h ->
-            tile(h.label, h.summary) { recipe.harmony = i; changed() }.also { harmonyTiles += it }
+            tile(getString(h.label), getString(h.summary)) { recipe.harmony = i; changed() }.also { harmonyTiles += it }
         }, 2)
 
-        content.addView(ui.groupTitle("Stimmung"))
+        content.addView(ui.groupTitle(getString(R.string.mood)))
         grid(content, PaletteRecipe.MOODS.mapIndexed { i, m ->
-            tile(m.label, null) { recipe.mood = i; changed() }.also { moodTiles += it }
+            tile(getString(m.label), null) { recipe.mood = i; changed() }.also { moodTiles += it }
         }, 4)
 
-        content.addView(ui.groupTitle("Feinschliff"))
+        content.addView(ui.groupTitle(getString(R.string.fine_tuning)))
         content.addView(ui.card().apply {
             setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(12))
             addView(LinearLayout(this@PaletteActivity).apply {
@@ -243,35 +243,35 @@ class PaletteActivity : Activity() {
                     addView(v, LinearLayout.LayoutParams(0, ui.dp(56), 1f).apply { leftMargin = ui.dp(4); rightMargin = ui.dp(4) })
                 }
             })
-            fineHint = ui.note("Farbe antippen, um sie frei zu ändern.").apply { gravity = Gravity.CENTER }
+            fineHint = ui.note(getString(R.string.fine_hint)).apply { gravity = Gravity.CENTER }
             addView(fineHint, ui.lp())
             fine = LinearLayout(this@PaletteActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                hueBar = colorBar(this, "Farbton", 359) { v, old -> old.copy(h = v.toFloat(), c = maxOf(old.c, .02f)) }
-                chromaBar = colorBar(this, "Sättigung", 100) { v, old -> old.copy(c = v / 100f * Lch.MAX_C) }
-                lightBar = colorBar(this, "Helligkeit", 100) { v, old -> old.copy(l = Lch.MIN_L + v / 100f * (Lch.MAX_L - Lch.MIN_L)) }
-                toLeft = ui.textButton("Nach links") { move(-1) }
-                toRight = ui.textButton("Nach rechts") { move(1) }
-                auto = ui.textButton("Automatisch") { recipe.pin(slot, null); changed() }
+                hueBar = colorBar(this, getString(R.string.hue), 359) { v, old -> old.copy(h = v.toFloat(), c = maxOf(old.c, .02f)) }
+                chromaBar = colorBar(this, getString(R.string.saturation), 100) { v, old -> old.copy(c = v / 100f * Lch.MAX_C) }
+                lightBar = colorBar(this, getString(R.string.brightness), 100) { v, old -> old.copy(l = Lch.MIN_L + v / 100f * (Lch.MAX_L - Lch.MIN_L)) }
+                toLeft = ui.textButton(getString(R.string.move_left)) { move(-1) }
+                toRight = ui.textButton(getString(R.string.move_right)) { move(1) }
+                auto = ui.textButton(getString(R.string.automatic)) { recipe.pin(slot, null); changed() }
                 addView(LinearLayout(this@PaletteActivity).apply {
                     addView(toLeft)
                     addView(toRight)
                     addView(View(this@PaletteActivity), LinearLayout.LayoutParams(0, 1, 1f))
                     addView(auto)
                 }, ui.lp(top = 4))
-                addView(ui.note("Geänderte Farben (●) bleiben fest, auch wenn du Harmonie oder Stimmung wechselst."))
+                addView(ui.note(getString(R.string.pinned_note)))
             }
             addView(fine, ui.lp())
         })
 
-        content.addView(ui.groupTitle("Name"))
+        content.addView(ui.groupTitle(getString(R.string.name)))
         nameField = EditText(this).apply {
             setText(name)
             setTextColor(Ui.TEXT)
             textSize = 15f
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_DONE
-            contentDescription = "Name der Palette"
+            contentDescription = getString(R.string.palette_name)
             filters = arrayOf(InputFilter.LengthFilter(CustomPalette.MAX_NAME))
             background = ui.rounded(Ui.CARD, 20)
             setPadding(ui.dp(16), 0, ui.dp(16), 0)
@@ -289,10 +289,10 @@ class PaletteActivity : Activity() {
         }
         content.addView(nameField, ui.lp().apply { height = ui.dp(56) })
 
-        content.addView(ui.primaryButton("Speichern") { save() }, ui.lp(top = 16).apply { height = ui.dp(52) })
+        content.addView(ui.primaryButton(getString(R.string.save)) { save() }, ui.lp(top = 16).apply { height = ui.dp(52) })
         if (paletteId != 0) {
             lateinit var delete: TextView
-            delete = ui.textButton("Palette löschen") {
+            delete = ui.textButton(getString(R.string.delete_palette)) {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastDelete < 4000) {
                     clock.deleteCustomPalette(paletteId)
@@ -300,8 +300,8 @@ class PaletteActivity : Activity() {
                     finish()
                 } else {
                     lastDelete = now
-                    delete.text = "Zum Löschen nochmal tippen"
-                    delete.postDelayed({ delete.text = "Palette löschen" }, 4000)
+                    delete.text = getString(R.string.delete_again)
+                    delete.postDelayed({ delete.text = getString(R.string.delete_palette) }, 4000)
                 }
             }
             delete.setTextColor(Ui.ERROR)
@@ -379,7 +379,7 @@ class PaletteActivity : Activity() {
     private fun changed(suggestion: String? = null) {
         dirty = true
         if (!nameTouched) {
-            name = suggestion ?: (PaletteRecipe.HARMONIES[recipe.harmony].label + ", " + PaletteRecipe.MOODS[recipe.mood].label)
+            name = suggestion ?: (getString(PaletteRecipe.HARMONIES[recipe.harmony].label) + ", " + getString(PaletteRecipe.MOODS[recipe.mood].label))
         }
         refresh()
     }
@@ -401,7 +401,7 @@ class PaletteActivity : Activity() {
     }
 
     private fun save() {
-        clock.saveCustomPalette(CustomPalette(paletteId, name.trim().ifEmpty { "Meine Palette" }, active, recipe))
+        clock.saveCustomPalette(CustomPalette(paletteId, name.trim().ifEmpty { getString(R.string.my_palette) }, active, recipe))
         WidgetClock.updateAll(this, advance = false)
         finish()
     }
@@ -426,7 +426,7 @@ class PaletteActivity : Activity() {
         slotViews.forEachIndexed { i, v ->
             v.background = ui.rounded(colors[i], 14).apply { if (i == slot) setStroke(ui.dp(3), Color.WHITE) }
             v.text = if (recipe.isPinned(i)) "●" else ""
-            v.contentDescription = SLOTS[i] + if (recipe.isPinned(i)) ", fest" else ""
+            v.contentDescription = getString(SLOTS[i]).let { if (recipe.isPinned(i)) getString(R.string.slot_pinned, it) else it }
             v.isSelected = i == slot
         }
         fine.visibility = if (slot >= 0) View.VISIBLE else View.GONE

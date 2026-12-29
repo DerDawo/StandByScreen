@@ -59,13 +59,13 @@ data class Lch(val l: Float, val c: Float, val h: Float) {
 }
 
 /** Harmonie-Regel: je Farbe die Drehung auf dem Farbkreis, der Helligkeits-Versatz und der Anteil der Sättigung. */
-class Harmony(val id: String, val label: String, val summary: String, val turn: IntArray, val light: FloatArray, val chroma: FloatArray)
+class Harmony(val id: String, val label: Int, val summary: Int, val turn: IntArray, val light: FloatArray, val chroma: FloatArray)
 
 /** Stimmung: Helligkeit und Sättigung, die für alle fünf Farben zusammen gelten. */
-class Mood(val id: String, val label: String, val l: Float, val c: Float)
+class Mood(val id: String, val label: Int, val l: Float, val c: Float)
 
 /** Fertiger Vorschlag zum Loslegen; [harmony] und [mood] sind Plätze in den Listen von [PaletteRecipe]. */
-class PaletteIdea(val label: String, val hue: Float, val harmony: Int, val mood: Int)
+class PaletteIdea(val label: Int, val hue: Float, val harmony: Int, val mood: Int)
 
 /**
  * Woraus eine eigene Palette entsteht: Grundfarbe, Harmonie und Stimmung, dazu einzeln
@@ -120,27 +120,27 @@ class PaletteRecipe(
 
     companion object {
         val HARMONIES = listOf(
-            Harmony("mono", "Ton in Ton", "Ein Farbton, hell bis dunkel", intArrayOf(0, 0, 0, 0, 0),
+            Harmony("mono", R.string.harmony_mono, R.string.harmony_mono_desc, intArrayOf(0, 0, 0, 0, 0),
                 floatArrayOf(-.13f, -.07f, 0f, .06f, .12f), floatArrayOf(1f, 1f, 1f, .85f, .6f)),
-            Harmony("neighbors", "Nachbarn", "Liegen nebeneinander, ruhig", intArrayOf(-44, -22, 0, 22, 44),
+            Harmony("neighbors", R.string.harmony_neighbors, R.string.harmony_neighbors_desc, intArrayOf(-44, -22, 0, 22, 44),
                 floatArrayOf(-.04f, -.02f, 0f, .02f, .04f), floatArrayOf(1f, 1f, 1f, 1f, 1f)),
-            Harmony("complement", "Gegensatz", "Gegenüber, kräftig", intArrayOf(0, 14, 0, 180, 194),
+            Harmony("complement", R.string.harmony_complement, R.string.harmony_complement_desc, intArrayOf(0, 14, 0, 180, 194),
                 floatArrayOf(-.02f, .03f, .1f, -.02f, .03f), floatArrayOf(1f, 1f, .35f, 1f, 1f)),
-            Harmony("split", "Sanfter Gegensatz", "Knapp neben gegenüber", intArrayOf(0, 14, 0, 150, 210),
+            Harmony("split", R.string.harmony_split, R.string.harmony_split_desc, intArrayOf(0, 14, 0, 150, 210),
                 floatArrayOf(-.02f, .03f, .1f, 0f, 0f), floatArrayOf(1f, 1f, .35f, 1f, 1f)),
-            Harmony("triad", "Dreiklang", "Drei Töne, lebendig", intArrayOf(0, 0, 120, 240, 240),
+            Harmony("triad", R.string.harmony_triad, R.string.harmony_triad_desc, intArrayOf(0, 0, 120, 240, 240),
                 floatArrayOf(-.03f, .05f, .02f, -.03f, .05f), floatArrayOf(1f, .8f, 1f, 1f, .8f)),
-            Harmony("tetrad", "Vierklang", "Vier Töne, bunt", intArrayOf(0, 90, 0, 180, 270),
+            Harmony("tetrad", R.string.harmony_tetrad, R.string.harmony_tetrad_desc, intArrayOf(0, 90, 0, 180, 270),
                 floatArrayOf(0f, .02f, .1f, 0f, 0f), floatArrayOf(1f, 1f, .35f, 1f, 1f)),
         )
         val MOODS = listOf(
-            Mood("pastel", "Pastell", .86f, .08f), Mood("vivid", "Kräftig", .77f, .15f),
-            Mood("neon", "Neon", .77f, .3f), Mood("muted", "Gedämpft", .72f, .06f),
+            Mood("pastel", R.string.mood_pastel, .86f, .08f), Mood("vivid", R.string.mood_vivid, .77f, .15f),
+            Mood("neon", R.string.mood_neon, .77f, .3f), Mood("muted", R.string.mood_muted, .72f, .06f),
         )
         val IDEAS = listOf(
-            PaletteIdea("Abendrot", 45f, 1, 1), PaletteIdea("Ozean", 225f, 1, 0), PaletteIdea("Nordlicht", 165f, 3, 1),
-            PaletteIdea("Bonbon", 350f, 4, 0), PaletteIdea("Lagerfeuer", 55f, 0, 2), PaletteIdea("Synthwave", 340f, 2, 2),
-            PaletteIdea("Lavendel", 300f, 0, 0), PaletteIdea("Salbei", 140f, 1, 3), PaletteIdea("Konfetti", 25f, 5, 1),
+            PaletteIdea(R.string.idea_sunset, 45f, 1, 1), PaletteIdea(R.string.idea_ocean, 225f, 1, 0), PaletteIdea(R.string.idea_aurora, 165f, 3, 1),
+            PaletteIdea(R.string.idea_candy, 350f, 4, 0), PaletteIdea(R.string.idea_campfire, 55f, 0, 2), PaletteIdea(R.string.idea_synthwave, 340f, 2, 2),
+            PaletteIdea(R.string.idea_lavender, 300f, 0, 0), PaletteIdea(R.string.idea_sage, 140f, 1, 3), PaletteIdea(R.string.idea_confetti, 25f, 5, 1),
         )
 
         fun fromJson(o: JSONObject): PaletteRecipe {
@@ -178,12 +178,12 @@ data class CustomPalette(
         .put("recipe", recipe.toJson())
 
     companion object {
-        const val MAX_NAME = 24
+        const val MAX_NAME = 40
 
         fun fromJson(o: JSONObject): CustomPalette? = runCatching {
             val c = o.getJSONArray("colors")
             require(c.length() == 5)
-            CustomPalette(o.getInt("id"), o.optString("name").ifBlank { "Meine Palette" }, o.optInt("active", 1) == 1,
+            CustomPalette(o.getInt("id"), o.optString("name"), o.optInt("active", 1) == 1,
                 PaletteRecipe.fromJson(o.optJSONObject("recipe") ?: JSONObject()),
                 IntArray(5) { Color.parseColor(c.getString(it)) })
         }.getOrNull()
