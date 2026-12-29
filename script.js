@@ -181,13 +181,13 @@ class Settings {
     // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
     // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock"
     #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false };
-    // Uhr-Stil „Planeten“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js,
+    // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
     #planet = { focus: "earth", motion: "charging" };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Planeten", "Orbit"]; // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
+    #fonts = ["Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Himmelskörper", "Orbit"]; // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
     #bento = { layout: "duo", boxes: {} }; // boxes: je Layout die Inhalte, die per Wischen gewählt wurden
 
     constructor() {
@@ -1998,7 +1998,7 @@ class WorldMapClock {
 }
 
 /**
- * Planeten: ein Himmelskörper groß im Bild. Jupiter, Saturn und Neptun zeichnet src/solar/portrait.js, sie bewegen
+ * Himmelskörper: einer davon groß im Bild. Jupiter, Saturn und Neptun zeichnet src/solar/portrait.js, sie bewegen
  * sich je nach Einstellung immer oder nur beim Laden. Voreingestellt ist die Erde, die diese Klasse selbst zeichnet:
  * der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
  * mit Atmosphäre, dahinter Sterne, Sonne und Mond (echte Stellung und Phase). Tag und Nacht folgen dem echten Sonnenstand (wie bei der
@@ -2474,7 +2474,7 @@ class EarthClock {
                 this.draw();
                 this.wake();
             } catch (e) {
-                console.warn("Planeten: WebGL nicht verfügbar", e);
+                console.warn("Himmelskörper: WebGL nicht verfügbar", e);
             }
             return;
         }

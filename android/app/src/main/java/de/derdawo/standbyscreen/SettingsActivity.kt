@@ -173,7 +173,7 @@ class SettingsActivity : Activity() {
         PAGE_BENTO -> "Bento"
         PAGE_WEATHER -> "Himmel"
         PAGE_WORLDMAP -> "Weltkarte"
-        PAGE_EARTH -> "Planeten"
+        PAGE_EARTH -> "Himmelskörper"
         PAGE_ORBIT -> "Orbit"
         PAGE_ORBIT_FOCUS -> "Im Fokus"
         PAGE_COLORS -> "Farben"
@@ -303,7 +303,7 @@ class SettingsActivity : Activity() {
                 if (mapLocationOn()) "Mit Standort" else "Zeitzone markiert") { open(PAGE_WORLDMAP) })
             addView(ui.navRow(R.drawable.ic_moon, "Himmel",
                 if (weatherStyleOn()) "Mit Standort und Wetter" else "Ohne Standort") { open(PAGE_WEATHER) })
-            addView(ui.navRow(R.drawable.ic_globe, "Planeten",
+            addView(ui.navRow(R.drawable.ic_globe, "Himmelskörper",
                 orbitLabel(DisplaySettings.PLANET_FOCUS, clock.planetFocus) + when {
                     clock.planetFocus != "earth" -> ""
                     earthLocationOn() -> " · mit Standort"
@@ -391,7 +391,7 @@ class SettingsActivity : Activity() {
             "Ist es aus, wird stattdessen der Streifen deiner Zeitzone hervorgehoben.")
     }
 
-    /** Planeten: welcher zu sehen ist. Die Erde zeigt auf Wunsch den eigenen Standort, unabhängig von der Weltkarte, die anderen bewegen sich. */
+    /** Himmelskörper: welcher zu sehen ist. Die Erde zeigt auf Wunsch den eigenen Standort, unabhängig von der Weltkarte, die anderen bewegen sich. */
     private fun buildEarth() {
         fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, description: String? = null, onPick: (String) -> Unit) =
             ui.row(title, orbitLabel(options, current), iconRes = icon, trailingIcon = R.drawable.ic_chevron) {
@@ -401,9 +401,9 @@ class SettingsActivity : Activity() {
         group("Ansicht") {
             addView(choice("Im Fokus", R.drawable.ic_globe, DisplaySettings.PLANET_FOCUS, clock.planetFocus) { clock.planetFocus = it })
             if (!earth) addView(choice("Bewegung", R.drawable.ic_timer, DisplaySettings.PLANET_MOTION, clock.planetMotion,
-                "Bewegte Planeten brauchen mehr Strom. Ohne Bewegung steht das Bild still.") { clock.planetMotion = it })
+                "Bewegung braucht mehr Strom. Ohne Bewegung steht das Bild still.") { clock.planetMotion = it })
         }
-        note("Im Standby drehst du den Planeten mit dem Finger und zoomst mit zwei Fingern. Nach ein paar Sekunden geht es von selbst zurück. " +
+        note("Im Standby drehst du den Himmelskörper mit dem Finger und zoomst mit zwei Fingern. Nach ein paar Sekunden geht es von selbst zurück. " +
             if (earth) "Zum Wechseln der Uhr wischst du neben der Erde." else "Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
         if (!earth) return
         group("Standort") { addView(ui.row("Standort zeigen", onOff(earthLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {

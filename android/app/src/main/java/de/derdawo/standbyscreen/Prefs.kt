@@ -245,7 +245,7 @@ class DisplaySettings(context: Context) {
         put("planet", (optJSONObject("planet") ?: JSONObject()).put(key, value))
     }
 
-    /** Stil „Planeten“: welcher Himmelskörper zu sehen ist, siehe [PLANET_FOCUS]. */
+    /** Stil „Himmelskörper“: welcher Himmelskörper zu sehen ist, siehe [PLANET_FOCUS]. */
     var planetFocus: String
         get() = planet("focus", PLANET_FOCUS)
         set(v) = setPlanet("focus", v)
@@ -374,10 +374,10 @@ class DisplaySettings(context: Context) {
          * (null = eigene Vorschau-Grafik statt Schrift). Die analoge Uhr hat den Platz von Kenia
          * übernommen, Bento den des Kalenders (davor Six Caps) und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
-         * kam als fünfter Stil dazu, die „Galerie“ als sechster (steckt jetzt in Bento, ihr Platz bleibt als null frei), der Himmel (früher „Wetter“) als siebter, „Planeten“ (früher „Erde“) als achter,
+         * kam als fünfter Stil dazu, die „Galerie“ als sechster (steckt jetzt in Bento, ihr Platz bleibt als null frei), der Himmel (früher „Wetter“) als siebter, „Himmelskörper“ (früher „Erde“) als achter,
          * „Orbit“ als neunter.
          */
-        val FONTS: List<String?> = listOf("Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Planeten", "Orbit")
+        val FONTS: List<String?> = listOf("Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Himmelskörper", "Orbit")
         val FONT_FILES = listOf(
             "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null, null
         )
@@ -408,7 +408,7 @@ class DisplaySettings(context: Context) {
         val ORBIT_SPEEDS = listOf("fast" to "Schnell", "medium" to "Mittel", "slow" to "Langsam")
         val ORBIT_COLORS = listOf("planets" to "Planeten", "clock" to "Uhrfarben")
 
-        /** Auswahl für den Stil „Planeten“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */
+        /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */
         val PLANET_FOCUS = listOf("earth" to "Erde", "jupiter" to "Jupiter", "saturn" to "Saturn", "neptune" to "Neptun")
         val PLANET_MOTION = listOf("charging" to "Nur beim Laden", "always" to "Immer", "off" to "Aus")
 
