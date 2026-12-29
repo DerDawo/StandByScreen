@@ -43,6 +43,7 @@ class SettingsActivity : Activity() {
         const val PAGE_WORLDMAP = "worldmap"
         const val PAGE_EARTH = "earth"
         const val PAGE_ORBIT = "orbit"
+        const val PAGE_ORBIT_FOCUS = "orbit_focus"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
@@ -174,6 +175,7 @@ class SettingsActivity : Activity() {
         PAGE_WORLDMAP -> "Weltkarte"
         PAGE_EARTH -> "Planeten"
         PAGE_ORBIT -> "Orbit"
+        PAGE_ORBIT_FOCUS -> "Im Fokus"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
         PAGE_AUTOMATIC -> "Automatisch starten"
@@ -194,6 +196,7 @@ class SettingsActivity : Activity() {
             PAGE_WORLDMAP -> buildWorldmap()
             PAGE_EARTH -> buildEarth()
             PAGE_ORBIT -> buildOrbit()
+            PAGE_ORBIT_FOCUS -> buildOrbitFocus()
             PAGE_COLORS -> buildColors()
             PAGE_DIM -> buildDim()
             PAGE_AUTOMATIC -> buildAutomatic()
@@ -416,16 +419,14 @@ class SettingsActivity : Activity() {
 
     /** Orbit: Aussehen des Sonnensystems und eigener Schalter fürs Wetter. */
     private fun buildOrbit() {
-        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, description: String? = null, onPick: (String) -> Unit) =
+        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) =
             ui.row(title, orbitLabel(options, current), iconRes = icon, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose(title, options, current, description) { onPick(it); build() }
+                ui.choose(title, options, current) { onPick(it); build() }
             }
         group("Kamera") {
-            addView(choice("Im Fokus", R.drawable.ic_location, DisplaySettings.ORBIT_FOCUS, clock.orbitFocus,
-                "„Rotierend“ fliegt nacheinander alle Planeten an. Wie oft, stellst du danach unter „Wechsel“ ein.") { clock.orbitFocus = it })
-            if (clock.orbitFocus == "rotate") addView(choice("Wechsel", R.drawable.ic_rotate, DisplaySettings.ORBIT_EVERY, clock.orbitEvery,
-                "Los geht es beim ganzen Sonnensystem, dann von Merkur bis Pluto und wieder von vorn. " +
-                    "Eine Runde dauert 10 Minuten, 50 Minuten oder 2,5 Stunden.") { clock.orbitEvery = it })
+            val focus = orbitLabel(DisplaySettings.ORBIT_FOCUS, clock.orbitFocus)
+            addView(ui.navRow(R.drawable.ic_location, "Im Fokus",
+                if (clock.orbitFocus == "rotate") "$focus · ${orbitLabel(DisplaySettings.ORBIT_EVERY, clock.orbitEvery)}" else focus) { open(PAGE_ORBIT_FOCUS) })
             addView(choice("Blickwinkel", R.drawable.ic_eye, DisplaySettings.ORBIT_VIEWS, clock.orbitView) { clock.orbitView = it })
         }
         group("Aussehen") {
@@ -448,6 +449,39 @@ class SettingsActivity : Activity() {
         note("Zeigt oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, " +
             "die Wetterdaten kommen von Open-Meteo.")
         add(ui.textButton("Aussehen auf Standard zurücksetzen") { clock.resetOrbit(); build() }, resetLp())
+    }
+
+    /** Orbit › Im Fokus: Ziel der Kamera. „Wechsel“ ist nur bei „Rotierend“ zu sehen. */
+    private fun buildOrbitFocus() {
+        /** Zeilen mit Auswahlpunkt; Listen mit derselben [radios]-Sammlung schließen sich gegenseitig aus. */
+        fun LinearLayout.choices(options: List<Pair<String, String>>, current: String, radios: MutableMap<String, android.widget.RadioButton>, onPick: (String) -> Unit) =
+            options.forEach { (key, label) ->
+                val radio = ui.radio(key == current)
+                radios[key] = radio
+                addView(ui.choiceRow(label, radio) {
+                    radios.forEach { (k, r) -> r.isChecked = k == key }
+                    onPick(key)
+                })
+            }
+        val every = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (clock.orbitFocus == "rotate") View.VISIBLE else View.GONE
+            addView(ui.groupTitle("Wechsel"))
+            addView(ui.card().apply {
+                choices(DisplaySettings.ORBIT_EVERY, clock.orbitEvery, mutableMapOf()) { clock.orbitEvery = it }
+            }, ui.lp())
+            addView(ui.note("Los geht es beim ganzen Sonnensystem, dann von Merkur bis Pluto und wieder von vorn."))
+        }
+        val focusRadios = mutableMapOf<String, android.widget.RadioButton>()
+        val pickFocus = { key: String ->
+            clock.orbitFocus = key
+            android.transition.TransitionManager.beginDelayedTransition(content)
+            every.visibility = if (key == "rotate") View.VISIBLE else View.GONE
+        }
+        val (modes, planets) = DisplaySettings.ORBIT_FOCUS.partition { it.first == "system" || it.first == "rotate" }
+        group(null) { choices(modes, clock.orbitFocus, focusRadios, pickFocus) }
+        add(every)
+        group("Fester Planet") { choices(planets, clock.orbitFocus, focusRadios, pickFocus) }
     }
 
     /** Fotos für die Diashow in Bento (#49), über den System-Fotopicker. */
