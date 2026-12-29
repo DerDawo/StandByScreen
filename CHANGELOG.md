@@ -7,6 +7,14 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Bento:** Auch bei den Layouts zeigt jetzt ein Auswahlpunkt vor jedem Namen, was gewählt ist. Alle
+  anderen sind ausgegraut (kommt mit dem App-Update).
+
+---
+
 ## Build 275
 
 *29. Dezember 2026 · Version 1.0.0-dev.275*
