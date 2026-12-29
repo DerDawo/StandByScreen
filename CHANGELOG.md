@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 272
+
+*29. Dezember 2026 · Version 1.0.0-dev.272*
 
 ### Neu
 - **Himmelskörper:** Venus, Uranus und Pluto sind dazugekommen, jetzt sind alle da. Unter den
