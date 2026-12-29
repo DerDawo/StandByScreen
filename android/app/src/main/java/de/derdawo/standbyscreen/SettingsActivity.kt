@@ -225,20 +225,20 @@ class SettingsActivity : Activity() {
     /**
      * Zeile einer Auswahl mit Vorschau (Uhr-Stile, Farbpaletten, Bento-Layouts): Häkchen, Name und
      * rechts eine Vorschau in immer derselben Fläche, damit alle Listen gleich aussehen. Kann nur
-     * eins gewählt sein ([single]), entfällt das Häkchen und der gewählte Name ist hervorgehoben; mit [radio] steht davor ein
-     * Auswahlpunkt und die übrigen Zeilen sind ausgegraut. Mit [onEdit] steht ganz rechts
-     * ein Stift zum Bearbeiten.
+     * eins gewählt sein ([single]), steht statt des Häkchens ein Auswahlpunkt davor, der gewählte Name ist hervorgehoben
+     * und die übrigen sind ausgegraut (ihre Vorschau blendet der Aufrufer ab). Mit [onEdit] steht ganz rechts ein Stift
+     * zum Bearbeiten.
      */
-    private fun previewRow(name: String, on: Boolean, preview: View, single: Boolean = false, radio: Boolean = false, onEdit: (() -> Unit)? = null, onClick: () -> Unit) = LinearLayout(this).apply {
+    private fun previewRow(name: String, on: Boolean, preview: View, single: Boolean = false, onEdit: (() -> Unit)? = null, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = ui.dp(64)
-        setPadding(ui.dp(if (single && !radio) 12 else 8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
+        setPadding(ui.dp(8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
         background = ui.rowRipple()
         isClickable = true
         isFocusable = true
         contentDescription = name + if (on) ", aktiv" else if (single) "" else ", aus"
-        if (!single) addView(CheckBox(this@SettingsActivity).apply {
+        if (single) addView(ui.radio(on)) else addView(CheckBox(this@SettingsActivity).apply {
             isChecked = on
             isClickable = false
             isFocusable = false
@@ -247,9 +247,7 @@ class SettingsActivity : Activity() {
                 intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
             )
         })
-        val faded = radio && !on
-        if (radio) addView(ui.radio(on))
-        if (faded) preview.alpha = .45f
+        val faded = single && !on
         addView(ui.text(name, 15f, if (single && on) Ui.ACCENT_TEXT else if (faded) Ui.TEXT_DIM else Ui.TEXT, bold = single && on).apply { if (faded) alpha = .7f },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(8) })
         addView(preview, LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H)))
@@ -439,7 +437,8 @@ class SettingsActivity : Activity() {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 background = ui.rounded(0xFF000000.toInt(), 8)
                 clipToOutline = true
-            }, single = true, radio = true) {
+                if (key != clock.planetFocus) alpha = .45f
+            }, single = true) {
             clock.planetFocus = key
             build()
         }
