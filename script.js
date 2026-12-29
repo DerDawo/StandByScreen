@@ -177,8 +177,9 @@ class Settings {
         ["#ff0a54dd", "#ff477edd", "#ff5c8add", "#ff7096dd", "#ff85a1dd"], //pink
         ["#ffee70dd", "#ffec5cdd", "#ffe747dd", "#ffe433dd", "#ffdd1fdd"] //yellow
     ]
-    // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js, colors "planets" oder "clock"
-    #orbit = { view: "tilted", focus: "system", tail: "short", speed: "fast", colors: "planets", names: false };
+    // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
+    // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock"
+    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
@@ -336,9 +337,10 @@ class Settings {
             this.activeFonts = this.fonts.map((f, i) => !f ? 0 : i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
         }
         if (data.orbit && typeof data.orbit === "object") {
-            const { view, focus, tail, speed, colors, names } = data.orbit;
+            const { view, focus, every, tail, speed, colors, names } = data.orbit;
             if (Object.hasOwn(VIEWS, view)) this.orbit.view = view;
-            if (FOCUS.includes(focus)) this.orbit.focus = focus;
+            if (focus === "rotate" || FOCUS.includes(focus)) this.orbit.focus = focus;
+            if ([1, 5, 15].includes(Number(every))) this.orbit.every = Number(every);
             if (Object.hasOwn(TAILS, tail)) this.orbit.tail = tail;
             if (Object.hasOwn(SPEEDS, speed)) this.orbit.speed = speed;
             if (colors === "planets" || colors === "clock") this.orbit.colors = colors;
@@ -2542,7 +2544,8 @@ class EarthClock {
  * Orbit: das Sonnensystem fliegt durchs Weltall, die Planeten ziehen Schweife hinter sich her
  * (src/solar/solar.js). Oben rechts die Uhr, links Wetter, Datum und Musikplayer. In der Mitte dreht
  * ein Finger die Ansicht, zwei Finger zoomen überall, Antippen fliegt zu einem Planeten. Nach ein paar
- * Sekunden Ruhe geht es von selbst zurück, zum ganzen System oder zum gewählten Planeten. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
+ * Sekunden Ruhe geht es von selbst zurück, zum ganzen System oder zum gewählten Planeten. Rotierend
+ * wechselt dieses Ziel von selbst, reihum durchs ganze System. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
  */
 class OrbitClock {
     static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -2565,6 +2568,7 @@ class OrbitClock {
         this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
         const { view, focus, tail, speed, names } = settings.orbit;
         this.scene = new SolarScene(this.element.querySelector(".or-space"), { view, focus, tail, speed });
+        this.since = OrbitClock.#minute(new Date()); // ab hier zählt die Rotation
         this.names = names ? PLANETS.map(p => {
             const label = document.createElement("span");
             label.textContent = p.name;
@@ -2616,6 +2620,18 @@ class OrbitClock {
         }
         this.#updateDate(now);
         this.#showWeather();
+        if (settings.orbit.focus === "rotate") this.#rotate(now);
+    }
+
+    static #minute(d) { return Math.floor(d.getTime() / 60000); }
+
+    /**
+     * Reihum: ganzes System, Merkur bis Pluto, dann von vorn. Losfliegen macht die Szene selbst, sobald
+     * eine Weile kein Finger im Spiel war.
+     */
+    #rotate(now) {
+        const n = FOCUS.length, stops = Math.floor((OrbitClock.#minute(now) - this.since) / settings.orbit.every);
+        this.scene.focus = ((stops % n) + n) % n - 1; // -1 = ganzes System
     }
 
     #updateDate(d) {
