@@ -7,9 +7,7 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Build 284
-
-*29. Dezember 2026 · Version 1.0.0-dev.284*
+## Nächster Build
 
 ### Neu
 - **Sprachen:** Lumo spricht jetzt auch Englisch und richtet sich nach der Sprache deines Handys.
@@ -17,6 +15,12 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
   App-Update).
 - **Uhrzeit-Format:** Wähle zwischen 24 Stunden, 12 Stunden oder „Wie im Handy“, für alle Uhren und
   Widgets (kommt mit dem App-Update).
+
+---
+
+## Build 284
+
+*29. Dezember 2026 · Version 1.0.0-dev.284*
 
 ### Verbessert
 - **Digital:** Die beiden Balken am Rand bestehen jetzt aus Segmenten mit spitzen Enden, passend zu

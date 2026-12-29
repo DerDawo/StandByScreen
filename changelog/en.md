@@ -13,6 +13,12 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 - **Time format:** Choose between 24 hours, 12 hours or the same as your phone, for all clocks and
   widgets (with the app update).
 
+---
+
+## Build 284
+
+*2026-12-29 · 1.0.0-dev.284*
+
 ### Improved
 - **Digital:** The two bars at the edge are now made of segments with pointed ends, matching the
   digits. Instead of running through, a new one fades in every minute on the outside and every
