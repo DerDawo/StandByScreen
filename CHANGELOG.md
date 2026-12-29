@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 256
+
+*29. Dezember 2026 · Version 1.0.0-dev.256*
 
 ### Verbessert
 - **Orbit:** „Wechsel“ steht jetzt auf der Seite „Im Fokus“ und ist nur zu sehen, wenn
