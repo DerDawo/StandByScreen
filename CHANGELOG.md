@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 281
+
+*29. Dezember 2026 · Version 1.0.0-dev.281*
 
 ### Neu
 - **Favoritenuhr:** Unter „Automatisch starten“ legst du fest, welche Uhr bei jedem automatischen Start
