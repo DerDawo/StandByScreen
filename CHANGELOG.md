@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 269
+
+*29. Dezember 2026 · Version 1.0.0-dev.269*
 
 ### Neu
 - **Himmelskörper:** Unter „Im Fokus“ gibt es jetzt auch Sonne, Merkur, Mond und Mars (kommt mit
