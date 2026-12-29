@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 260
+
+*29. Dezember 2026 · Version 1.0.0-dev.260*
 
 ### Neu
 - **Planeten:** Aus „Erde“ wird „Planeten“. Unter „Im Fokus“ wählst du neben der Erde jetzt auch
