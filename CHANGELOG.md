@@ -7,6 +7,15 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Orbit:** „Wechsel“ steht jetzt auf der Seite „Im Fokus“ und ist nur zu sehen, wenn
+  „Rotierend“ gewählt ist. Die Planeten stehen dort unter „Fester Planet“ (kommt mit dem
+  App-Update).
+
+---
+
 ## Build 253
 
 *29. Dezember 2026 · Version 1.0.0-dev.253*

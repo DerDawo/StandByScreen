@@ -219,6 +219,17 @@ class Ui(private val a: Activity) {
         }
     }
 
+    /** Auswahlpunkt für [choiceRow], schaltet nur über die Zeile. */
+    fun radio(checked: Boolean) = android.widget.RadioButton(a).apply {
+        isChecked = checked
+        isClickable = false
+        isFocusable = false
+        buttonTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(ACCENT_TEXT, TEXT_DIM)
+        )
+    }
+
     /** Zeile der Auswahlseite: Text links, Radio rechts, ganze Zeile antippbar. */
     fun choiceRow(label: String, radio: View, onClick: () -> Unit) = baseRow().apply {
         addView(text(label, 15f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

@@ -2,7 +2,6 @@ package de.derdawo.standbyscreen
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.ViewGroup
@@ -55,15 +54,7 @@ class ChoiceActivity : Activity() {
         val radios = ArrayList<RadioButton>()
         val list = ui.card()
         labels.forEachIndexed { i, label ->
-            val radio = RadioButton(this).apply {
-                isChecked = i == selected
-                isClickable = false
-                isFocusable = false
-                buttonTintList = ColorStateList(
-                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                    intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
-                )
-            }
+            val radio = ui.radio(i == selected)
             radios += radio
             list.addView(ui.choiceRow(label, radio) {
                 if (i == selected) return@choiceRow
