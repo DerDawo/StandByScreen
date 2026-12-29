@@ -701,6 +701,21 @@ class SettingsActivity : Activity() {
                 build()
             })
         }
+        group("Welche Uhr") {
+            val styles = clock.styles
+            val options = listOf(Prefs.NO_FAVORITE to "Zuletzt gezeigte") +
+                DisplaySettings.FONTS.mapIndexedNotNull { i, name -> if (name != null && styles[i]) i to name else null }
+            val favorite = clock.favoriteOrNone(prefs.favoriteStyle)
+            addView(ui.row("Favoritenuhr", options.first { it.first == favorite }.second, enabled = auto,
+                iconRes = R.drawable.ic_style, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose("Favoritenuhr", options, favorite,
+                    "Mit dieser Uhr beginnt jeder automatische Start. Wischen kannst du danach trotzdem. " +
+                        "Zur Wahl stehen die Stile, die unter „Uhr-Stile“ eingeschaltet sind.") {
+                    prefs.favoriteStyle = it
+                    build()
+                }
+            })
+        }
         group("Wann starten") {
             addView(ui.row("Beim Laden", label(CHARGING_OPTIONS, prefs.allowWiredCharging), enabled = auto,
                 iconRes = R.drawable.ic_plug, trailingIcon = R.drawable.ic_chevron) {

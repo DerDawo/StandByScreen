@@ -95,6 +95,8 @@ class StandbyActivity : Activity() {
             ) { closeByUser() }
         }
         startedAutomaticallyNow = startedAutomatically
+        // Nicht bei Neuaufbau (z. B. Konfigurationswechsel): da kann schon gewischt worden sein
+        if (startedAutomatically && savedInstanceState == null) applyFavoriteStyle()
         applyWidgetStyle(intent)
 
         if (Build.VERSION.SDK_INT >= 27) {
@@ -338,6 +340,16 @@ class StandbyActivity : Activity() {
         intent.removeExtra(WidgetClock.EXTRA_STYLE)
         if (!clock.styles[style]) clock.styles = clock.styles.toMutableList().also { it[style] = true }
         if (clock.fontIndex != style) clock.fontIndex = style
+    }
+
+    /**
+     * Automatischer Start: mit der Favoritenuhr beginnen, falls eine festgelegt ist. Nur in onCreate,
+     * nicht in onNewIntent: Ab Android 15 kommt der automatische Start doppelt an, und der zweite
+     * dürfte eine inzwischen per Wischen gewählte Uhr nicht zurücksetzen.
+     */
+    private fun applyFavoriteStyle() {
+        val favorite = clock.favoriteOrNone(Prefs(this).favoriteStyle)
+        if (favorite != Prefs.NO_FAVORITE && clock.fontIndex != favorite) clock.fontIndex = favorite
     }
 
     override fun onResume() {

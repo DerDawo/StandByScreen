@@ -41,6 +41,15 @@ class Prefs(context: Context) {
         get() = sp.getInt("window_end", 7)
         set(v) = sp.edit().putInt("window_end", v).apply()
 
+    /**
+     * Uhr-Stil (Platz in [DisplaySettings.FONTS]), mit dem jeder automatische Start beginnt,
+     * oder [NO_FAVORITE]: die zuletzt gezeigte Uhr. Ob er noch eingeschaltet ist, prüft
+     * [DisplaySettings.favoriteOrNone].
+     */
+    var favoriteStyle: Int
+        get() = sp.getInt("favorite_style", NO_FAVORITE)
+        set(v) = sp.edit().putInt("favorite_style", v).apply()
+
     /** Liegt die Stunde im Zeitfenster? Über Mitternacht (z. B. 21 bis 7) zählt mit. */
     fun inTimeWindow(hour: Int): Boolean {
         if (!timeWindowEnabled) return true
@@ -100,6 +109,11 @@ class Prefs(context: Context) {
     var notificationAsked: Boolean
         get() = sp.getBoolean("notification_asked", false)
         set(v) = sp.edit().putBoolean("notification_asked", v).apply()
+
+    companion object {
+        /** Kein Favorit: automatisch mit der zuletzt gezeigten Uhr starten. */
+        const val NO_FAVORITE = -1
+    }
 }
 
 /**
@@ -173,6 +187,10 @@ class DisplaySettings(context: Context) {
             return if (list.any { it }) list else FONTS.map { it != null }
         }
         set(v) = edit { put("activeFonts", JSONArray(v.map { if (it) 1 else 0 })) }
+
+    /** [favorite], solange der Stil eingeschaltet ist, sonst [Prefs.NO_FAVORITE]. */
+    fun favoriteOrNone(favorite: Int): Int =
+        if (styles.getOrNull(favorite) == true) favorite else Prefs.NO_FAVORITE
 
     /** Zuletzt im Standby gezeigte Palette (schreibt die Web-App). */
     val paletteId: Int get() = obj().optInt("colorPaletteId", 0)
