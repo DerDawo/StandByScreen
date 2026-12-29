@@ -399,13 +399,19 @@ class SettingsActivity : Activity() {
 
     /** Orbit: Aussehen des Sonnensystems und eigener Schalter fürs Wetter. */
     private fun buildOrbit() {
-        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) =
+        fun choice(title: String, icon: Int, options: List<Pair<String, String>>, current: String, description: String? = null, onPick: (String) -> Unit) =
             ui.row(title, orbitLabel(options, current), iconRes = icon, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose(title, options, current) { onPick(it); build() }
+                ui.choose(title, options, current, description) { onPick(it); build() }
             }
-        group("Sonnensystem") {
-            addView(choice("In der Mitte", R.drawable.ic_location, DisplaySettings.ORBIT_FOCUS, clock.orbitFocus) { clock.orbitFocus = it })
+        group("Kamera") {
+            addView(choice("Im Fokus", R.drawable.ic_location, DisplaySettings.ORBIT_FOCUS, clock.orbitFocus,
+                "„Rotierend“ fliegt nacheinander alle Planeten an. Wie oft, stellst du danach unter „Wechsel“ ein.") { clock.orbitFocus = it })
+            if (clock.orbitFocus == "rotate") addView(choice("Wechsel", R.drawable.ic_rotate, DisplaySettings.ORBIT_EVERY, clock.orbitEvery,
+                "Los geht es beim ganzen Sonnensystem, dann von Merkur bis Pluto und wieder von vorn. " +
+                    "Eine Runde dauert 10 Minuten, 50 Minuten oder 2,5 Stunden.") { clock.orbitEvery = it })
             addView(choice("Blickwinkel", R.drawable.ic_eye, DisplaySettings.ORBIT_VIEWS, clock.orbitView) { clock.orbitView = it })
+        }
+        group("Aussehen") {
             addView(choice("Schweif", R.drawable.ic_orbit, DisplaySettings.ORBIT_TAILS, clock.orbitTail) { clock.orbitTail = it })
             if (clock.orbitTail != "none") addView(choice("Schweiffarbe", R.drawable.ic_palette, DisplaySettings.ORBIT_COLORS, clock.orbitColors) { clock.orbitColors = it })
             addView(choice("Flug durchs All", R.drawable.ic_timer, DisplaySettings.ORBIT_SPEEDS, clock.orbitSpeed) { clock.orbitSpeed = it })
@@ -414,7 +420,7 @@ class SettingsActivity : Activity() {
             })
         }
         note("Im Standby drehst du das Sonnensystem in der Mitte mit dem Finger und zoomst mit zwei Fingern. " +
-            "Tippst du einen Planeten an, fliegst du hin. Nach einer Weile geht es zurück zu dem, was du unter „In der Mitte“ gewählt hast. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
+            "Tippst du einen Planeten an, fliegst du hin. Nach einer Weile geht es zurück zu dem, was du unter „Im Fokus“ gewählt hast. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
         group("Wetter") { addView(ui.row("Wetter anzeigen", onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Wetter anzeigen", ON_OFF, orbitWeatherOn()) { on ->
                 prefs.orbitWeatherEnabled = on

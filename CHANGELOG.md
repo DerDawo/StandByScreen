@@ -7,6 +7,19 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Orbit:** Mit „Rotierend“ fliegt die Uhr von selbst reihum: vom ganzen Sonnensystem über
+  Merkur bis Pluto und wieder von vorn. Unter „Wechsel“ wählst du, ob es jede Minute, alle 5
+  oder alle 15 Minuten weitergeht (kommt mit dem App-Update).
+
+### Verbessert
+- **Orbit:** Die Einstellung „In der Mitte“ heißt jetzt „Im Fokus“ und steht mit dem
+  Blickwinkel unter „Kamera“.
+
+---
+
 ## Build 250
 
 *27. Dezember 2026 · Version 1.0.0-dev.250*
