@@ -2,6 +2,7 @@ import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
 import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
+import { PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -180,10 +181,13 @@ class Settings {
     // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
     // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock"
     #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false };
+    // Uhr-Stil „Planeten“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js,
+    // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
+    #planet = { focus: "earth", motion: "charging" };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Erde", "Orbit"]; // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
+    #fonts = ["Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Planeten", "Orbit"]; // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
     #bento = { layout: "duo", boxes: {} }; // boxes: je Layout die Inhalte, die per Wischen gewählt wurden
 
     constructor() {
@@ -209,6 +213,7 @@ class Settings {
         this.activeFonts = this.fonts.map(f => f ? 1 : 0); // alle Uhr-Stile im Wischen
         this.bento = structuredClone(this.#bento);
         this.orbit = { ...this.#orbit };
+        this.planet = { ...this.#planet };
         this.load();
     }
 
@@ -232,6 +237,7 @@ class Settings {
             activeFonts: this.activeFonts,
             bento: this.bento,
             orbit: this.orbit,
+            planet: this.planet,
         };
     }
 
@@ -345,6 +351,11 @@ class Settings {
             if (Object.hasOwn(SPEEDS, speed)) this.orbit.speed = speed;
             if (colors === "planets" || colors === "clock") this.orbit.colors = colors;
             this.orbit.names = bool(names, this.orbit.names);
+        }
+        if (data.planet && typeof data.planet === "object") {
+            const { focus, motion } = data.planet;
+            if (focus === "earth" || Object.hasOwn(PORTRAITS, focus)) this.planet.focus = focus;
+            if (["charging", "always", "off"].includes(motion)) this.planet.motion = motion;
         }
     }
 
@@ -534,6 +545,7 @@ class FontSlider {
         analog_clock.wake();
         loadbar_clock.wake();
         bento_clock.wake();
+        earth_clock.wake();
         orbit_clock.wake();
     }
 
@@ -598,6 +610,7 @@ class FontSlider {
         analog_clock.wake();
         loadbar_clock.wake();
         bento_clock.wake();
+        earth_clock.wake();
         orbit_clock.wake();
         sky_clock.draw();
     }
@@ -1985,7 +1998,9 @@ class WorldMapClock {
 }
 
 /**
- * Erde: der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
+ * Planeten: ein Himmelskörper groß im Bild. Jupiter, Saturn und Neptun zeichnet src/solar/portrait.js, sie bewegen
+ * sich je nach Einstellung immer oder nur beim Laden. Voreingestellt ist die Erde, die diese Klasse selbst zeichnet:
+ * der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
  * mit Atmosphäre, dahinter Sterne, Sonne und Mond (echte Stellung und Phase). Tag und Nacht folgen dem echten Sonnenstand (wie bei der
  * Weltkarte), auf der Nachtseite leuchten die Städte. Mit Standort (nur ungefähr und nur, wenn in
  * der App erlaubt) dreht sich die Kugel dorthin und zeigt ihn als Punkt in der Akzentfarbe, sonst
@@ -1998,6 +2013,7 @@ class EarthClock {
     static #SPIN_MS = 2400;
     static #HOME_MS = 1800;
     static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen oder Zoomen stehen
+    static #TURN_AREA = [0.2, 0.8]; // Teil der Breite, in dem ein Finger einen Planeten dreht (nicht bei der Erde)
     static #ZOOM = [0.6, 2.2]; // ganz draußen ist die ganze Kugel zu sehen, ganz drinnen etwa ein Kontinent
     // Lichter und Wolken sind reine Helligkeit: ein Kanal reicht und spart Speicher
     static #TEXTURES = [
@@ -2011,6 +2027,10 @@ class EarthClock {
         { name: "skyNear", turn: 0.62, zoom: 0.3 },
     ];
     static #R = Math.PI / 180;
+    // Wie bei Orbit: ~33 Bilder pro Sekunde reichen, abgedunkelt noch weniger
+    static #FRAME_MS = 30;
+    static #DIMMED_FRAME_MS = 66;
+    static #SCALES = [2, 1.5, 1.15]; // höchstens so viele Bildpunkte je CSS-Pixel, schafft das Gerät es nicht, eine Stufe weniger
 
     static #VERTEX = `#version 300 es
         in vec2 p;
@@ -2172,6 +2192,16 @@ class EarthClock {
         this.gl = null;
         this.turn = { lon: 0, lat: 0 }; // Grad, um die die Kugel aus der Ausgangslage gedreht ist
         this.zoom = 1;
+        const { focus } = settings.planet;
+        this.portrait = focus === "earth" ? null : new PortraitScene(this.canvas, focus);
+        this.element.classList.toggle("portrait", !!this.portrait);
+        this.time = 40; // Sekunden, die sich die Szene schon bewegt hat
+        this.drawnAt = 0;
+        this.running = false;
+        this.charging = false;
+        this.slow = 0; // Bilder in Folge, die zu lange gebraucht haben
+        this.scaleStep = 0;
+        this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
         const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
         this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
@@ -2181,6 +2211,7 @@ class EarthClock {
         this.element.addEventListener("click", this.clockClicked.bind(this));
         window.addEventListener("resize", () => this.draw());
         document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
+        this.calm.addEventListener("change", () => this.wake());
         // Android kann den Grafikspeicher zurückfordern: danach neu aufbauen
         this.canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); this.gl = null; });
         this.canvas.addEventListener("webglcontextrestored", () => this.#load());
@@ -2198,6 +2229,7 @@ class EarthClock {
         this.ready.then(() => {
             this.element.classList.add("shown");
             if (!this.gl) { this.element.classList.add("landed"); return; }
+            this.wake();
             const visible = font_slider.fontIds[font_slider.currentIndex] === EARTH_INDEX;
             if (visible) this.#spinIn(); else { this.draw(); this.element.classList.add("landed"); }
         });
@@ -2212,6 +2244,47 @@ class EarthClock {
         this.#updateLocation();
         this.#updateDate(now);
         this.draw(now);
+        if (this.portrait) readBattery(info => { this.charging = !info || !!info.charging; this.wake(); });
+    }
+
+    // ---- Bewegung (nicht bei der Erde) ----
+
+    isVisible() {
+        if (document.hidden || !this.gl) return false;
+        if (font_slider.isDragging) return font_slider.fontIds.includes(EARTH_INDEX);
+        return font_slider.fontIds[font_slider.currentIndex] === EARTH_INDEX;
+    }
+
+    get moving() {
+        const { motion } = settings.planet;
+        return !!this.portrait && !this.calm.matches && (motion === "always" || (motion === "charging" && this.charging));
+    }
+
+    /** Läuft nur, solange der Stil zu sehen ist und sich bewegen darf, sonst bleibt es bei einem Bild pro Minute. */
+    wake() {
+        if (this.running || !this.moving || !this.isVisible()) return;
+        this.running = true;
+        this.slow = 0;
+        this.drawnAt = performance.now(); // die Pause zählt nicht als Bewegung
+        let last = 0;
+        const frame = now => {
+            if (!this.moving || !this.isVisible()) { this.running = false; this.draw(); return; }
+            const pause = timeout_overlay.isVisible ? EarthClock.#DIMMED_FRAME_MS : EarthClock.#FRAME_MS;
+            // Beim Drehen zeichnet schon der Finger
+            if (performance.now() - this.drawnAt > pause / 2) this.draw();
+            if (last) this.#watchSpeed(now - last, pause);
+            last = now;
+            setTimeout(() => requestAnimationFrame(frame), pause - 8);
+        };
+        requestAnimationFrame(frame);
+    }
+
+    /** Kommt das Gerät dauerhaft nicht mit, wird das Bild gröber statt ruckelig. */
+    #watchSpeed(ms, pause) {
+        this.slow = ms > pause * 1.8 ? this.slow + 1 : Math.max(0, this.slow - 1);
+        if (this.slow < 25 || this.scaleStep === EarthClock.#SCALES.length - 1) return;
+        this.scaleStep++;
+        this.slow = 0;
     }
 
     /**
@@ -2307,6 +2380,9 @@ class EarthClock {
                 moved = false;
                 const { left, top } = el.getBoundingClientRect(), g = this.globe;
                 if (Math.hypot(p.x - left - g.cx, p.y - top - g.cy) > g.radius) return;
+                // Jupiter füllt fast das ganze Bild: am Rand bleibt Platz zum Wischen
+                const [min, max] = EarthClock.#TURN_AREA, share = (p.x - left) / el.clientWidth;
+                if (this.portrait && (share < min || share > max)) return;
             }
             e.stopPropagation(); // sonst wechselt der Uhr-Stil
             cancelAnimationFrame(this.frame);
@@ -2377,6 +2453,10 @@ class EarthClock {
     /** Dreht um eine Fingerbewegung in Pixeln, sodass die Erde am Finger bleibt. */
     #turnBy(dx, dy) {
         const deg = 1 / this.globe.radius / EarthClock.#R, home = this.globe.lat;
+        // Gekippte Planeten drehen sich um ihre eigene Achse, der Finger bewegt sich im Bild
+        const roll = (this.portrait?.roll || 0) * EarthClock.#R, x = dx, y = dy;
+        dx = x * Math.cos(roll) - y * Math.sin(roll);
+        dy = y * Math.cos(roll) + x * Math.sin(roll);
         this.turn = {
             lon: this.turn.lon - dx * deg,
             lat: Math.max(-85, Math.min(85, home + this.turn.lat + dy * deg)) - home,
@@ -2388,6 +2468,16 @@ class EarthClock {
     /** Lädt die Texturen und baut das Programm. Ohne WebGL 2 bleibt die schlichte Kugel aus dem CSS. */
     async #load() {
         const C = EarthClock;
+        if (this.portrait) {
+            try {
+                if (await this.portrait.load()) this.gl = this.portrait.gl;
+                this.draw();
+                this.wake();
+            } catch (e) {
+                console.warn("Planeten: WebGL nicht verfügbar", e);
+            }
+            return;
+        }
         try {
             const images = await Promise.all(C.#TEXTURES.map(async ({ file }) => {
                 const img = new Image();
@@ -2438,6 +2528,7 @@ class EarthClock {
     draw(now = new Date()) {
         const w = this.element.clientWidth, h = this.element.clientHeight;
         if (!w || !h) return; // Uhr-Stil abgewählt
+        if (this.portrait) { this.#drawPortrait(w, h); return; }
         const C = EarthClock, R = C.#R;
         // Kugel ragt vom unteren Rand herein: rund drei Viertel davon sind zu sehen
         const base = Math.min(h * 0.56, w * 0.46), cx = w / 2, radius = base * this.zoom;
@@ -2520,6 +2611,18 @@ class EarthClock {
         gl.uniform3fv(u.skyFov, C.#STARS.map(layer => 0.8 * Math.pow(this.zoom, 1 - layer.zoom)));
         gl.uniform1f(u.star, h * dpr / 22);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    #drawPortrait(w, h) {
+        this.globe = this.portrait.globe(w, h, this.zoom);
+        this.marker.hidden = true;
+        if (!this.gl) return;
+        const now = performance.now(), { running, turn, zoom } = this;
+        // Nach einem Tag von vorn, sonst wird die Zeit für die Grafik zu ungenau
+        if (running) this.time = (this.time + Math.min(100, now - this.drawnAt) / 1000) % 86400;
+        this.drawnAt = now;
+        const scale = Math.min(window.devicePixelRatio || 1, EarthClock.#SCALES[this.scaleStep]);
+        this.portrait.draw({ w, h, scale, turn, zoom, time: this.time, moving: running });
     }
 
     // ---- Farben ----

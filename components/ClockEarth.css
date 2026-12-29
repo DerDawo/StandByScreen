@@ -18,6 +18,21 @@
     overflow: hidden;
 }
 
+/* Andere Planeten: schwarzes All, Schrift auch vor hellen Wolken lesbar */
+#earth.portrait {
+    background: #000;
+}
+
+#earth.portrait .ea-clock .dg {
+    filter: drop-shadow(0 0 1.4dvh rgba(0, 0, 0, .55));
+}
+
+#earth.portrait .ea-date,
+#earth.portrait .ea-media {
+    color: #c6c6ce;
+    text-shadow: 0 0 2dvh #000, 0 0 .8dvh #000;
+}
+
 #earth .ea-globe {
     position: absolute;
     inset: 0;
