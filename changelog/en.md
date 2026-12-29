@@ -4,6 +4,18 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### New
+- **Languages:** Lumo is now also available in Spanish, French, Italian, Portuguese, Dutch,
+  Polish, Czech, Turkish, Russian and Ukrainian (settings and widgets with the app update).
+
+### Improved
+- **Bento:** Long weather descriptions now wrap in wide boxes instead of being cut off at the
+  edge.
+
+---
+
 ## Build 290
 
 *2026-12-29 · 1.0.0-dev.290*

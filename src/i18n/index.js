@@ -7,10 +7,20 @@
  *
  * Neue Texte: Schlüssel in allen Dateien dieses Ordners anlegen, tools/check-i18n.py prüft das.
  */
+import cs from "./cs.js";
 import de from "./de.js";
 import en from "./en.js";
+import es from "./es.js";
+import fr from "./fr.js";
+import it from "./it.js";
+import nl from "./nl.js";
+import pl from "./pl.js";
+import pt from "./pt.js";
+import ru from "./ru.js";
+import tr from "./tr.js";
+import uk from "./uk.js";
 
-const TEXTS = { en, de };
+const TEXTS = { cs, de, en, es, fr, it, nl, pl, pt, ru, tr, uk };
 
 /** {locale, hour24, firstDay (0 = Sonntag), fahrenheit} */
 function fromApp() {
@@ -77,8 +87,13 @@ export const weekday = d => date(d, { weekday: "long" });
 export const month = d => date(d, { month: "long" });
 
 /** Kopf der Kalenderspalten, ab dem ersten Wochentag der Region: „Mo“, „Di“ … */
-export const weekdays = () => [...Array(7).keys()].map(i =>
-    date(new Date(2023, 0, 1 + FIRST_DAY + i), { weekday: "short" }).replace(/\.$/, ""));
+export function weekdays() {
+    const names = style => [...Array(7).keys()].map(i =>
+        date(new Date(2023, 0, 1 + FIRST_DAY + i), { weekday: style }).replace(/\.$/, ""));
+    const short = names("short");
+    // Manche Sprachen kürzen kaum ab („Niedz.“), dann passt nur der Anfangsbuchstabe
+    return short.some(n => n.length > 4) ? names("narrow") : short;
+}
 
 /** Name der Zeitzone, z. B. „MEZ“ */
 export function zoneName(d) {
