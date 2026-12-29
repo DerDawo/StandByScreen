@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 296
+
+*29. Dezember 2026 · Version 1.0.0-dev.296*
 
 ### Neu
 - **Sprachen:** Lumo gibt es jetzt auch auf Japanisch, Koreanisch, Chinesisch, Hindi und Arabisch,
