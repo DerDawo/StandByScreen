@@ -7,6 +7,7 @@
  * Winkel in Grad. Richtungen als [Höhe, Azimut] (Nord 0, Ost 90) oder als Vektor
  * [Ost, Nord, oben]. Längen auf dem Bildschirm in u = 1 % der Bildschirmhöhe.
  */
+import { t } from "../i18n/index.js";
 import { STARS, CONSTELLATIONS } from "./stars.js";
 
 const RAD = Math.PI / 180;
@@ -84,14 +85,14 @@ export function moonOverEarth(time) {
 }
 
 export function moonPhaseName(e) {
-    if (e < 10 || e > 350) return "Neumond";
-    if (e < 80) return "Zunehmende Sichel";
-    if (e < 100) return "Zunehmender Halbmond";
-    if (e < 170) return "Zunehmender Mond";
-    if (e <= 190) return "Vollmond";
-    if (e < 260) return "Abnehmender Mond";
-    if (e < 280) return "Abnehmender Halbmond";
-    return "Abnehmende Sichel";
+    if (e < 10 || e > 350) return t("moonNew");
+    if (e < 80) return t("moonWaxingCrescent");
+    if (e < 100) return t("moonFirstQuarter");
+    if (e < 170) return t("moonWaxingGibbous");
+    if (e <= 190) return t("moonFull");
+    if (e < 260) return t("moonWaningGibbous");
+    if (e < 280) return t("moonLastQuarter");
+    return t("moonWaningCrescent");
 }
 
 const toVector = ([alt, az]) => [cos(alt) * sin(az), cos(alt) * cos(az), sin(alt)];
@@ -302,7 +303,7 @@ function placeConstellations(view, state) {
             const d = horizontal(p, state.sky.lst, state.lat);
             return d[0] > -1 ? view.project(d) : null;
         }));
-        const points = lines.flat(), item = { name: c.name, lines };
+        const points = lines.flat(), item = { name: t(c.id), lines };
         if (PROMINENCE[c.id] && points.every(Boolean)) {
             const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
             const left = Math.min(...xs), right = Math.max(...xs), bottom = Math.max(...ys), x = (left + right) / 2;

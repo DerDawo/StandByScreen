@@ -2,6 +2,7 @@ import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
 import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
+import { t, translatePage, FAHRENHEIT, FIRST_DAY, dateLong, dateShort, dayMonth, dayMonthShort, weekday, weekdays, month, zoneName, shownHour, digits, time, fullHour, percent, duration, ago } from "./src/i18n/index.js";
 import { BODY_ORDER, PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
 
 /**
@@ -187,7 +188,7 @@ class Settings {
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = ["Verspielt", "Analog", "Bento", "Weltkarte", "Digital", null, "Himmel", "Himmelskörper", "Orbit"]; // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
+    #fonts = [0, 1, 2, 3, 4, null, 6, 7, 8].map(i => i === null ? null : t(`style${i}`)); // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
     #bento = { layout: "duo", boxes: {} }; // boxes: je Layout die Inhalte, die per Wischen gewählt wurden
 
     constructor() {
@@ -685,7 +686,7 @@ class Clock {
 
     updateTime() {
         const now = new Date();
-        const hours = String(now.getHours());
+        const hours = String(shownHour(now.getHours()));
         const minutes = String(now.getMinutes());
 
         if (minutes.length == 1) {
@@ -945,10 +946,7 @@ class AnalogClock {
  * darunter der nächste Inhalt. Bewegt wird nur per transform (GPU, ohne Neuzeichnen).
  */
 class BentoClock {
-    static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-    static #WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-    static #NAMES = { clock: "Uhr", calendar: "Kalender", photos: "Fotos", weather: "Wetter", music: "Musik", notes: "Benachrichtigungen", battery: "Akku" };
+    static #NAMES = { clock: t("boxClock"), calendar: t("boxCalendar"), photos: t("boxPhotos"), weather: t("boxWeather"), music: t("boxMusic"), notes: t("boxNotes"), battery: t("boxBattery") };
     static #SLIDE_MS = 260;
     static #HINT_KEY = "standbyscreen-bento-hint";
     static #HINT_MAX = 3; // so oft kommt der Wisch-Hinweis, solange noch nie gewischt wurde
@@ -1068,10 +1066,6 @@ class BentoClock {
         return el;
     }
 
-    static #date(d) {
-        return `${BentoClock.#DAY_NAMES[d.getDay()]}, ${d.getDate()}. ${BentoClock.#MONTHS[d.getMonth()]}`;
-    }
-
     #clock(pane, size) {
         const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
         const colon = `<span class="colon">:</span>`;
@@ -1086,11 +1080,11 @@ class BentoClock {
         pane.update = () => {
             const d = new Date();
             if (this.started) {
-                const hm = String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+                const hm = digits(d);
                 rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
             }
             if (!big) return;
-            date.textContent = BentoClock.#date(d);
+            date.textContent = dateLong(d);
             const w = weather.forBento ? weather.data : null;
             now.hidden = !w;
             if (w) {
@@ -1109,7 +1103,7 @@ class BentoClock {
         const b = this.battery;
         el.hidden = !b;
         if (!b) return;
-        el.innerHTML = `${b.charging ? BentoClock.#BOLT : ""}<i class="be-tube"><i></i></i><span>${b.level} %</span>`;
+        el.innerHTML = `${b.charging ? BentoClock.#BOLT : ""}<i class="be-tube"><i></i></i><span>${percent(b.level)}</span>`;
         el.classList.toggle("low", b.level < 20 && !b.charging);
         el.style.setProperty("--level", b.level / 100);
     }
@@ -1118,23 +1112,22 @@ class BentoClock {
 
     /** Klein: Tagesblatt, breit: diese Woche, groß: der Monat, extrabreit: beides */
     #calendar(pane, size) {
-        const C = BentoClock;
         pane.update = () => {
             const d = new Date(), y = d.getFullYear(), m = d.getMonth(), today = d.toDateString();
-            const day = `<div class="be-day"><span>${C.#DAY_NAMES[d.getDay()]}</span><b>${d.getDate()}</b><small>${C.#MONTHS[m]}</small></div>`;
+            const day = `<div class="be-day"><span>${weekday(d)}</span><b>${d.getDate()}</b><small>${month(d)}</small></div>`;
             if (size === "s") { pane.el.innerHTML = day; return; }
             const week = size === "w";
-            const offset = (new Date(y, m, 1).getDay() + 6) % 7; // Woche beginnt am Montag
-            const first = week ? d.getDate() - (d.getDay() + 6) % 7 : 1 - offset;
+            const offset = (new Date(y, m, 1).getDay() - FIRST_DAY + 7) % 7; // Wochenbeginn je nach Region
+            const first = week ? d.getDate() - (d.getDay() - FIRST_DAY + 7) % 7 : 1 - offset;
             const count = week ? 7 : Math.ceil((offset + new Date(y, m + 1, 0).getDate()) / 7) * 7;
-            let html = C.#WEEKDAYS.map(w => `<div class="wd">${w}</div>`).join("");
+            let html = weekdays().map(w => `<div class="wd">${w}</div>`).join("");
             for (let i = 0; i < count; i++) {
                 const x = new Date(y, m, first + i);
-                const cls = x.toDateString() === today ? "today" : x.getMonth() !== m ? "out" : i % 7 > 4 ? "we" : "";
+                const cls = x.toDateString() === today ? "today" : x.getMonth() !== m ? "out" : x.getDay() % 6 === 0 ? "we" : "";
                 html += `<div class="day ${cls}"><span>${x.getDate()}</span></div>`;
             }
             pane.el.innerHTML = (size === "x" ? day : "")
-                + `<div class="be-month"><div class="be-top"><span>${C.#MONTHS[m]}</span><em>${y}</em></div><div class="be-days">${html}</div></div>`;
+                + `<div class="be-month"><div class="be-top"><span>${month(d)}</span><em>${y}</em></div><div class="be-days">${html}</div></div>`;
         };
         pane.update();
     }
@@ -1142,7 +1135,7 @@ class BentoClock {
     #photos(pane) {
         const show = new BentoPhotos(pane.el, () => this.isVisible(),
             BentoClock.#empty('<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5zM3 16l5-5 4 4 3-3 6 5"/>',
-                "Noch keine Fotos", "In der App unter Uhr‑Stile › Bento hinzufügen"));
+                t("noPhotos"), t("addInApp")));
         pane.wake = () => show.wake();
         pane.destroy = () => show.destroy();
     }
@@ -1152,14 +1145,14 @@ class BentoClock {
             const w = weather.forBento ? weather.data : null;
             if (!w) {
                 pane.el.replaceChildren(weather.forBento
-                    ? BentoClock.#empty(WeatherService.ICONS.cloud, "Kein Wetter", "Gerade nicht verfügbar")
-                    : BentoClock.#empty(WeatherService.ICONS.cloud, "Wetter ist aus", "In der App unter Uhr‑Stile › Bento einschalten"));
+                    ? BentoClock.#empty(WeatherService.ICONS.cloud, t("noWeather"), t("notAvailable"))
+                    : BentoClock.#empty(WeatherService.ICONS.cloud, t("weatherOff"), t("turnOnInApp")));
                 return;
             }
             const minus = WeatherService.minus;
             const svg = (code, day) => `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[WeatherService.describe(code, day)[0]]}</svg>`;
             const text = WeatherService.describe(w.code, w.day !== false)[1];
-            const range = `H ${minus(w.hi)}° T ${minus(w.lo)}°`;
+            const range = `↑ ${minus(w.hi)}° ↓ ${minus(w.lo)}°`;
             pane.el.innerHTML = `<div class="be-temp">${svg(w.code, w.day !== false)}<b>${minus(w.temp)}°</b></div>`
                 + `<small>${size !== "s" && text ? `<span>${text}</span>` : ""}<span>${range}</span></small>`;
             if (size !== "l" && size !== "x") return;
@@ -1169,7 +1162,7 @@ class BentoClock {
             if (next.length === 0) return;
             const hours = document.createElement("div");
             hours.className = "be-hours";
-            hours.innerHTML = next.map(x => `<div><span>${String(x.h).padStart(2, "0")}:00</span>${svg(x.code, x.day)}<b>${minus(x.temp)}°</b></div>`).join("");
+            hours.innerHTML = next.map(x => `<div><span>${fullHour(x.h)}</span>${svg(x.code, x.day)}<b>${minus(x.temp)}°</b></div>`).join("");
             pane.el.append(hours);
         };
         pane.update();
@@ -1178,7 +1171,7 @@ class BentoClock {
     #music(pane) {
         pane.el.innerHTML = $id("be-player").innerHTML;
         const player = pane.el.querySelector(".be-media");
-        const empty = BentoClock.#empty('<path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/>', "Keine Musik");
+        const empty = BentoClock.#empty('<path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/>', t("noMusic"));
         pane.el.append(empty);
         const toggle = () => { empty.hidden = !player.hidden; };
         const control = new MediaPlayer(player, "be", toggle);
@@ -1195,11 +1188,11 @@ class BentoClock {
             }
             const items = data && Array.isArray(data.items) ? data.items : [];
             if (!data || data.mode === 0) {
-                pane.el.replaceChildren(BentoClock.#empty(BELL, "Benachrichtigungen sind aus", "In der App unter Uhr‑Stile › Bento einschalten"));
+                pane.el.replaceChildren(BentoClock.#empty(BELL, t("notesOff"), t("turnOnInApp")));
             } else if (!data.access) {
-                pane.el.replaceChildren(BentoClock.#empty(BELL, "Zugriff fehlt", "In der App unter Uhr‑Stile › Bento erlauben"));
+                pane.el.replaceChildren(BentoClock.#empty(BELL, t("noAccess"), t("allowInApp")));
             } else if (items.length === 0) {
-                pane.el.replaceChildren(BentoClock.#empty(BELL, size === "s" ? "Nichts Neues" : "Keine neuen Benachrichtigungen"));
+                pane.el.replaceChildren(BentoClock.#empty(BELL, size === "s" ? t("nothingNew") : t("noNotes")));
             } else {
                 // Klein ist nur Platz für die neueste
                 const max = size === "s" ? 1 : size === "w" ? 2 : 4;
@@ -1230,12 +1223,12 @@ class BentoClock {
     static #ago(when) {
         if (!Number.isFinite(when)) return "";
         const min = Math.floor((Date.now() - when) / 60000);
-        if (min < 1) return "jetzt";
-        if (min < 60) return `vor ${min} Min.`;
+        if (min < 1) return t("now");
+        if (min < 60) return ago(min, "minute");
         const d = new Date(when), now = new Date();
-        if (min < 6 * 60) return `vor ${Math.floor(min / 60)} Std.`;
-        if (d.toDateString() === now.toDateString()) return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-        return `${d.getDate()}.${d.getMonth() + 1}.`;
+        if (min < 6 * 60) return ago(Math.floor(min / 60), "hour");
+        if (d.toDateString() === now.toDateString()) return time(d.getHours(), d.getMinutes());
+        return dayMonthShort(d);
     }
 
     /** Breit: große Kapsel, sonst ein Ring */
@@ -1243,15 +1236,15 @@ class BentoClock {
         pane.update = () => {
             const b = this.battery;
             if (!b) {
-                pane.el.replaceChildren(BentoClock.#empty('<path fill="currentColor" d="M5 7h12a2 2 0 0 1 2 2v1h1.5v4H19v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>', "Akkustand unbekannt"));
+                pane.el.replaceChildren(BentoClock.#empty('<path fill="currentColor" d="M5 7h12a2 2 0 0 1 2 2v1h1.5v4H19v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>', t("batteryUnknown")));
                 return;
             }
-            const state = b.charging ? (b.level === 100 ? "voll" : "lädt") : "";
+            const state = b.charging ? (b.level === 100 ? t("full") : t("charging")) : "";
             pane.el.classList.toggle("low", b.level < 20 && !b.charging);
             pane.el.style.setProperty("--level", b.level / 100);
             pane.el.innerHTML = size === "w"
-                ? `<i class="be-tube"><i></i></i><p><b>${b.level} %</b> <small>${state}</small></p>`
-                : `<div class="be-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="level" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${b.level} 100"/></svg><p><b>${b.level} %</b><small>${state}</small></p></div>`;
+                ? `<i class="be-tube"><i></i></i><p><b>${percent(b.level)}</b> <small>${state}</small></p>`
+                : `<div class="be-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="level" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${b.level} 100"/></svg><p><b>${percent(b.level)}</b><small>${state}</small></p></div>`;
         };
         pane.update();
     }
@@ -1589,8 +1582,6 @@ class BentoPhotos {
  * ungefähr nach der Zeitzone und unten ein Hinweis.
  */
 class SkyClock {
-    static #DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
     constructor() {
         this.element = $id("weather");
@@ -1637,11 +1628,10 @@ class SkyClock {
         const now = new Date();
         if (now.toDateString() !== this.dayKey) {
             this.dayKey = now.toDateString();
-            const C = SkyClock;
-            this.date.textContent = `${C.#DAY_NAMES[now.getDay()]}, ${now.getDate()}. ${C.#MONTHS[now.getMonth()]}`;
+            this.date.textContent = dateLong(now);
         }
         if (this.started) {
-            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            const hm = digits(now);
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.updateBattery();
@@ -1658,7 +1648,7 @@ class SkyClock {
             this.battery.style.setProperty("--level", level / 100);
             this.battery.classList.toggle("charging", !!info.charging);
             this.battery.classList.toggle("low", level < 20 && !info.charging);
-            this.battery.querySelector(".level").textContent = `${level} %`;
+            this.battery.querySelector(".level").textContent = percent(level);
         });
     }
 
@@ -1683,7 +1673,7 @@ class SkyClock {
         this.now.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${WeatherService.ICONS[icon]}</svg><span></span><small></small>`;
         this.now.querySelector("span").textContent = `${minus(w.temp)}°`;
         this.now.querySelector("small").textContent = text;
-        this.range.textContent = `H ${minus(w.hi)}° T ${minus(w.lo)}°`;
+        this.range.textContent = `↑ ${minus(w.hi)}° ↓ ${minus(w.lo)}°`;
     }
 
     /** Ohne Standort: Längengrad aus der Zeitzone, Breitengrad grob aus der Sommerzeit */
@@ -1692,6 +1682,9 @@ class SkyClock {
         const jan = new Date(y, 0, 1).getTimezoneOffset(), jul = new Date(y, 6, 1).getTimezoneOffset();
         return { lat: jan === jul ? 20 : jan > jul ? 50 : -34, lon: -Math.max(jan, jul) / 4 };
     }
+
+    /** "08:05" vom Wetterdienst im eingestellten Uhrformat */
+    static #clockText(hhmm) { return time(...hhmm.split(":").map(Number)); }
 
     static #weatherKind(w) {
         if (!w || w.code === 0) return "clear";
@@ -1724,7 +1717,7 @@ class SkyClock {
 
         const { sky, constellation } = this.seen, moonUp = sky.moon[0] > 0 && sky.lit > .015;
         const moon = moonUp ? moonPhaseName(sky.elongation) : "";
-        const times = !constellation && !moon && w && w.sunrise && w.sunset ? `↑ ${w.sunrise}   ↓ ${w.sunset}` : "";
+        const times = !constellation && !moon && w && w.sunrise && w.sunset ? `↑ ${SkyClock.#clockText(w.sunrise)}   ↓ ${SkyClock.#clockText(w.sunset)}` : "";
         this.info.textContent = [constellation, moon].filter(Boolean).join(" · ") || times;
 
         const night = sky.sun[0] < -6;
@@ -1768,8 +1761,6 @@ class SkyClock {
  * Akzentfarbe, sonst wird die Zeitzone als Streifen markiert. Uhr unten links wie bei Bento.
  */
 class WorldMapClock {
-    static #DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-    static #MONTHS = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
     static #R = Math.PI / 180;
 
     constructor() {
@@ -1818,7 +1809,7 @@ class WorldMapClock {
     updateTime() {
         const now = new Date();
         if (this.started) {
-            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            const hm = digits(now);
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.#updateLocation();
@@ -1845,11 +1836,9 @@ class WorldMapClock {
         } catch (e) { /* ohne Intl kein Ort */ }
         let short = "";
         try {
-            const part = new Intl.DateTimeFormat("de-DE", { timeZoneName: "short" }).formatToParts(d).find(p => p.type === "timeZoneName");
-            short = part ? part.value : "";
+            short = zoneName(d);
         } catch (e) { /* egal */ }
-        const C = WorldMapClock;
-        const date = `${C.#DAYS[d.getDay()]}, ${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+        const date = dateShort(d);
         const text = [city, short, date].filter(Boolean).join(" · ");
         if (this.place.dataset.text === text) return;
         this.place.dataset.text = text;
@@ -2009,8 +1998,6 @@ class WorldMapClock {
  * Kugel kurz herein, danach nur noch ein Bild pro Minute (außer man dreht oder zoomt sie mit den Fingern). Texturen: tools/earth-textures.py.
  */
 class EarthClock {
-    static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     static #SPIN_MS = 2400;
     static #HOME_MS = 1800;
     static #IDLE_MS = 7000; // so lange bleibt die Kugel nach dem Drehen oder Zoomen stehen
@@ -2233,7 +2220,7 @@ class EarthClock {
     updateTime() {
         const now = new Date();
         if (this.started) {
-            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            const hm = digits(now);
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.#updateLocation();
@@ -2361,8 +2348,7 @@ class EarthClock {
     }
 
     #updateDate(d) {
-        const C = EarthClock;
-        const day = C.#DAYS[d.getDay()], date = `${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+        const day = weekday(d), date = dayMonth(d);
         if (this.date.dataset.text === day + date) return;
         this.date.dataset.text = day + date;
         const b = document.createElement("b");
@@ -2714,8 +2700,6 @@ class EarthClock {
  * wechselt dieses Ziel von selbst, reihum durchs ganze System. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
  */
 class OrbitClock {
-    static #DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-    static #MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     static #TURN_AREA = [0.27, 0.8]; // Teil der Breite, in dem ein Finger dreht statt den Stil zu wechseln
     // Der Flug ist gemächlich, dafür reichen ~33 Bilder pro Sekunde, abgedunkelt noch weniger (#74)
     static #FRAME_MS = 30;
@@ -2737,7 +2721,7 @@ class OrbitClock {
         this.since = OrbitClock.#minute(new Date()); // ab hier zählt die Rotation
         this.names = names ? PLANETS.map(p => {
             const label = document.createElement("span");
-            label.textContent = p.name;
+            label.textContent = t(p.id);
             return label;
         }) : [];
         this.element.querySelector(".or-names").append(...this.names);
@@ -2781,7 +2765,7 @@ class OrbitClock {
     updateTime() {
         const now = new Date();
         if (this.started) {
-            const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+            const hm = digits(now);
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.#updateDate(now);
@@ -2801,8 +2785,7 @@ class OrbitClock {
     }
 
     #updateDate(d) {
-        const C = OrbitClock;
-        const day = C.#DAYS[d.getDay()], date = `${d.getDate()}. ${C.#MONTHS[d.getMonth()]}`;
+        const day = weekday(d), date = dayMonth(d);
         if (this.date.dataset.text === day + date) return;
         this.date.dataset.text = day + date;
         const b = document.createElement("b");
@@ -2879,8 +2862,8 @@ class OrbitClock {
         if (index < 0 || this.shownPlanet === index) return;
         this.shownPlanet = index;
         const b = document.createElement("b");
-        b.textContent = PLANETS[index].name;
-        this.planet.replaceChildren(b, `Ein Umlauf dauert ${PLANETS[index].year}`);
+        b.textContent = t(PLANETS[index].id);
+        this.planet.replaceChildren(b, t("orbitTakes", duration(...PLANETS[index].year)));
     }
 
     #enableGestures() {
@@ -3109,9 +3092,9 @@ class MenuButton {
         // Ältere App-Versionen (Web-Update kam vor dem App-Update) können nur schließen
         this.opensMenu = !nativeBridge || typeof nativeBridge.openMenu === "function";
         if (!this.opensMenu) {
-            this.element.querySelector("span").textContent = "Schließen";
-            this.element.setAttribute("aria-label", "Standby schließen");
-            this.hint.textContent = "Bildschirm antippen holt „Schließen“ zurück";
+            this.element.querySelector("span").textContent = t("close");
+            this.element.setAttribute("aria-label", t("closeStandby"));
+            this.hint.textContent = t("closeHint");
         }
         this.element.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -3318,7 +3301,7 @@ class LoadbarClock {
         const d = new Date();
         const s = d.getSeconds() + d.getMilliseconds() / 1000;
         const m = d.getMinutes() + s / 60;
-        return { H: d.getHours(), M: d.getMinutes(), S: d.getSeconds(), hour: m / 60, minute: s / 60 };
+        return { H: shownHour(d.getHours()), M: d.getMinutes(), S: d.getSeconds(), hour: m / 60, minute: s / 60 };
     }
 
     #rolled(t) {
@@ -3520,7 +3503,7 @@ class WeatherService {
 
     /** Gespeichertes Wetter nur, solange es nicht zu alt ist und von heute stammt */
     #usable(c, maxAge) {
-        return c && Date.now() - c.time < maxAge && c.date === WeatherService.today();
+        return c && !!c.fahrenheit === FAHRENHEIT && Date.now() - c.time < maxAge && c.date === WeatherService.today();
     }
 
     static today() {
@@ -3544,7 +3527,8 @@ class WeatherService {
             + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
             + "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
             + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max"
-            + "&timezone=auto&forecast_days=1";
+            + "&timezone=auto&forecast_days=1"
+            + (FAHRENHEIT ? "&temperature_unit=fahrenheit" : "");
         fetch(url)
             .then(r => r.ok ? r.json() : Promise.reject(r.status))
             .then(j => {
@@ -3560,6 +3544,7 @@ class WeatherService {
                 })).filter(x => Number.isFinite(x.h) && Number.isFinite(x.temp));
                 const data = {
                     time: Date.now(),
+                    fahrenheit: FAHRENHEIT,
                     date: String(j.daily?.time?.[0] || WeatherService.today()),
                     temp: round(j.current.temperature_2m),
                     feels: round(j.current.apparent_temperature),
@@ -3586,18 +3571,18 @@ class WeatherService {
 
     /** WMO-Wettercode -> Symbol und Beschreibung */
     static describe(code, day) {
-        if (code === 0) return [day ? "sun" : "moon", day ? "Sonnig" : "Klar"];
-        if (code === 1) return [day ? "sun" : "moon", "Überwiegend klar"];
-        if (code === 2) return ["partly", "Teilweise bewölkt"];
-        if (code === 3) return ["cloud", "Bewölkt"];
-        if (code === 45 || code === 48) return ["fog", "Nebel"];
-        if (code >= 51 && code <= 57) return ["rain", "Nieselregen"];
-        if (code === 66 || code === 67) return ["rain", "Eisregen"];
-        if (code >= 61 && code <= 65) return ["rain", "Regen"];
-        if (code >= 71 && code <= 77) return ["snow", "Schnee"];
-        if (code >= 80 && code <= 82) return ["rain", "Regenschauer"];
-        if (code === 85 || code === 86) return ["snow", "Schneeschauer"];
-        if (code >= 95) return ["storm", "Gewitter"];
+        if (code === 0) return [day ? "sun" : "moon", day ? t("sunny") : t("clear")];
+        if (code === 1) return [day ? "sun" : "moon", t("mostlyClear")];
+        if (code === 2) return ["partly", t("partlyCloudy")];
+        if (code === 3) return ["cloud", t("cloudy")];
+        if (code === 45 || code === 48) return ["fog", t("fog")];
+        if (code >= 51 && code <= 57) return ["rain", t("drizzle")];
+        if (code === 66 || code === 67) return ["rain", t("freezingRain")];
+        if (code >= 61 && code <= 65) return ["rain", t("rain")];
+        if (code >= 71 && code <= 77) return ["snow", t("snow")];
+        if (code >= 80 && code <= 82) return ["rain", t("showers")];
+        if (code === 85 || code === 86) return ["snow", t("snowShowers")];
+        if (code >= 95) return ["storm", t("thunderstorm")];
         return ["cloud", ""];
     }
 
@@ -3743,6 +3728,7 @@ class SyncedInterval {
 
 // Brücke zur nativen App (fehlt im Browser und in alten App-Versionen)
 const nativeBridge = window.StandbyNative || null;
+translatePage();
 if (nativeBridge) document.documentElement.classList.add("has-native");
 
 // settings instance
