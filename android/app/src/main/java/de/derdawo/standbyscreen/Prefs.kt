@@ -245,10 +245,15 @@ class DisplaySettings(context: Context) {
         put("planet", (optJSONObject("planet") ?: JSONObject()).put(key, value))
     }
 
-    /** Stil „Himmelskörper“: welcher Himmelskörper zu sehen ist, siehe [PLANET_FOCUS]. */
+    /** Stil „Himmelskörper“: welcher zu sehen ist oder „rotate“ (reihum, im Takt von [planetEvery]), siehe [PLANET_FOCUS]. */
     var planetFocus: String
         get() = planet("focus", PLANET_FOCUS)
         set(v) = setPlanet("focus", v)
+
+    /** Minuten je Halt beim Rotieren, Auswahl wie bei Orbit. */
+    var planetEvery: String
+        get() = planet("every", ORBIT_EVERY)
+        set(v) = setPlanet("every", v)
 
     /** Wann sich die Szene bewegt (die Erde steht immer), siehe [PLANET_MOTION]. */
     var planetMotion: String
@@ -409,8 +414,8 @@ class DisplaySettings(context: Context) {
         val ORBIT_COLORS = listOf("planets" to "Planeten", "clock" to "Uhrfarben")
 
         /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */
-        val PLANET_FOCUS = listOf("earth" to "Erde", "sun" to "Sonne", "mercury" to "Merkur", "moon" to "Mond", "mars" to "Mars",
-            "jupiter" to "Jupiter", "saturn" to "Saturn", "neptune" to "Neptun")
+        val PLANET_FOCUS = listOf("earth" to "Erde", "rotate" to "Rotierend", "sun" to "Sonne", "mercury" to "Merkur", "venus" to "Venus",
+            "moon" to "Mond", "mars" to "Mars", "jupiter" to "Jupiter", "saturn" to "Saturn", "uranus" to "Uranus", "neptune" to "Neptun", "pluto" to "Pluto")
         val PLANET_MOTION = listOf("charging" to "Nur beim Laden", "always" to "Immer", "off" to "Aus")
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */

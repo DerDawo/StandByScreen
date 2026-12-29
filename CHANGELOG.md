@@ -7,6 +7,21 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Himmelskörper:** Venus, Uranus und Pluto sind dazugekommen, jetzt sind alle da. Unter den
+  Wolken der Venus blitzt die glühende Oberfläche auf, Uranus liegt auf der Seite und Pluto zeigt
+  sein Eisherz.
+- **Himmelskörper:** Mit „Rotierend“ wechselt das Bild reihum von der Sonne bis Pluto, jede
+  Minute, alle 5 oder alle 15 Minuten.
+
+### Verbessert
+- **Himmelskörper:** „Im Fokus“ ist jetzt eine eigene Seite mit einem Bild zu jedem Himmelskörper.
+  Alle drei Neuerungen kommen mit dem App-Update.
+
+---
+
 ## Build 269
 
 *29. Dezember 2026 · Version 1.0.0-dev.269*
