@@ -42,6 +42,7 @@ class SettingsActivity : Activity() {
         const val PAGE_WEATHER = "weather"
         const val PAGE_WORLDMAP = "worldmap"
         const val PAGE_EARTH = "earth"
+        const val PAGE_EARTH_FOCUS = "earth_focus"
         const val PAGE_ORBIT = "orbit"
         const val PAGE_ORBIT_FOCUS = "orbit_focus"
         const val PAGE_DIM = "dim"
@@ -175,7 +176,7 @@ class SettingsActivity : Activity() {
         PAGE_WORLDMAP -> "Weltkarte"
         PAGE_EARTH -> "Himmelskörper"
         PAGE_ORBIT -> "Orbit"
-        PAGE_ORBIT_FOCUS -> "Im Fokus"
+        PAGE_EARTH_FOCUS, PAGE_ORBIT_FOCUS -> "Im Fokus"
         PAGE_COLORS -> "Farben"
         PAGE_DIM -> "Abdunkeln"
         PAGE_AUTOMATIC -> "Automatisch starten"
@@ -195,6 +196,7 @@ class SettingsActivity : Activity() {
             PAGE_WEATHER -> buildWeather()
             PAGE_WORLDMAP -> buildWorldmap()
             PAGE_EARTH -> buildEarth()
+            PAGE_EARTH_FOCUS -> buildEarthFocus()
             PAGE_ORBIT -> buildOrbit()
             PAGE_ORBIT_FOCUS -> buildOrbitFocus()
             PAGE_COLORS -> buildColors()
@@ -398,14 +400,19 @@ class SettingsActivity : Activity() {
                 ui.choose(title, options, current, description) { onPick(it); build() }
             }
         val earth = clock.planetFocus == "earth"
+        val rotating = clock.planetFocus == "rotate"
         group("Ansicht") {
-            addView(choice("Im Fokus", R.drawable.ic_globe, DisplaySettings.PLANET_FOCUS, clock.planetFocus) { clock.planetFocus = it })
+            val focus = orbitLabel(DisplaySettings.PLANET_FOCUS, clock.planetFocus)
+            addView(ui.navRow(R.drawable.ic_globe, "Im Fokus",
+                if (rotating) "$focus · ${orbitLabel(DisplaySettings.ORBIT_EVERY, clock.planetEvery)}" else focus) { open(PAGE_EARTH_FOCUS) })
+            if (rotating) addView(choice("Wechsel", R.drawable.ic_rotate, DisplaySettings.ORBIT_EVERY, clock.planetEvery,
+                "Von der Sonne bis Pluto und wieder von vorn.") { clock.planetEvery = it })
             if (!earth) addView(choice("Bewegung", R.drawable.ic_timer, DisplaySettings.PLANET_MOTION, clock.planetMotion,
                 "Bewegung braucht mehr Strom. Ohne Bewegung steht das Bild still.") { clock.planetMotion = it })
         }
         note("Im Standby drehst du den Himmelskörper mit dem Finger und zoomst mit zwei Fingern. Nach ein paar Sekunden geht es von selbst zurück. " +
             if (earth) "Zum Wechseln der Uhr wischst du neben der Erde." else "Zum Wechseln der Uhr wischst du am linken oder rechten Rand.")
-        if (!earth) return
+        if (!earth && !rotating) return
         group("Standort") { addView(ui.row("Standort zeigen", onOff(earthLocationOn()), iconRes = R.drawable.ic_location, trailingIcon = R.drawable.ic_chevron) {
             ui.choose("Standort zeigen", ON_OFF, earthLocationOn()) { on ->
                 prefs.earthLocationEnabled = on
@@ -415,6 +422,26 @@ class SettingsActivity : Activity() {
         }) }
         note("Dreht die Erde zu deinem ungefähren Standort und markiert ihn mit einem Punkt. Der Standort bleibt auf dem Gerät. " +
             "Ist es aus, zeigt die Erde die Seite mit deiner Zeitzone.")
+    }
+
+    /** Himmelskörper › Im Fokus: Liste mit Bildern, in der Reihenfolge von der Sonne nach außen. */
+    private fun buildEarthFocus() {
+        val images = listOf("sun" to R.drawable.body_sun, "mercury" to R.drawable.body_mercury, "venus" to R.drawable.body_venus,
+            "earth" to R.drawable.body_earth, "moon" to R.drawable.body_moon, "mars" to R.drawable.body_mars, "jupiter" to R.drawable.body_jupiter,
+            "saturn" to R.drawable.body_saturn, "uranus" to R.drawable.body_uranus, "neptune" to R.drawable.body_neptune, "pluto" to R.drawable.body_pluto)
+        fun bodyRow(key: String, image: Int) = previewRow(orbitLabel(DisplaySettings.PLANET_FOCUS, key), key == clock.planetFocus,
+            ImageView(this).apply {
+                setImageResource(image)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = ui.rounded(0xFF000000.toInt(), 8)
+                clipToOutline = true
+            }, single = true) {
+            clock.planetFocus = key
+            build()
+        }
+        group(null) { addView(bodyRow("rotate", R.drawable.body_rotate)) }
+        note("Zeigt reihum alle Himmelskörper. Wie oft gewechselt wird, stellst du eine Seite zurück ein.")
+        group("Fester Himmelskörper") { images.forEach { (key, image) -> addView(bodyRow(key, image)) } }
     }
 
     /** Orbit: Aussehen des Sonnensystems und eigener Schalter fürs Wetter. */

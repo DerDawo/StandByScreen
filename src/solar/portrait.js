@@ -1,8 +1,8 @@
 /**
  * Porträts einzelner Himmelskörper für den gleichnamigen Uhr-Stil (die Erde zeichnet EarthClock in script.js selbst).
- * Jeder zeigt groß, was ihn ausmacht: die Sonne brodelndes Plasma, Merkur die riesige Sonne neben sich, der Mond seine
- * echte Phase und die Erde, Mars einen Staubsturm, Jupiter den kreisenden Großen Roten Fleck, Saturn die Ringe,
- * Neptun Blitze unter den Wolken. Am Himmel steht immer die Sonne, nach außen kleiner.
+ * Jeder zeigt groß, was ihn ausmacht: die Sonne brodelndes Plasma, Merkur die riesige Sonne neben sich, Venus die glühende
+ * Oberfläche unter den Wolken, der Mond seine echte Phase und die Erde, Mars einen Staubsturm, Jupiter den kreisenden Großen Roten Fleck, Saturn die Ringe,
+ * Uranus die gekippte Achse, Neptun Blitze unter den Wolken, Pluto sein Eisherz. Am Himmel steht immer die Sonne, nach außen kleiner.
  *
  * Echt sind die Karten (Quellen und Lizenzen: tools/planet-textures.py, tools/earth-textures.py), die Ringe und die
  * Mondphase. Plasma, Staub, Strömung, Blitze und das Funkeln der Ringe sind berechnet und viel schneller als in
@@ -19,19 +19,22 @@ const SUN_ANGLE = 95 * RAD;
 const MOON_FOV = .8;
 
 /* maps: Bilder, mit : die Breite, auf die sie verkleinert werden; lat, lon: Stelle, die zum Betrachter zeigt; roll: Neigung im Bild (Grad); r: Radius;
-   at: Mitte als Anteil von Breite und Höhe; spin: Drehung in Grad pro Sekunde;
+   at: Mitte als Anteil von Breite und Höhe; spin: Drehung in Grad pro Sekunde; sway: So viele Grad schwenkt der Blick langsam hin und her;
    sunAt: Platz der Sonne am Himmel (Anteil von Breite und Höhe), sunBy: ihr Abstand in Radien; sunSize: ihr Radius. Er folgt der Wurzel aus dem
    Abstand, ausgerichtet an der Erde, maßstabsgetreu wäre sie nur ein Punkt. Radien in Einheiten der Bildhöhe.
    earthBy, earthSize: Erde neben dem Mond; pause: So viele Millisekunden zwischen zwei Bildern reichen, weil sich kaum etwas bewegt */
 export const PORTRAITS = {
     sun: { maps: ["sun"], lat: 5, lon: 60, roll: 7, r: .92, at: [.5, 1.12], spin: 1.5 },
     mercury: { maps: ["mercury", "sun"], lat: 4, lon: -20, roll: 0, r: .36, at: [.57, .57], spin: 0, sunBy: [-1.72, .5], sunAngle: 75 * RAD, sunSize: .46 },
+    venus: { maps: ["venus"], lat: 6, lon: -20, roll: -4, r: .56, at: [.5, .7], spin: -2.1, sunAt: [.12, .22], sunSize: .044 },
     moon: { maps: ["../earth/moon", "../earth/day:2048", "../earth/clouds:1024"], lat: 3, lon: 0, roll: 0, r: .43, at: [.5, .53], spin: 0, sunSize: .0375,
         earthBy: [1.5, -.32], earthSize: .115, pause: 200 },
     mars: { maps: ["mars"], lat: -3, lon: -58, roll: -12, r: .6, at: [.5, .72], spin: 0, sunAt: [.11, .2], sunSize: .03 },
     jupiter: { maps: ["jupiter"], lat: -29, lon: -30, roll: -4, r: .84, at: [.5, .74], spin: 0, sunAt: [.07, .13], sunSize: .0165, flashes: .55 },
     saturn: { maps: ["saturn", "ring"], lat: 11, lon: 0, roll: 14, r: .47, at: [.47, .58], spin: 2.4, sunAt: [.11, .11], sunSize: .0122 },
+    uranus: { maps: ["uranus"], lat: 24, lon: 0, roll: 82, r: .33, at: [.5, .54], spin: 1.8, sunAt: [.17, .22], sunSize: .0086 },
     neptune: { maps: ["neptune"], lat: -10, lon: 30, roll: 18, r: .58, at: [.5, .7], spin: 0, sunAt: [.14, .2], sunSize: .0068, flashes: 1 },
+    pluto: { maps: ["pluto"], lat: 16, lon: 206, roll: -6, r: .4, at: [.5, .57], spin: 0, sunAt: [.07, .13], sunSize: .006, sway: 8, pause: 66 },
 };
 
 // ---- Shader ----
@@ -180,6 +183,35 @@ vec3 scene(vec2 p, vec3 sky) {
     vec2 away = -uSun.xy / max(length(uSun.xy), 1e-3);
     float along = dot(p, away), across = dot(p, vec2(-away.y, away.x));
     if (along > 0.) c += vec3(1., .55, .16) * .045 * length(uSun.xy) * exp(-along * .55) * bell(across, .55 + along * .22) * (.6 + .8 * fbm(vec3(along * 1.4 - uTime * .12, across * 5., 1.)));
+    if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+    return c;
+}`,
+    venus: RELIEF + `
+vec3 globe(vec3 n) {
+    vec3 w = uView * n;
+    float cs = cos(uSpin), sn = sin(uSpin), s = dot(n, uSun), t = uTime * .012, lod = lodOf(1024., uRadius, n.z);
+    vec3 p = vec3(cs * w.x + sn * w.y, cs * w.y - sn * w.x, w.z), sun = uView * uSun;
+    sun = vec3(cs * sun.x + sn * sun.y, cs * sun.y - sn * sun.x, sun.z);
+    // Wolken, zu den Polen hin zu einem V gebogen
+    vec3 v = vec3(p.xy, p.z * 2.4 + 1.1 * abs(p.z)), swirl = vec3(soft(v * 1.5 + t), soft(v * 1.5 + 9. - t), 0.);
+    float veil = fbm(v * vec3(1.3, 1.3, 3.4) + swirl * 1.7), fine = fbm(v * vec3(3., 3., 11.) + swirl * 4. + t);
+    vec3 cloud = mix(vec3(.62, .37, .14), vec3(1., .84, .58), smoothstep(.25, .72, veil * .72 + fine * .28));
+    vec3 c = cloud * smoothstep(-.18, .35, s) * (.35 + .75 * max(s, 0.)) * 1.2 * mix(.6, 1., sqrt(n.z));
+    // Radarstreifen: läuft über die Scheibe und legt die glühende Oberfläche frei
+    float from = mix(-1.7, 1.7, smoothstep(.12, .88, fract(uTime / 15.))), band = n.x * .96 + n.y * .28 - from + (fbm(p * 3.5 + t) - .47) * .42;
+    vec2 uv = sphere(p);
+    float height = dot(textureLod(uMap, uv, lod).rgb, vec3(.5, .4, .1));
+    vec3 lava = mix(vec3(.035, .004, .002), vec3(.62, .075, .008), smoothstep(.30, .56, height));
+    lava = mix(lava, vec3(1., .62, .16), smoothstep(.52, .78, height));
+    lava *= .55 + .75 * max(dot(relief(p, uv, lod, 1024., 1.6), normalize(sun + p * .8)), 0.);
+    c = mix(c, lava * (.50 + .6 * n.z), smoothstep(.40, .22, abs(band)));
+    c += vec3(1., .62, .25) * bell(abs(band) - .33, .045) * .32 * (.35 + smoothstep(-.18, .35, s) * (.35 + .75 * max(s, 0.)));
+    return mix(c, vec3(1., .82, .52) * (.03 + .95 * smoothstep(-.2, .5, s)), pow(1. - n.z, 2.6) * .7);
+}
+
+vec3 scene(vec2 p, vec3 sky) {
+    float r = length(p);
+    vec3 c = sky + air(p, vec3(1., .82, .50), .05, .95);
     if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
     return c;
 }`,
@@ -353,6 +385,60 @@ vec3 scene(vec2 p, vec3 sky) {
     if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
     return z < 0. ? c : c * (1. - rings.a) + rings.rgb;
 }`,
+    uranus: `
+// Schmale, dunkle Ringe, senkrecht wie eine Zielscheibe; rgb schon mit der Deckkraft a verrechnet, z = Tiefe
+vec4 ring(vec2 p, out float z) {
+    vec3 pole = vec3(uView[0].z, uView[1].z, uView[2].z);
+    z = -dot(pole.xy, p) / (abs(pole.z) < 1e-3 ? 1e-3 : pole.z);
+    vec3 at = vec3(p, z);
+    float r = length(at), px = min(fwidth(r), .1) * .7;
+    if (r > 2.2) return vec4(0.);
+    float a = .95 * bell(r - 2., max(.010, px)) + .035 * smoothstep(1.55, 1.65, r) * smoothstep(2.05, 1.98, r);
+    a += .42 * (bell(r - 1.86, max(.0035, px)) + bell(r - 1.89, max(.0035, px)));
+    a += .36 * (bell(r - 1.79, max(.0035, px)) + bell(r - 1.75, max(.0035, px)));
+    a += .30 * (bell(r - 1.67, max(.003, px)) + bell(r - 1.64, max(.003, px)));
+    float along = dot(at, uSun), light = along < 0. ? smoothstep(.96, 1.03, length(at - uSun * along)) : 1.;
+    a = min(a, 1.);
+    return vec4(vec3(.74, .90, .95) * (.06 + .86 * light) * a, a);
+}
+
+vec3 globe(vec3 n) {
+    vec3 w = uView * n;
+    float s = dot(n, uSun), cs = cos(uSpin), sn = sin(uSpin);
+    vec3 p = vec3(cs * w.x + sn * w.y, cs * w.y - sn * w.x, w.z);
+    vec3 ground = linear(textureLod(uMap, sphere(p), lodOf(256., uRadius, n.z)).rgb) * vec3(.80, 1.02, 1.08);
+    ground *= .965 + .07 * fbm(vec3(p.xy * 1.5, p.z * 13.));
+    ground = mix(ground, vec3(.80, .97, .98), smoothstep(.50, .93, p.z) * .42) * (1. - .07 * bell(p.z - .62, .05)); // helle Haube am Pol
+    vec3 c = ground * (smoothstep(-.12, .35, s) * (.28 + .9 * max(s, 0.)) * mix(.6, 1., sqrt(n.z)) * .80 + vec3(.012, .018, .024));
+    return mix(c, vec3(.55, .95, 1.) * smoothstep(-.2, .6, s) * .85, pow(1. - n.z, 2.8) * .55);
+}
+
+vec3 scene(vec2 p, vec3 sky) {
+    float r = length(p), z;
+    vec4 rings = ring(p, z);
+    vec3 c = sky + air(p, vec3(.55, .95, 1.), .032, .7);
+    if (z < 0.) c = c * (1. - rings.a) + rings.rgb;
+    if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+    return z < 0. ? c : c * (1. - rings.a) + rings.rgb;
+}`,
+    pluto: RELIEF + `
+vec3 globe(vec3 n) {
+    vec3 p = uView * n;
+    vec2 uv = sphere(p);
+    float s = dot(n, uSun), lod = lodOf(1024., uRadius, n.z);
+    vec3 ground = linear(textureLod(uMap, uv, lod).rgb) * vec3(1.16, 1.05, .93);
+    float light = smoothstep(-.04, .16, s) * max(dot(relief(p, uv, lod, 1024., 1.), uView * uSun), 0.) * 1.75;
+    return mix(ground * (light + vec3(.012, .016, .026)), vec3(.36, .58, 1.) * (.10 + .9 * smoothstep(-.4, .5, s)), pow(1. - n.z, 3.4) * .55);
+}
+
+vec3 scene(vec2 p, vec3 sky) {
+    // Feine blaue Dunstschichten, zur Sonne hin am hellsten
+    float r = length(p), h = max(r - 1., 0.), haze = exp(-h / .030) * .75;
+    for (int i = 1; i < 6; i++) haze += .17 * bell(h - float(i) * .021, .0045) * exp(-float(i) * .28);
+    vec3 c = sky + vec3(.26, .50, 1.) * haze * (.16 + .95 * smoothstep(-.7, .5, dot(vec3(p / max(r, 1e-3), 0.), uSun)));
+    if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+    return c;
+}`,
     neptune: FLASHES + `
 vec3 globe(vec3 n) {
     vec3 p = uView * n;
@@ -426,6 +512,9 @@ function flash(time, shift, every, view, sun) {
     return [...toPlanet(view, where), (.6 * beat(.2, .16) + beat(.72, .38)) * (.6 + .5 * random(k + 7))];
 }
 
+/** Alle Himmelskörper von der Sonne nach außen, in dieser Reihenfolge wechseln sie bei „Rotierend“ */
+export const BODY_ORDER = ["sun", "mercury", "venus", "earth", "moon", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"];
+
 export class PortraitScene {
     constructor(canvas, name) {
         this.canvas = canvas;
@@ -489,6 +578,7 @@ export class PortraitScene {
     /** Zeichnet ein Bild. turn: Drehung aus der Ausgangslage (Grad), time: Sekunden, moving: false = ohne Blitze */
     draw({ w, h, scale, turn, zoom, time, moving }) {
         const { gl, uniforms: u, portrait: p } = this;
+        if (p.sway) turn = { ...turn, lon: turn.lon + p.sway * Math.sin((time - 40) * .1) };
         const W = Math.round(w * scale), H = Math.round(h * scale);
         if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
         gl.viewport(0, 0, W, H);

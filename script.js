@@ -2,7 +2,7 @@ import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
 import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
-import { PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
+import { BODY_ORDER, PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -181,9 +181,9 @@ class Settings {
     // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
     // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock"
     #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false };
-    // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js,
+    // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js, auch "rotate": reihum, every = Minuten je Halt,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
-    #planet = { focus: "earth", motion: "charging" };
+    #planet = { focus: "earth", every: 1, motion: "charging" };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
@@ -353,8 +353,9 @@ class Settings {
             this.orbit.names = bool(names, this.orbit.names);
         }
         if (data.planet && typeof data.planet === "object") {
-            const { focus, motion } = data.planet;
-            if (focus === "earth" || Object.hasOwn(PORTRAITS, focus)) this.planet.focus = focus;
+            const { focus, every, motion } = data.planet;
+            if (focus === "earth" || focus === "rotate" || Object.hasOwn(PORTRAITS, focus)) this.planet.focus = focus;
+            if ([1, 5, 15].includes(Number(every))) this.planet.every = Number(every);
             if (["charging", "always", "off"].includes(motion)) this.planet.motion = motion;
         }
     }
@@ -1998,7 +1999,7 @@ class WorldMapClock {
 }
 
 /**
- * Himmelskörper: einer davon groß im Bild. Alle außer der Erde zeichnet src/solar/portrait.js, sie bewegen
+ * Himmelskörper: einer davon groß im Bild, auf Wunsch reihum. Alle außer der Erde zeichnet src/solar/portrait.js, sie bewegen
  * sich je nach Einstellung immer oder nur beim Laden. Voreingestellt ist die Erde, die diese Klasse selbst zeichnet:
  * der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
  * mit Atmosphäre, dahinter Sterne, Sonne und Mond (echte Stellung und Phase). Tag und Nacht folgen dem echten Sonnenstand (wie bei der
@@ -2183,7 +2184,6 @@ class EarthClock {
 
     constructor() {
         this.element = $id("earth");
-        this.canvas = this.element.querySelector(".ea-globe");
         this.clock = this.element.querySelector(".ea-clock");
         this.date = this.element.querySelector(".ea-date");
         this.marker = this.element.querySelector(".ea-marker");
@@ -2192,10 +2192,7 @@ class EarthClock {
         this.gl = null;
         this.turn = { lon: 0, lat: 0 }; // Grad, um die die Kugel aus der Ausgangslage gedreht ist
         this.zoom = 1;
-        const { focus } = settings.planet;
-        this.portrait = focus === "earth" ? null : new PortraitScene(this.canvas, focus);
-        this.element.classList.toggle("portrait", !!this.portrait);
-        this.element.classList.toggle("sun", focus === "sun");
+        this.#show(this.#newView(this.element.querySelector(".ea-globe"), EarthClock.#body(new Date())));
         this.time = 40; // Sekunden, die sich die Szene schon bewegt hat
         this.drawnAt = 0;
         this.running = false;
@@ -2213,9 +2210,6 @@ class EarthClock {
         window.addEventListener("resize", () => this.draw());
         document.addEventListener("visibilitychange", () => { if (!document.hidden) this.updateTime(); });
         this.calm.addEventListener("change", () => this.wake());
-        // Android kann den Grafikspeicher zurückfordern: danach neu aufbauen
-        this.canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); this.gl = null; });
-        this.canvas.addEventListener("webglcontextrestored", () => this.#load());
         this.#updateLocation();
         this.#updateDate(new Date());
         const line = this.element.querySelector(".ea-media");
@@ -2245,7 +2239,69 @@ class EarthClock {
         this.#updateLocation();
         this.#updateDate(now);
         this.draw(now);
-        if (this.portrait) readBattery(info => { this.charging = !info || !!info.charging; this.wake(); });
+        this.#rotate(now);
+        if (this.portrait || settings.planet.focus === "rotate") readBattery(info => { this.charging = !info || !!info.charging; this.wake(); });
+    }
+
+    // ---- Himmelskörper ----
+
+    /** Welcher Himmelskörper jetzt zu sehen ist. Rotierend geht es nach der Uhrzeit reihum, von der Sonne nach außen. */
+    static #body(now) {
+        const { focus, every } = settings.planet;
+        return focus === "rotate" ? BODY_ORDER[Math.floor(now.getTime() / 60000 / every) % BODY_ORDER.length] : focus;
+    }
+
+    /** Eine Leinwand mit ihrem Himmelskörper; gl und uniforms kommen beim Laden dazu */
+    #newView(canvas, focus) {
+        const view = { canvas, focus, portrait: focus === "earth" ? null : new PortraitScene(canvas, focus), gl: null, uniforms: null };
+        // Android kann den Grafikspeicher zurückfordern: danach neu aufbauen
+        canvas.addEventListener("webglcontextlost", e => {
+            e.preventDefault();
+            view.gl = null;
+            if (this.canvas === canvas) this.gl = null;
+        });
+        canvas.addEventListener("webglcontextrestored", () => { if (this.canvas === canvas) this.#load(); });
+        return view;
+    }
+
+    #show(view) {
+        this.view = view;
+        this.canvas = view.canvas;
+        this.portrait = view.portrait;
+        this.gl = view.gl;
+        this.uniforms = view.uniforms;
+        this.element.classList.toggle("portrait", !!view.portrait);
+        this.element.classList.toggle("sun", view.focus === "sun");
+    }
+
+    /** Rotierend: lädt den nächsten Himmelskörper auf einer zweiten Leinwand und blendet weich um. */
+    async #rotate(now) {
+        const focus = EarthClock.#body(now);
+        if (focus === this.view.focus || this.switching || !this.started || !this.isVisible()) return;
+        // Nicht unter dem Finger wegnehmen, dann klappt es eine Minute später
+        if (this.turn.lon % 360 || this.turn.lat || this.zoom !== 1) return;
+        this.switching = true;
+        const old = this.canvas, next = this.#newView(old.cloneNode(false), focus);
+        await this.#build(next);
+        const touched = this.turn.lon % 360 || this.turn.lat || this.zoom !== 1;
+        if (!next.gl || touched) {
+            next.gl?.getExtension("WEBGL_lose_context")?.loseContext();
+            this.switching = false;
+            return;
+        }
+        next.canvas.style.opacity = 0;
+        old.after(next.canvas);
+        this.#show(next);
+        this.draw();
+        void next.canvas.offsetWidth;
+        next.canvas.style.opacity = "";
+        this.wake();
+        setTimeout(() => {
+            old.remove();
+            // Grafikspeicher sofort frei, nicht erst beim Aufräumen des Browsers
+            old.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+            this.switching = false;
+        }, 1000);
     }
 
     // ---- Bewegung (nicht bei der Erde) ----
@@ -2466,14 +2522,21 @@ class EarthClock {
 
     // ---- WebGL ----
 
-    /** Lädt die Texturen und baut das Programm. Ohne WebGL 2 bleibt die schlichte Kugel aus dem CSS. */
     async #load() {
+        const { view } = this;
+        await this.#build(view);
+        if (this.view !== view || !view.gl) return;
+        this.#show(view);
+        this.draw();
+        this.wake();
+    }
+
+    /** Lädt die Texturen und baut das Programm. Ohne WebGL 2 bleibt die schlichte Kugel aus dem CSS. */
+    async #build(view) {
         const C = EarthClock;
-        if (this.portrait) {
+        if (view.portrait) {
             try {
-                if (await this.portrait.load()) this.gl = this.portrait.gl;
-                this.draw();
-                this.wake();
+                if (await view.portrait.load()) view.gl = view.portrait.gl;
             } catch (e) {
                 console.warn("Himmelskörper: WebGL nicht verfügbar", e);
             }
@@ -2486,7 +2549,7 @@ class EarthClock {
                 await img.decode();
                 return img;
             }));
-            const gl = this.canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
+            const gl = view.canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
             if (!gl || gl.isContextLost()) return;
             const program = gl.createProgram();
             for (const [type, source] of [[gl.VERTEX_SHADER, C.#VERTEX], [gl.FRAGMENT_SHADER, C.#FRAGMENT]]) {
@@ -2517,10 +2580,9 @@ class EarthClock {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
                 gl.uniform1i(gl.getUniformLocation(program, C.#TEXTURES[i].name), i);
             });
-            this.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "star", "sunAt", "moonAt", "moonView", "moonSun", "disc", "skyFov", ...C.#STARS.map(l => l.name)]
+            view.uniforms = Object.fromEntries(["centre", "radius", "view", "sun", "drift", "star", "sunAt", "moonAt", "moonView", "moonSun", "disc", "skyFov", ...C.#STARS.map(l => l.name)]
                 .map(n => [n, gl.getUniformLocation(program, n)]));
-            this.gl = gl;
-            this.draw();
+            view.gl = gl;
         } catch (e) {
             console.warn("Erde: WebGL nicht verfügbar", e);
         }
