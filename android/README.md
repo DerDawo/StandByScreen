@@ -13,6 +13,7 @@ ist eine reine Anzeige: Wischen wechselt den Uhr-Stil, Antippen blendet kurz „
 Neu und nativ ist die **Automatik**: Lädt das Handy (kabellos oder per Kabel, einstellbar), steht es im Querformat und ist es
 gesperrt, öffnet sich der Standby automatisch über dem Sperrbildschirm (ohne Entsperren).
 Wird das Laden beendet oder das Handy hochkant gedreht, schließt er sich wieder.
+Auf Wunsch beginnt jeder automatische Start mit einer festen **Favoritenuhr**.
 
 ## APK bekommen
 
