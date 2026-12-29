@@ -3163,25 +3163,21 @@ class MenuButton {
 /**
  * Ladebalken-Uhr (#45, Entwurf „C3“): zwei Balken laden sich am Bildschirmrand auf, gleichmäßig
  * verteilt wie Variante B der Analoguhr (12 oben Mitte, 3 und 9 an den kurzen Seiten).
- * Außen die Stunde (Verlauf über die ersten drei Palettenfarben), innen die Minute.
+ * Beide bestehen aus 60 Segmenten mit spitzen Enden wie bei den Ziffern: außen kommt jede Minute
+ * eins dazu (Verlauf über die ersten drei Palettenfarben), innen jede Sekunde. Neue Segmente faden
+ * ein, sonst bewegt sich nichts.
  * In der Mitte 7-Segment-Ziffern, jede in ihrer Palettenfarbe wie bei Nunito, Sekunden oben rechts.
  *
- * Ebenen: Spur und Striche als SVG (einmal gezeichnet), die beiden Balken auf einem Canvas
- * (pro Frame nur zwei Linien), die Ziffern als SVG, das sich nur ändert, wenn eine Ziffer wechselt.
+ * Alles ist SVG, das sich nur ändert, wenn die Sekunde wechselt; das Einfaden macht CSS.
  */
 class LoadbarClock {
-    static #ROLL_MS = 1000; // Hochlaufen beim Öffnen, wie die anderen Uhren
     static #SEGMENTS = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
 
     constructor() {
         this.element = $id("loadbar");
         this.face = this.element.querySelector(".lb-face");
-        this.canvas = this.element.querySelector(".lb-bars");
         this.digitsSvg = this.element.querySelector(".lb-digits");
-        this.ctx = this.canvas.getContext("2d");
-        this.running = false;
-        this.rollStart = null;
-        this.started = false; // bis zum Hochlaufen stehen Balken und Ziffern auf 0
+        this.timer = null;
         this.size = null;
         this.palette = null;
         this.shown = [];
@@ -3195,7 +3191,7 @@ class LoadbarClock {
     /**
      * Abgerundetes Rechteck, um `ins` vom Rand eingerückt. f = Anteil am Umfang
      * (0 = oben Mitte, im Uhrzeigersinn, gleichmäßig nach Weglänge).
-     * at(f) liefert Punkt und Normale nach innen.
+     * at(f) liefert Punkt und Normale nach innen, L ist der Umfang.
      */
     #frame(w, h, ins, radius) {
         const x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins, r = Math.max(4, radius - ins), cx = w / 2;
@@ -3224,18 +3220,30 @@ class LoadbarClock {
                 d -= lens[i];
             }
         };
-        let d = `M${cx} ${y0}`;
-        const path = new Path2D();
-        path.moveTo(cx, y0);
-        segs.forEach(s => {
-            if (s[0] === "L") { path.lineTo(s[3], s[4]); d += `L${s[3]} ${s[4]}`; }
-            else {
-                path.arc(s[1], s[2], r, s[3], s[3] + Math.PI / 2);
-                const e = s[3] + Math.PI / 2;
-                d += `A${r} ${r} 0 0 1 ${s[1] + Math.cos(e) * r} ${s[2] + Math.sin(e) * r}`;
+        return { at, L };
+    }
+
+    /** 60 Segmente mit spitzen Enden entlang des Rahmens, je einmal als Spur und einmal leuchtend */
+    #ring(frame, width, gap, cls) {
+        const half = width / 2, tip = half / frame.L, g = gap / 2 / frame.L, STEPS = 14;
+        const point = (f, off) => {
+            const [x, y, nx, ny] = frame.at(f);
+            return `${(x + nx * off).toFixed(1)},${(y + ny * off).toFixed(1)}`;
+        };
+        let track = "", lit = "";
+        for (let i = 0; i < 60; i++) {
+            const from = i / 60 + g, to = (i + 1) / 60 - g;
+            const outer = [], inner = [];
+            for (let k = 0; k <= STEPS; k++) { // Zwischenpunkte für die runden Ecken
+                const f = from + tip + (to - from - 2 * tip) * k / STEPS;
+                outer.push(point(f, -half));
+                inner.unshift(point(f, half));
             }
-        });
-        return { at, path, d: d + "Z", L };
+            const p = `points="${[point(from, 0), ...outer, point(to, 0), ...inner].join(" ")}"`;
+            track += `<polygon ${p}/>`;
+            lit += `<polygon ${p}/>`;
+        }
+        return `<g class="lb-track ${cls}">${track}</g><g class="lb-lit ${cls}">${lit}</g>`;
     }
 
     /** 7-Segment-Ziffer als sieben Polygone, links oben bei (x, y) */
@@ -3256,19 +3264,17 @@ class LoadbarClock {
         if (!w || !h || (this.size && this.size.w === w && this.size.h === h)) return;
         this.size = { w, h };
         const u = h / 900, R = 110 * u;
-        this.u = u;
-        this.outer = this.#frame(w, h, 30 * u, R);
-        this.inner = this.#frame(w, h, 62 * u, R);
+        const inner = this.#frame(w, h, 62 * u, R);
 
-        // Spur der Balken und Striche (Minuten klein, alle 5 Minuten groß)
-        let s = `<path class="lb-track" d="${this.outer.d}" stroke-width="${(18 * u).toFixed(2)}"/>`
-            + `<path class="lb-track inner" d="${this.inner.d}" stroke-width="${(7 * u).toFixed(2)}"/>`;
-        for (let i = 0; i < 60; i++) {
-            const major = i % 5 === 0, [x, y, nx, ny] = this.inner.at(i / 60), a = 18 * u, b = (major ? 52 : 34) * u;
-            s += `<line class="${major ? "major" : "minor"}" x1="${(x + nx * a).toFixed(1)}" y1="${(y + ny * a).toFixed(1)}" x2="${(x + nx * b).toFixed(1)}" y2="${(y + ny * b).toFixed(1)}" stroke-width="${((major ? 7 : 3) * u).toFixed(2)}"/>`;
+        // Balken und die zwölf Fünf-Minuten-Striche; die Minuten zählen die Segmente selbst
+        let s = this.#ring(this.#frame(w, h, 30 * u, R), 18 * u, 5 * u, "outer") + this.#ring(inner, 7 * u, 7 * u, "inner");
+        for (let i = 0; i < 12; i++) {
+            const [x, y, nx, ny] = inner.at(i / 12), a = 18 * u, b = 52 * u;
+            s += `<line x1="${(x + nx * a).toFixed(1)}" y1="${(y + ny * a).toFixed(1)}" x2="${(x + nx * b).toFixed(1)}" y2="${(y + ny * b).toFixed(1)}" stroke-width="${(7 * u).toFixed(2)}"/>`;
         }
         this.face.setAttribute("viewBox", `0 0 ${w} ${h}`);
         this.face.innerHTML = s;
+        this.rings = ["outer", "inner"].map(c => ({ segs: Array.from(this.face.querySelectorAll(`.lb-lit.${c} polygon`)), n: 0 }));
 
         // Ziffern: HH:MM groß, Sekunden klein oben rechts; bei schmalen Bildschirmen kleiner
         const k = Math.min(1, (w - 260 * u) / (978 * u)) * u;
@@ -3290,68 +3296,43 @@ class LoadbarClock {
         this.digitGroups = Array.from(this.digitsSvg.querySelectorAll(".lb-d")).map(g => Array.from(g.children));
         this.shown = [];
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
-        this.canvas.width = Math.round(w * dpr);
-        this.canvas.height = Math.round(h * dpr);
-        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        this.#makeStyles();
-        this.draw(this.#rolled(performance.now()));
+        this.#paintRing();
+        this.draw();
     }
 
-    /** Farben der Balken (Verlauf außen über die ersten drei Palettenfarben) */
-    #makeStyles() {
+    /** Farbe je Segment: außen Verlauf über die ersten drei Palettenfarben (innen per CSS) */
+    #paintRing() {
         if (!this.size) return;
-        const p = this.palette || Array(5).fill(settings.noPalette);
-        const { w, h } = this.size;
-        if (typeof this.ctx.createConicGradient === "function") {
-            const g = this.ctx.createConicGradient(-Math.PI / 2, w / 2, h / 2);
-            g.addColorStop(0, p[0]); g.addColorStop(.49, p[1]); g.addColorStop(.98, p[2]); g.addColorStop(1, p[2]);
-            this.outerStyle = g;
-        } else {
-            this.outerStyle = p[1];
-        }
-        this.innerStyle = p[4];
+        const p = (this.palette || Array(5).fill(settings.noPalette)).slice(0, 3)
+            .map(c => [1, 3, 5, 7].map(i => parseInt(c.slice(i, i + 2) || "ff", 16)));
+        this.rings[0].segs.forEach((seg, i) => {
+            const f = i / 59 * 2, [a, b] = f < 1 ? [p[0], p[1]] : [p[1], p[2]], t = f < 1 ? f : f - 1;
+            const [r, g, bl, al] = a.map((v, k) => v + (b[k] - v) * t);
+            seg.style.fill = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(bl)}, ${(al / 255).toFixed(3)})`;
+        });
     }
 
-    /** Uhrzeit: Ziffern und Anteile [Stunde, Minute] einer Runde */
-    #now() {
+    /**
+     * Die ersten n Segmente leuchten. Ändert sich nur, wenn n wechselt.
+     */
+    #fill(ring, n) {
+        if (ring.n === n) return;
+        ring.n = n;
+        ring.segs.forEach((seg, i) => seg.classList.toggle("on", i < n));
+    }
+
+    draw() {
+        if (!this.size) return;
         const d = new Date();
-        const s = d.getSeconds() + d.getMilliseconds() / 1000;
-        const m = d.getMinutes() + s / 60;
-        return { H: d.getHours(), M: d.getMinutes(), S: d.getSeconds(), hour: m / 60, minute: s / 60 };
-    }
-
-    #rolled(t) {
-        const n = this.#now();
-        if (!this.started) return { H: 0, M: 0, S: 0, hour: 0, minute: 0 };
-        if (this.rollStart === null) return n;
-        const p = Math.max(0, Math.min(1, (t - this.rollStart) / LoadbarClock.#ROLL_MS));
-        if (p >= 1) { this.rollStart = null; return n; }
-        const e = 1 - (1 - p) ** 3;
-        return { H: Math.floor(n.H * e), M: Math.floor(n.M * e), S: Math.floor(n.S * e), hour: n.hour * e, minute: n.minute * e };
-    }
-
-    #bar(frame, f, width, style) {
-        if (f <= 1e-5) return;
-        const ctx = this.ctx;
-        ctx.lineWidth = width;
-        ctx.strokeStyle = style;
-        ctx.setLineDash([f * frame.L, frame.L * 2]);
-        ctx.stroke(frame.path);
-    }
-
-    draw(n) {
-        if (!this.size) return;
-        const ctx = this.ctx, u = this.u;
-        ctx.clearRect(0, 0, this.size.w, this.size.h);
-        ctx.lineCap = "butt";
-        this.#bar(this.outer, n.hour, 18 * u, this.outerStyle);
-        ctx.lineCap = "round";
-        this.#bar(this.inner, n.minute, 7 * u, this.innerStyle);
+        const m = d.getMinutes(), s = d.getSeconds();
+        // Zur vollen Minute und Stunde fadet noch das 60. Segment ein und schließt den Ring,
+        // eine Sekunde später fadet er aus und beginnt neu
+        this.#fill(this.rings[0], m === 0 && s === 0 ? 60 : m);
+        this.#fill(this.rings[1], s === 0 ? 60 : s);
 
         // Ziffern nur anfassen, wenn sich eine ändert
         const pad = v => String(v).padStart(2, "0");
-        const str = pad(n.H) + pad(n.M) + pad(n.S);
+        const str = pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
         for (let i = 0; i < 6; i++) {
             if (this.shown[i] === str[i]) continue;
             this.shown[i] = str[i];
@@ -3367,28 +3348,22 @@ class LoadbarClock {
         return font_slider.fontIds[font_slider.currentIndex] === LOADBAR_INDEX;
     }
 
+    /** Zeichnet sofort und dann genau einmal pro Sekunde, solange die Uhr zu sehen ist */
     wake() {
-        if (this.running || !this.isVisible()) return;
-        this.running = true;
-        const frame = t => {
-            if (!this.isVisible()) { this.running = false; return; }
-            this.draw(this.#rolled(t));
-            // Beim Hochlaufen und Wischen jedes Frame, sonst sparsam
-            if (this.rollStart !== null || font_slider.isDragging) requestAnimationFrame(frame);
-            else setTimeout(() => requestAnimationFrame(frame), IDLE_FRAME_MS);
-        };
-        requestAnimationFrame(frame);
+        clearTimeout(this.timer);
+        if (!this.isVisible()) return;
+        this.draw();
+        this.timer = setTimeout(() => this.wake(), 1005 - Date.now() % 1000);
     }
 
-    /** Beim Öffnen: Balken laufen von 12 Uhr auf den aktuellen Stand, Ziffern zählen von 0 hoch */
+    /** Beim Öffnen: Balken und Ziffern faden zusammen ein, nichts läuft hoch */
     roll() {
-        this.started = true;
-        this.rollStart = performance.now();
-        this.draw(this.#rolled(this.rollStart));
+        this.draw();
+        this.element.classList.add("ready");
         this.wake();
     }
 
-    updateTime() { /* läuft selbst per requestAnimationFrame */ }
+    updateTime() { /* läuft selbst per Timer */ }
 
     applyColorPalette() {
         this.#color(settings.colorPalettes[settings.colorPaletteId]);
@@ -3405,8 +3380,7 @@ class LoadbarClock {
             else this.element.style.removeProperty(`--c${i}`);
         }
         this.element.classList.toggle("no-palette", !palette);
-        this.#makeStyles();
-        if (!this.running && this.size) this.draw(this.#rolled(performance.now()));
+        this.#paintRing();
     }
 
     clockClicked() {

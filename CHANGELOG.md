@@ -7,6 +7,16 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Digital:** Die beiden Balken am Rand bestehen jetzt aus Segmenten mit spitzen Enden, passend zu
+  den Ziffern. Statt durchzulaufen, fadet außen jede Minute und innen jede Sekunde ein neues ein.
+  Ist der Ring voll, fadet er aus und beginnt von vorn. Die kleinen Striche fallen weg,
+  und beim Öffnen fadet die Uhr sanft ein, statt hochzuzählen.
+
+---
+
 ## Build 281
 
 *29. Dezember 2026 · Version 1.0.0-dev.281*
