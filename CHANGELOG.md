@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 263
+
+*29. Dezember 2026 · Version 1.0.0-dev.263*
 
 ### Verbessert
 - **Himmelskörper:** Der Uhr-Stil „Planeten“ heißt jetzt „Himmelskörper“, denn bald kommen auch
