@@ -7,6 +7,14 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Himmelskörper:** Der Uhr-Stil „Planeten“ heißt jetzt „Himmelskörper“, denn bald kommen auch
+  Sonne und Mond dazu (in den Einstellungen mit dem App-Update).
+
+---
+
 ## Build 260
 
 *29. Dezember 2026 · Version 1.0.0-dev.260*

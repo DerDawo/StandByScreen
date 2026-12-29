@@ -1,5 +1,5 @@
 /**
- * Porträts einzelner Planeten für den Uhr-Stil „Planeten“ (die Erde zeichnet EarthClock in script.js selbst).
+ * Porträts einzelner Planeten für den Uhr-Stil „Himmelskörper“ (die Erde zeichnet EarthClock in script.js selbst).
  * Jeder Planet zeigt groß, was ihn ausmacht: Jupiter den kreisenden Großen Roten Fleck, Saturn die Ringe,
  * Neptun Blitze unter den Wolken. Am Himmel steht immer die Sonne, nach außen kleiner.
  *
