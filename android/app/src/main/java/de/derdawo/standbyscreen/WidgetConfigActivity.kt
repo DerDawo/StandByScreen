@@ -76,7 +76,7 @@ class WidgetConfigActivity : Activity() {
             addView(ImageView(this@WidgetConfigActivity).apply {
                 setImageResource(R.drawable.ic_eye)
                 imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT_DIM)
-            }, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { rightMargin = ui.dp(16) })
+            }, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { marginEnd = ui.dp(16) })
             addView(opacityLabel)
         })
         bgCard.addView(SeekBar(this).apply {
@@ -90,7 +90,7 @@ class WidgetConfigActivity : Activity() {
                 override fun onStartTrackingTouch(s: SeekBar) {}
                 override fun onStopTrackingTouch(s: SeekBar) {}
             })
-        }, ui.lp(top = 8).apply { leftMargin = ui.dp(8); rightMargin = ui.dp(8); bottomMargin = ui.dp(16) })
+        }, ui.lp(top = 8).apply { marginStart = ui.dp(8); marginEnd = ui.dp(8); bottomMargin = ui.dp(16) })
         content.addView(ui.note(getString(R.string.background_note)))
 
         content.addView(ui.groupTitle(getString(R.string.color_palette)))
@@ -156,7 +156,7 @@ class WidgetConfigActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             colors?.forEach { c ->
                 addView(View(this@WidgetConfigActivity).apply { background = ui.rounded(c, 3) },
-                    LinearLayout.LayoutParams(ui.dp(9), ui.dp(16)).apply { rightMargin = ui.dp(2) })
+                    LinearLayout.LayoutParams(ui.dp(9), ui.dp(16)).apply { marginEnd = ui.dp(2) })
             }
         }, LinearLayout.LayoutParams(ui.dp(56), ViewGroup.LayoutParams.WRAP_CONTENT))
         addView(ui.text(if (value == WidgetPrefs.PALETTE_APP) getString(R.string.like_app_note) else name, 15f),

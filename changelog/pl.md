@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Języki:** Lumo jest teraz dostępne także po japońsku, koreańsku, chińsku, w hindi i po
+  arabsku, łącznie w 17 językach (ustawienia i widżety z aktualizacją aplikacji).
+
+---
+
 ## Build 293
 
 *2026-12-29 · 1.0.0-dev.293*

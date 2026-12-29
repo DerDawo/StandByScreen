@@ -233,7 +233,7 @@ class SettingsActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = ui.dp(64)
-        setPadding(ui.dp(8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
+        setPaddingRelative(ui.dp(8), ui.dp(4), ui.dp(if (onEdit == null) 20 else 4), ui.dp(4))
         background = ui.rowRipple()
         isClickable = true
         isFocusable = true
@@ -249,7 +249,7 @@ class SettingsActivity : Activity() {
         })
         val faded = single && !on
         addView(ui.text(name, 15f, if (single && on) Ui.ACCENT_TEXT else if (faded) Ui.TEXT_DIM else Ui.TEXT, bold = single && on).apply { if (faded) alpha = .7f },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(8) })
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ui.dp(8) })
         addView(preview, LinearLayout.LayoutParams(ui.dp(PREVIEW_W), ui.dp(PREVIEW_H)))
         if (onEdit != null) addView(ImageView(this@SettingsActivity).apply {
             setImageResource(R.drawable.ic_edit)
@@ -815,7 +815,7 @@ class SettingsActivity : Activity() {
             addView(statusRow)
             if (phase == Updater.Phase.DOWNLOADING || phase == Updater.Phase.INSTALLING) {
                 val bar = ui.progressBar(if (phase == Updater.Phase.DOWNLOADING) Updater.downloadFraction else null)
-                addView(bar, ui.lp().apply { leftMargin = ui.dp(16); rightMargin = ui.dp(16); bottomMargin = ui.dp(12) })
+                addView(bar, ui.lp().apply { marginStart = ui.dp(16); marginEnd = ui.dp(16); bottomMargin = ui.dp(12) })
                 // Laufender Download: nur Balken und Text auffrischen, nicht die ganze Seite
                 progressViews = bar to ui.summaryOf(statusRow)
             }
@@ -872,7 +872,7 @@ class SettingsActivity : Activity() {
     private fun bullet(item: CharSequence) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         addView(ui.dot(Ui.ACCENT_TEXT), LinearLayout.LayoutParams(ui.dp(5), ui.dp(5)).apply {
-            topMargin = ui.dp(8); rightMargin = ui.dp(12)
+            topMargin = ui.dp(8); marginEnd = ui.dp(12)
         })
         addView(ui.text(item, 14f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -917,7 +917,7 @@ class SettingsActivity : Activity() {
             addView(ImageView(this@SettingsActivity).apply {
                 setImageResource(icon)
                 imageTintList = android.content.res.ColorStateList.valueOf(Ui.TEXT_DIM)
-            }, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { rightMargin = ui.dp(16) })
+            }, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)).apply { marginEnd = ui.dp(16) })
             addView(ui.text(title, 15f))
         })
         diagTitle(R.drawable.ic_download, getString(R.string.updates))
@@ -936,7 +936,7 @@ class SettingsActivity : Activity() {
         })
         if (Updater.activeWebDir(this) != null) {
             diag.addView(ui.textButton(getString(R.string.web_reset)) { Updater.resetWeb(this); build() },
-                ui.lp(wrap = true).apply { leftMargin = ui.dp(4) })
+                ui.lp(wrap = true).apply { marginStart = ui.dp(4) })
         }
         diagTitle(R.drawable.ic_bolt, getString(R.string.live_status))
         liveText = ui.text("", 13f, Ui.TEXT_DIM).apply {

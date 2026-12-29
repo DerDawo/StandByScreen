@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Lumo
 
-*Stand: 23. Dezember 2026*
+*Stand: 23. Dezember 2026* · [English](privacy.md)
 
 Lumo ist eine Standby-Uhr für Android. Die App kommt ohne Konto, ohne Werbung und ohne
 Analyse- oder Tracking-Dienste aus. Was du einstellst, bleibt auf deinem Gerät.

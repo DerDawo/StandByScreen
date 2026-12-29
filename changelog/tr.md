@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Diller:** Lumo artık Japonca, Korece, Çince, Hintçe ve Arapça olarak da kullanılabilir, toplam
+  17 dil (ayarlar ve widget’lar uygulama güncellemesiyle).
+
+---
+
 ## Build 293
 
 *2026-12-29 · 1.0.0-dev.293*

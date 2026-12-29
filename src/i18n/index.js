@@ -7,20 +7,25 @@
  *
  * Neue Texte: Schlüssel in allen Dateien dieses Ordners anlegen, tools/check-i18n.py prüft das.
  */
+import ar from "./ar.js";
 import cs from "./cs.js";
 import de from "./de.js";
 import en from "./en.js";
 import es from "./es.js";
 import fr from "./fr.js";
+import hi from "./hi.js";
 import it from "./it.js";
+import ja from "./ja.js";
+import ko from "./ko.js";
 import nl from "./nl.js";
 import pl from "./pl.js";
 import pt from "./pt.js";
 import ru from "./ru.js";
 import tr from "./tr.js";
 import uk from "./uk.js";
+import zh from "./zh.js";
 
-const TEXTS = { cs, de, en, es, fr, it, nl, pl, pt, ru, tr, uk };
+const TEXTS = { ar, cs, de, en, es, fr, hi, it, ja, ko, nl, pl, pt, ru, tr, uk, zh };
 
 /** {locale, hour24, firstDay (0 = Sonntag), fahrenheit} */
 function fromApp() {

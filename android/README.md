@@ -66,7 +66,7 @@ aus den Secrets, der in der Play Console als **Upload-Schlüssel** dient (Play A
 
 Lokal: `./gradlew bundlePlayRelease` (AAB) bzw. `./gradlew assembleGithubDebug`.
 
-Datenschutzerklärung für den Store-Eintrag: [`docs/datenschutz.md`](../docs/datenschutz.md).
+Datenschutzerklärung für den Store-Eintrag: [`docs/datenschutz.md`](../docs/datenschutz.md), englisch [`docs/privacy.md`](../docs/privacy.md).
 
 ## Versionsnummern
 
@@ -124,5 +124,6 @@ weil Routinen keine Lage-Erkennung (Querformat) als Bedingung haben.
 | `OrientationDetector.kt` | Querformat über den Lagesensor (Display-Rotation ist bei gesperrtem Handy nicht nutzbar) |
 | `MainActivity.kt` | Einrichtung, Berechtigungen, Live-Status |
 | `BootReceiver.kt` | Startet die Überwachung nach Neustart/Update neu |
+| `Lang.kt` | Sprache, Datums-, Uhrzeit- und Zahlenformate (Texte in `res/values*/strings.xml`, Uhren in `src/i18n/`, Prüfung mit `tools/check-i18n.py`) |
 | `Updater.kt` | Prüft `update.json`, lädt `web.zip` (Web-Update) bzw. die neue APK (App-Update) |
 | `InstallResultReceiver.kt` | Rückmeldung des System-Installers beim App-Update |
