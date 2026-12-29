@@ -39,7 +39,9 @@ jobs:
           # Ganze Historie samt Tags, damit die Versionsnummer aus dem letzten v*-Tag kommt
           fetch-depth: 0
 
+      # Auf main nur ein Hinweis: Eine fehlende Übersetzung soll kein Release aufhalten
       - name: Übersetzungen prüfen
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
         working-directory: .
         run: python3 tools/check-i18n.py
 
