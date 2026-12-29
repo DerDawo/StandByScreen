@@ -71,7 +71,8 @@ out vec4 color;
 const HEAD = `uniform mat3 uR;uniform vec3 uT;uniform float uD;uniform vec2 uF,uO,uS;
 vec3 cam(vec3 p){vec3 c=uR*(p-uT);c.z-=uD;return c;}
 vec4 proj(vec3 c){float w=-c.z;return vec4(uF*c.xy+uO*w,(-1.0002)*c.z-.02,w);}`;
-const NOISE = `float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+/** Rauschen und Helfer für Kugelkarten, auch für portrait.js */
+export const NOISE = `float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){x+=vec3(11.3,47.7,83.1);vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}
 float soft(vec3 p){return .54*ns(p)+.27*ns(p*2.03+7.1)+.135*ns(p*4.12+21.5);}

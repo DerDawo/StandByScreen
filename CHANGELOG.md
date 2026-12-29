@@ -7,6 +7,18 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Planeten:** Aus „Erde“ wird „Planeten“. Unter „Im Fokus“ wählst du neben der Erde jetzt auch
+  Jupiter, Saturn und Neptun (kommt mit dem App-Update). Bei Jupiter dreht sich der Große Rote
+  Fleck, Saturn zeigt seine Ringe von Rand zu Rand und auf Neptun blitzt es unter den Wolken. Die
+  Sonne steht immer mit am Himmel und beleuchtet den Planeten genau von dort.
+- **Planeten:** Jupiter, Saturn und Neptun bewegen sich nur beim Laden, das spart Akku. Unter
+  „Bewegung“ stellst du auch „Immer“ oder „Aus“ ein. Die Erde bleibt, wie sie war.
+
+---
+
 ## Build 256
 
 *29. Dezember 2026 · Version 1.0.0-dev.256*
