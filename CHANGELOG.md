@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 253
+
+*29. Dezember 2026 · Version 1.0.0-dev.253*
 
 ### Neu
 - **Orbit:** Mit „Rotierend“ fliegt die Uhr von selbst reihum: vom ganzen Sonnensystem über
