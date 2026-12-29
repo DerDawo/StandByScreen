@@ -99,27 +99,28 @@ object Updater {
         get() = totalBytes.takeIf { it > 0 }?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
 
     /** Fortschritt in Worten, z. B. „12,3 von 25,0 MB · 49 %“. */
-    fun progressText(): String = when (phase) {
+    fun progressText(context: Context): String = when (phase) {
         Phase.DOWNLOADING -> {
             val f = downloadFraction
             when {
-                downloadedBytes == 0L -> "Download startet …"
-                f == null -> "${mb(downloadedBytes)} MB"
-                else -> "${mb(downloadedBytes)} von ${mb(totalBytes)} MB · ${(f * 100).toInt()} %"
+                downloadedBytes == 0L -> context.getString(R.string.download_starting)
+                f == null -> context.getString(R.string.download_done_mb, mb(context, downloadedBytes))
+                else -> context.getString(R.string.download_progress, mb(context, downloadedBytes), mb(context, totalBytes),
+                    Lang.percent(context, (f * 100).toInt()))
             }
         }
-        Phase.INSTALLING -> "Wird an Android übergeben …"
-        Phase.CONFIRMING -> "Android fragt nach, ob Lumo aktualisiert werden darf."
+        Phase.INSTALLING -> context.getString(R.string.install_handover)
+        Phase.CONFIRMING -> context.getString(R.string.install_confirming)
         Phase.IDLE -> ""
     }
 
-    private fun mb(bytes: Long) = String.format(java.util.Locale.GERMANY, "%.1f", bytes / 1_000_000.0)
+    private fun mb(context: Context, bytes: Long) = String.format(Lang.locale(context), "%.1f", bytes / 1_000_000.0)
 
     /** Hängt das Update fest (z. B. Dialog ohne Rückmeldung geschlossen), Knopf wieder freigeben. */
     private val stuckReset = Runnable {
         if (phase != Phase.IDLE) {
             endNativeUpdate()
-            report(null, "Keine Rückmeldung vom Installer, Update zurückgesetzt")
+            report(null, "No response from the installer, update reset")
         }
     }
 
@@ -194,7 +195,7 @@ object Updater {
         sp(context).edit().putInt("web_build", 0).remove("web_version").apply()
         executor.execute { webRoot(context).deleteRecursively() }
         userMessage = null
-        lastDetail = "Web-App auf die eingebaute Version zurückgesetzt"
+        lastDetail = "Web app reset to the built-in version"
         main.post { onWebUpdated?.invoke(); onStateChanged?.invoke() }
     }
 
@@ -244,14 +245,14 @@ object Updater {
         val app = context.applicationContext
         if (!force && System.currentTimeMillis() - lastCheck(app) < MIN_CHECK_INTERVAL_MS) return
         if (!checking.compareAndSet(false, true)) return
-        report(null, "Suche nach Updates …")
+        report(null, "Checking for updates")
         executor.execute {
             try {
                 runCheck(app)
             } catch (e: Exception) {
                 Log.w(TAG, "Update-Prüfung fehlgeschlagen", e)
-                userMessage = "Gerade keine Verbindung. StandBy versucht es später noch einmal."
-                lastDetail = "Prüfung fehlgeschlagen: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
+                userMessage = app.getString(R.string.update_offline)
+                lastDetail = "Check failed: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
             } finally {
                 checking.set(false)
                 main.post { onStateChanged?.invoke() }
@@ -281,16 +282,16 @@ object Updater {
                 sp(context).edit().putLong("last_check", 0).apply()
                 throw e
             }
-            lastDetail = "Web-App auf Build $build aktualisiert"
+            lastDetail = "Web app updated to build $build"
             // Still im Hintergrund; nur melden, wenn damit wirklich alles auf Stand ist
             userMessage = if (nativeUpdateAvailable(context) || version.isEmpty()) null
-                else "Aktualisiert auf Version $version"
+                else context.getString(R.string.updated_to, version)
             main.post { onWebUpdated?.invoke() }
         } else if (build > current) {
-            lastDetail = "Build $build braucht ein App-Update über Google Play, Web-App bleibt bei Build $current"
+            lastDetail = "Build $build needs an app update from Google Play, web app stays at build $current"
             userMessage = null
         } else {
-            lastDetail = "Web-App ist aktuell (Build $current)"
+            lastDetail = "Web app is up to date (build $current)"
             userMessage = null
         }
         cleanupOldWebDirs(context)
@@ -305,17 +306,17 @@ object Updater {
         zip.writeBytes(download(BASE + "web.zip"))
         unzip(zip, tmp)
         zip.delete()
-        check(File(tmp, "index.html").isFile) { "web.zip enthält keine index.html" }
+        check(File(tmp, "index.html").isFile) { "web.zip has no index.html" }
         // Während GitHub die Release-Dateien austauscht, kann kurz noch das alte ZIP kommen
         val zipInfo = runCatching { JSONObject(File(tmp, "update.json").readText()) }.getOrNull()
         val zipBuild = zipInfo?.optInt("build", -1) ?: -1
         if (zipBuild != build) {
             tmp.deleteRecursively()
-            throw java.io.IOException("web.zip passt nicht zu Build $build (enthält $zipBuild)")
+            throw java.io.IOException("web.zip does not match build $build (contains $zipBuild)")
         }
         val target = File(root, build.toString())
         target.deleteRecursively()
-        check(tmp.renameTo(target)) { "Konnte Web-Ordner nicht verschieben" }
+        check(tmp.renameTo(target)) { "Could not move the web folder" }
         sp(context).edit()
             .putInt("web_build", build)
             .putString("web_version", zipInfo?.optString("version", "") ?: "")
@@ -334,7 +335,7 @@ object Updater {
                 val entry = zis.nextEntry ?: break
                 val out = File(into, entry.name)
                 // Schutz vor "../"-Pfaden im Archiv
-                require(out.canonicalPath.startsWith(base)) { "Ungültiger Pfad im Archiv: ${entry.name}" }
+                require(out.canonicalPath.startsWith(base)) { "Invalid path in archive: ${entry.name}" }
                 if (entry.isDirectory) {
                     out.mkdirs()
                 } else {
@@ -369,7 +370,7 @@ object Updater {
                 }
             }
         }
-        if (total > 0 && done != total) throw java.io.IOException("Download unvollständig ($done von $total Bytes)")
+        if (total > 0 && done != total) throw java.io.IOException("Download incomplete ($done of $total bytes)")
         onBytes(done, total)
     }
 
@@ -390,27 +391,36 @@ object Updater {
                     current = URL(current, conn.getHeaderField("Location"))
                     return@repeat
                 }
-                if (code != 200) throw java.io.IOException("HTTP $code für $current")
+                if (code != 200) throw java.io.IOException("HTTP $code for $current")
                 return read(conn)
             } finally {
                 conn.disconnect()
             }
         }
-        throw java.io.IOException("Zu viele Weiterleitungen für $url")
+        throw java.io.IOException("Too many redirects for $url")
     }
 
     // ---- App-Update (neue APK) ----
+
+    private fun createChannel(context: Context) =
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL_UPDATES, context.getString(R.string.channel_updates), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_updates_desc)
+            }
+        )
+
+    /** Schon angelegten Kanal in der aktuellen Sprache beschriften. */
+    fun renameChannel(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL_UPDATES) != null) createChannel(context)
+    }
 
     private fun notifyNativeUpdate(context: Context, build: Int, version: String) {
         val s = sp(context)
         if (s.getInt("notified_build", 0) >= build) return
         s.edit().putInt("notified_build", build).apply()
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_UPDATES, "Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Meldet, wenn ein Update für Lumo bereitsteht."
-            }
-        )
+        createChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -419,10 +429,10 @@ object Updater {
             NOTIF_UPDATE,
             NotificationCompat.Builder(context, CHANNEL_UPDATES)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("Update verfügbar")
+                .setContentTitle(context.getString(R.string.update_available))
                 .setContentText(
-                    if (version.isEmpty()) "Tippen, um Lumo zu aktualisieren."
-                    else "Tippen, um auf Version $version zu aktualisieren."
+                    if (version.isEmpty()) context.getString(R.string.update_notification)
+                    else context.getString(R.string.update_notification_version, version)
                 )
                 .setContentIntent(open)
                 .setAutoCancel(true)
@@ -444,7 +454,7 @@ object Updater {
         totalBytes = -1
         confirmIntent = null
         enterPhase(Phase.DOWNLOADING)
-        report(null, "Lade APK herunter …")
+        report(null, "Downloading APK")
         executor.execute {
             val apk = File(app.cacheDir, "StandByScreen.apk")
             try {
@@ -476,11 +486,11 @@ object Updater {
                     session.commit(result.intentSender)
                 }
                 // Weiter geht es in [InstallResultReceiver]; bis dahin bleibt der Knopf gesperrt
-                lastDetail = "APK an den Installer übergeben"
+                lastDetail = "APK handed to the installer"
             } catch (e: Exception) {
                 Log.w(TAG, "App-Update fehlgeschlagen", e)
-                userMessage = "Update hat nicht geklappt. Bitte später noch einmal versuchen."
-                lastDetail = "APK-Installation fehlgeschlagen: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
+                userMessage = app.getString(R.string.update_failed)
+                lastDetail = "APK installation failed: ${e.javaClass.simpleName} ${e.message ?: ""}".trim()
                 main.post { endNativeUpdate() }
             } finally {
                 apk.delete()
@@ -500,7 +510,7 @@ object Updater {
         main.post {
             confirmIntent = intent
             enterPhase(Phase.CONFIRMING)
-            report(null, "Warte auf Bestätigung im System-Dialog")
+            report(null, "Waiting for confirmation in the system dialog")
         }
     }
 

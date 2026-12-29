@@ -178,6 +178,10 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun saveSettings(json: String) = clock.saveFromWeb(json)
 
+        /** Sprache, Uhrzeit-Format, Wochenbeginn und Temperatur-Einheit, siehe [Lang.json]. */
+        @JavascriptInterface
+        fun getLocale(): String = Lang.json(this@StandbyActivity)
+
         /** Automatisch gestartet (beim Laden), nicht vom Nutzer geöffnet. */
         @JavascriptInterface
         fun startedAutomatically(): Boolean = this@StandbyActivity.startedAutomaticallyNow

@@ -119,7 +119,7 @@ class NotificationListener : NotificationListenerService() {
                     val first = list.first()
                     arr.put(JSONObject()
                         .put("title", appName(first))
-                        .put("text", if (list.size == 1) "1 Benachrichtigung" else "${list.size} Benachrichtigungen")
+                        .put("text", resources.getQuantityString(R.plurals.notes_number, list.size, list.size))
                         .put("when", first.postTime)
                         .put("icon", icon(first, pkg)))
                 }
@@ -136,7 +136,7 @@ class NotificationListener : NotificationListenerService() {
                 o.put("title", title.ifEmpty { app }).put("text", if (title.isEmpty()) "" else body)
             } else if (private) {
                 // Sperrbildschirm blendet Inhalte aus: wie Android nur die App nennen
-                o.put("title", app).put("text", "Neue Benachrichtigung")
+                o.put("title", app).put("text", getString(R.string.note_new))
             } else {
                 o.put("title", title.ifEmpty { app }).put("text", if (title.isEmpty()) "" else app)
             }

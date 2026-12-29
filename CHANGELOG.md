@@ -11,6 +11,13 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 *29. Dezember 2026 · Version 1.0.0-dev.284*
 
+### Neu
+- **Sprachen:** Lumo spricht jetzt auch Englisch und richtet sich nach der Sprache deines Handys.
+  Datum, Wochenbeginn und °C oder °F folgen der Region des Handys (Einstellungen und Widgets mit dem
+  App-Update).
+- **Uhrzeit-Format:** Wähle zwischen 24 Stunden, 12 Stunden oder „Wie im Handy“, für alle Uhren und
+  Widgets (kommt mit dem App-Update).
+
 ### Verbessert
 - **Digital:** Die beiden Balken am Rand bestehen jetzt aus Segmenten mit spitzen Enden, passend zu
   den Ziffern. Statt durchzulaufen, fadet außen jede Minute und innen jede Sekunde ein neues ein.

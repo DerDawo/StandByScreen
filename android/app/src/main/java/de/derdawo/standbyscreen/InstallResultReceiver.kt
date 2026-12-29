@@ -21,10 +21,10 @@ class InstallResultReceiver : BroadcastReceiver() {
                 runCatching { context.startActivity(confirm) }
                 Updater.onConfirmationNeeded(confirm)
             }
-            PackageInstaller.STATUS_SUCCESS -> Updater.onInstallFinished("Update installiert", "APK installiert")
+            PackageInstaller.STATUS_SUCCESS -> Updater.onInstallFinished(context.getString(R.string.install_done), "APK installed")
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Status $status"
-                Updater.onInstallFinished("Update abgebrochen", "APK-Installation abgebrochen: $msg")
+                Updater.onInstallFinished(context.getString(R.string.install_cancelled), "APK installation canceled: $msg")
             }
         }
     }

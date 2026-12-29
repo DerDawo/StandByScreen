@@ -11,11 +11,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.hardware.SensorManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
+import android.os.LocaleList
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
@@ -58,14 +60,14 @@ class StandbyMonitorService : Service() {
         fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_MONITOR, "Standby-Überwachung", NotificationManager.IMPORTANCE_MIN).apply {
-                    description = "Dauerhafte Benachrichtigung, solange „Automatisch starten“ eingeschaltet ist."
+                NotificationChannel(CHANNEL_MONITOR, context.getString(R.string.channel_monitor), NotificationManager.IMPORTANCE_MIN).apply {
+                    description = context.getString(R.string.channel_monitor_desc)
                     setShowBadge(false)
                 }
             )
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_LAUNCH, "Standby starten", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Öffnet den Standby-Bildschirm im gesperrten Zustand."
+                NotificationChannel(CHANNEL_LAUNCH, context.getString(R.string.channel_launch), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.channel_launch_desc)
                     setSound(null, null)
                     enableVibration(false)
                     setShowBadge(false)
@@ -95,6 +97,7 @@ class StandbyMonitorService : Service() {
     }
 
     private var charging = false
+    private var locales: LocaleList? = null
     private var lastLaunchAt = -60_000L
     private var wireless = false
 
@@ -133,6 +136,7 @@ class StandbyMonitorService : Service() {
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         )
         StandbyStatus.serviceRunning = true
+        locales = resources.configuration.locales
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -143,6 +147,15 @@ class StandbyMonitorService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    /** Sprache gewechselt: Benachrichtigung und Kanäle neu beschriften. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.locales == locales) return
+        locales = newConfig.locales
+        ensureChannels(this)
+        getSystemService(NotificationManager::class.java).notify(NOTIF_MONITOR, buildMonitorNotification())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -172,7 +185,7 @@ class StandbyMonitorService : Service() {
         wireless = newWireless
         StandbyStatus.charging = charging
         StandbyStatus.wireless = wireless
-        StandbyStatus.lastEvent = if (wireless) "Kabellos laden" else if (charging) "Kabel laden" else "Laden beendet"
+        StandbyStatus.lastEvent = if (wireless) "Wireless charging" else if (charging) "Wired charging" else "Charging ended"
         Log.d(TAG, "charging=$charging wireless=$wireless")
 
         if (qualifiesCharging()) {
@@ -231,7 +244,7 @@ class StandbyMonitorService : Service() {
 
     private fun launchStandby() {
         Log.d(TAG, "launching standby")
-        StandbyStatus.lastEvent = "Standby gestartet"
+        StandbyStatus.lastEvent = "Standby started"
         val intent = StandbyActivity.intent(this, automatic = true)
 
         // Weg 1: Mit "Über anderen Apps anzeigen" darf die App direkt aus dem Hintergrund starten.
@@ -248,7 +261,7 @@ class StandbyMonitorService : Service() {
         // Weg 2: Vollbild-Benachrichtigung (wie ein Wecker) – startet die Activity bei gesperrtem Handy.
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
-            StandbyStatus.lastEvent = "Vollbild-Benachrichtigungen nicht erlaubt"
+            StandbyStatus.lastEvent = "Full-screen notifications not allowed"
         }
         // Erst entfernen, damit Android die Vollbild-Absicht wirklich neu auslöst
         nm.cancel(NOTIF_LAUNCH)
@@ -258,7 +271,7 @@ class StandbyMonitorService : Service() {
         val n = NotificationCompat.Builder(this, CHANNEL_LAUNCH)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("Lumo")
-            .setContentText("Tippen, um den Standby-Bildschirm zu öffnen")
+            .setContentText(getString(R.string.launch_notification))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(pi, true)
@@ -275,10 +288,12 @@ class StandbyMonitorService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_MONITOR)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Automatischer Standby aktiv")
+            .setContentTitle(getString(R.string.monitor_title))
             .setContentText(
-                "Startet, wenn das Handy " + (if (prefs.allowFlat) "quer steht oder flach liegt" else "quer steht") +
-                    (if (prefs.allowWiredCharging) " und lädt" else " und kabellos lädt")
+                getString(
+                    if (prefs.allowWiredCharging) (if (prefs.allowFlat) R.string.monitor_flat else R.string.monitor_landscape)
+                    else if (prefs.allowFlat) R.string.monitor_flat_wireless else R.string.monitor_landscape_wireless
+                )
             )
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)

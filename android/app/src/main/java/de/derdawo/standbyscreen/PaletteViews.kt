@@ -71,7 +71,7 @@ class PaletteWheel(context: Context) : View(context) {
     fun show(recipe: PaletteRecipe) {
         hue = recipe.hue
         dots = List(5) { recipe.at(it) }
-        contentDescription = "Grundfarbe, ${hue.roundToInt()} Grad"
+        contentDescription = context.getString(R.string.wheel_a11y, hue.roundToInt())
         invalidate()
     }
 

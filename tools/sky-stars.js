@@ -1,6 +1,6 @@
 /**
  * Erzeugt src/sky/stars.js: helle Sterne und Sternbildlinien für den Uhr-Stil „Himmel“.
- * Quelle: d3-celestial von Olaf Frohn (BSD-3-Clause), Namen auf Deutsch.
+ * Quelle: d3-celestial von Olaf Frohn (BSD-3-Clause), Namen stehen in src/i18n/.
  *
  *   npm i --no-save d3-celestial@0.7
  *   node tools/sky-stars.js > src/sky/stars.js
@@ -14,7 +14,6 @@ const load = name => require(path.join(data, name)).features;
 const round = v => Math.round(v * 100) / 100;
 
 const EXTRA = ["Lyr", "UMi", "Her", "Dra", "Cru"];
-const NAMES = { UMa: "Großer Bär", Car: "Kiel des Schiffs" };
 
 const stars = load("stars.6.json")
     .filter(f => f.properties.mag <= 5.5)
@@ -27,7 +26,6 @@ const constellations = load("constellations.lines.json")
     .filter(f => info.get(f.id).properties.rank === "1" || EXTRA.includes(f.id))
     .map(f => ({
         id: f.id,
-        name: NAMES[f.id] || info.get(f.id).properties.de,
         lines: f.geometry.coordinates.map(line => line.map(p => p.map(round))),
     }));
 

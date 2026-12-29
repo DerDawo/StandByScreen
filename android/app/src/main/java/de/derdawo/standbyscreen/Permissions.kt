@@ -31,8 +31,8 @@ object Permissions {
         val pm = a.getSystemService(PowerManager::class.java)
         if (Build.VERSION.SDK_INT >= 33) {
             add(Permission(
-                "Benachrichtigungen",
-                "Ohne sie darf die App nicht im Hintergrund aufpassen, ob du das Handy hinstellst.",
+                a.getString(R.string.perm_notifications),
+                a.getString(R.string.perm_notifications_desc),
                 a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
                 open = { openNotificationSettings(a) },
                 request = {
@@ -46,22 +46,22 @@ object Permissions {
             ))
         }
         add(Permission(
-            "Über anderen Apps anzeigen",
-            "Damit der Standby von selbst aufgehen darf.",
+            a.getString(R.string.perm_overlay),
+            a.getString(R.string.perm_overlay_desc),
             Settings.canDrawOverlays(a),
             { openSettings(a, Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
         ))
         if (Build.VERSION.SDK_INT >= 34) {
             add(Permission(
-                "Vollbild-Benachrichtigungen",
-                "Damit der Standby auch über dem Sperrbildschirm aufgehen darf.",
+                a.getString(R.string.perm_fullscreen),
+                a.getString(R.string.perm_fullscreen_desc),
                 nm.canUseFullScreenIntent(),
                 { openSettings(a, Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT) }
             ))
         }
         add(Permission(
-            "Akku-Optimierung aus",
-            "Damit Android die App nicht zum Stromsparen beendet.",
+            a.getString(R.string.perm_battery),
+            a.getString(R.string.perm_battery_desc),
             pm.isIgnoringBatteryOptimizations(a.packageName),
             // Schon erteilt: Systemliste, dort lässt sich die Ausnahme prüfen oder zurücknehmen
             open = { start(a, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) || openAppDetails(a) },
