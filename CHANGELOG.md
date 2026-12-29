@@ -7,6 +7,16 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Himmelskörper:** Unter „Im Fokus“ gibt es jetzt auch Sonne, Merkur, Mond und Mars (kommt mit
+  dem App-Update). Die Sonne brodelt und wirft Bögen, neben Merkur steht sie riesig am Himmel.
+  Der Mond zeigt seine echte Phase von heute, daneben schwebt die Erde. Über den Mars zieht ein
+  Staubsturm.
+
+---
+
 ## Build 266
 
 *29. Dezember 2026 · Version 1.0.0-dev.266*

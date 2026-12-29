@@ -1998,7 +1998,7 @@ class WorldMapClock {
 }
 
 /**
- * Himmelskörper: einer davon groß im Bild. Jupiter, Saturn und Neptun zeichnet src/solar/portrait.js, sie bewegen
+ * Himmelskörper: einer davon groß im Bild. Alle außer der Erde zeichnet src/solar/portrait.js, sie bewegen
  * sich je nach Einstellung immer oder nur beim Laden. Voreingestellt ist die Erde, die diese Klasse selbst zeichnet:
  * der Blick aus dem All auf die Erdkugel, die groß vom unteren Rand in den Bildschirm ragt,
  * mit Atmosphäre, dahinter Sterne, Sonne und Mond (echte Stellung und Phase). Tag und Nacht folgen dem echten Sonnenstand (wie bei der
@@ -2195,6 +2195,7 @@ class EarthClock {
         const { focus } = settings.planet;
         this.portrait = focus === "earth" ? null : new PortraitScene(this.canvas, focus);
         this.element.classList.toggle("portrait", !!this.portrait);
+        this.element.classList.toggle("sun", focus === "sun");
         this.time = 40; // Sekunden, die sich die Szene schon bewegt hat
         this.drawnAt = 0;
         this.running = false;
@@ -2269,7 +2270,7 @@ class EarthClock {
         let last = 0;
         const frame = now => {
             if (!this.moving || !this.isVisible()) { this.running = false; this.draw(); return; }
-            const pause = timeout_overlay.isVisible ? EarthClock.#DIMMED_FRAME_MS : EarthClock.#FRAME_MS;
+            const pause = Math.max(this.portrait.portrait.pause || 0, timeout_overlay.isVisible ? EarthClock.#DIMMED_FRAME_MS : EarthClock.#FRAME_MS);
             // Beim Drehen zeichnet schon der Finger
             if (performance.now() - this.drawnAt > pause / 2) this.draw();
             if (last) this.#watchSpeed(now - last, pause);

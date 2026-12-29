@@ -409,7 +409,8 @@ class DisplaySettings(context: Context) {
         val ORBIT_COLORS = listOf("planets" to "Planeten", "clock" to "Uhrfarben")
 
         /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */
-        val PLANET_FOCUS = listOf("earth" to "Erde", "jupiter" to "Jupiter", "saturn" to "Saturn", "neptune" to "Neptun")
+        val PLANET_FOCUS = listOf("earth" to "Erde", "sun" to "Sonne", "mercury" to "Merkur", "moon" to "Mond", "mars" to "Mars",
+            "jupiter" to "Jupiter", "saturn" to "Saturn", "neptune" to "Neptun")
         val PLANET_MOTION = listOf("charging" to "Nur beim Laden", "always" to "Immer", "off" to "Aus")
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */

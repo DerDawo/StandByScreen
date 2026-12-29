@@ -18,7 +18,7 @@
     overflow: hidden;
 }
 
-/* Andere Planeten: schwarzes All, Schrift auch vor hellen Wolken lesbar */
+/* Andere Himmelskörper: schwarzes All, Schrift auch vor hellen Wolken lesbar */
 #earth.portrait {
     background: #000;
 }
@@ -31,6 +31,13 @@
 #earth.portrait .ea-media {
     color: #c6c6ce;
     text-shadow: 0 0 2dvh #000, 0 0 .8dvh #000;
+}
+
+/* Das Datum steht zum Teil auf der hellen Sonne */
+#earth.sun .ea-date,
+#earth.sun .ea-media {
+    color: #fff;
+    text-shadow: 0 0 .5dvh rgba(60, 15, 0, .9), 0 0 1.2dvh #4a1500, 0 0 3dvh #4a1500;
 }
 
 #earth .ea-globe {
