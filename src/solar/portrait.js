@@ -1,24 +1,34 @@
 /**
- * Porträts einzelner Planeten für den Uhr-Stil „Himmelskörper“ (die Erde zeichnet EarthClock in script.js selbst).
- * Jeder Planet zeigt groß, was ihn ausmacht: Jupiter den kreisenden Großen Roten Fleck, Saturn die Ringe,
+ * Porträts einzelner Himmelskörper für den gleichnamigen Uhr-Stil (die Erde zeichnet EarthClock in script.js selbst).
+ * Jeder zeigt groß, was ihn ausmacht: die Sonne brodelndes Plasma, Merkur die riesige Sonne neben sich, der Mond seine
+ * echte Phase und die Erde, Mars einen Staubsturm, Jupiter den kreisenden Großen Roten Fleck, Saturn die Ringe,
  * Neptun Blitze unter den Wolken. Am Himmel steht immer die Sonne, nach außen kleiner.
  *
- * Echt sind die Karten (Quellen und Lizenzen: tools/planet-textures.py) und die Ringe. Strömung, Blitze und das
- * Funkeln der Ringe sind berechnet und viel schneller als in Wirklichkeit. Jeder Planet hat ein eigenes
- * WebGL-Programm, geladen wird nur der gewählte.
+ * Echt sind die Karten (Quellen und Lizenzen: tools/planet-textures.py, tools/earth-textures.py), die Ringe und die
+ * Mondphase. Plasma, Staub, Strömung, Blitze und das Funkeln der Ringe sind berechnet und viel schneller als in
+ * Wirklichkeit. Jeder Himmelskörper hat ein eigenes WebGL-Programm, geladen wird nur der gewählte.
  */
 import { NOISE } from "./solar.js";
+import { skyAt } from "../sky/sky.js";
 
 const RAD = Math.PI / 180;
 /* Die Sonne steht seitlich neben dem Planeten, so weit nach hinten wie bei der Erde am Bildrand (Winkel zur Blickrichtung).
    Ihr Licht kommt genau von dort, deshalb ist gut die Hälfte der Kugel beschienen, auf der Seite der Sonne. */
 const SUN_ANGLE = 95 * RAD;
+/* Beim Mond steht sie, wo sie wirklich ist: Blickwinkel am Himmel in Bogenmaß je Radius, wie bei der Erde */
+const MOON_FOV = .8;
 
-/* maps: Bilder; lat, lon: Stelle, die zum Betrachter zeigt; roll: Neigung im Bild (Grad); r: Radius;
+/* maps: Bilder, mit : die Breite, auf die sie verkleinert werden; lat, lon: Stelle, die zum Betrachter zeigt; roll: Neigung im Bild (Grad); r: Radius;
    at: Mitte als Anteil von Breite und Höhe; spin: Drehung in Grad pro Sekunde;
-   sunAt: Platz der Sonne am Himmel (Anteil von Breite und Höhe); sunSize: ihr Radius. Er folgt der Wurzel aus dem
-   Abstand, ausgerichtet an der Erde, maßstabsgetreu wäre sie nur ein Punkt. Radien in Einheiten der Bildhöhe */
+   sunAt: Platz der Sonne am Himmel (Anteil von Breite und Höhe), sunBy: ihr Abstand in Radien; sunSize: ihr Radius. Er folgt der Wurzel aus dem
+   Abstand, ausgerichtet an der Erde, maßstabsgetreu wäre sie nur ein Punkt. Radien in Einheiten der Bildhöhe.
+   earthBy, earthSize: Erde neben dem Mond; pause: So viele Millisekunden zwischen zwei Bildern reichen, weil sich kaum etwas bewegt */
 export const PORTRAITS = {
+    sun: { maps: ["sun"], lat: 5, lon: 60, roll: 7, r: .92, at: [.5, 1.12], spin: 1.5 },
+    mercury: { maps: ["mercury", "sun"], lat: 4, lon: -20, roll: 0, r: .36, at: [.57, .57], spin: 0, sunBy: [-1.72, .5], sunAngle: 75 * RAD, sunSize: .46 },
+    moon: { maps: ["../earth/moon", "../earth/day:2048", "../earth/clouds:1024"], lat: 3, lon: 0, roll: 0, r: .43, at: [.5, .53], spin: 0, sunSize: .0375,
+        earthBy: [1.5, -.32], earthSize: .115, pause: 200 },
+    mars: { maps: ["mars"], lat: -3, lon: -58, roll: -12, r: .6, at: [.5, .72], spin: 0, sunAt: [.11, .2], sunSize: .03 },
     jupiter: { maps: ["jupiter"], lat: -29, lon: -30, roll: -4, r: .84, at: [.5, .74], spin: 0, sunAt: [.07, .13], sunSize: .0165, flashes: .55 },
     saturn: { maps: ["saturn", "ring"], lat: 11, lon: 0, roll: 14, r: .47, at: [.47, .58], spin: 2.4, sunAt: [.11, .11], sunSize: .0122 },
     neptune: { maps: ["neptune"], lat: -10, lon: 30, roll: 18, r: .58, at: [.5, .7], spin: 0, sunAt: [.14, .2], sunSize: .0068, flashes: 1 },
@@ -41,7 +51,9 @@ uniform vec3 uSun;          // Richtung zur Sonne
 uniform vec3 uSunAt;        // Sonne am Himmel: Ort und Radius
 uniform vec3 uMoon;         // Io: Ort im Bild, in Planetenradien
 uniform vec4 uFlash[2];     // Blitze: Richtung auf dem Planeten, Helligkeit
-uniform sampler2D uMap, uRings;
+uniform vec3 uEarth;        // Erde am Himmel des Monds: Ort und Radius
+uniform mat3 uEarthView;
+uniform sampler2D uMap, uMap2, uMap3;
 out vec4 color;
 const float PI = 3.14159265;
 ` + NOISE + `
@@ -76,6 +88,44 @@ vec3 air(vec2 p, vec3 c, float height, float strength) {
 }
 `;
 
+/** Helle und dunkle Stellen der Karte als Gelände gelesen: Richtung des Bodens an der Stelle p */
+const RELIEF = `
+vec3 relief(vec3 p, vec2 uv, float lod, float width, float strength) {
+    vec2 e = vec2(1., 2.) / width * exp2(lod);
+    float dx = dot(textureLod(uMap, uv + vec2(e.x, 0.), lod).rgb - textureLod(uMap, uv - vec2(e.x, 0.), lod).rgb, vec3(.33));
+    float dy = dot(textureLod(uMap, uv - vec2(0., e.y), lod).rgb - textureLod(uMap, uv + vec2(0., e.y), lod).rgb, vec3(.33));
+    vec3 east = normalize(vec3(-p.y, p.x, 1e-4));
+    return normalize(p - strength * (dx * east + dy * cross(p, east)));
+}
+`;
+
+/** Oberfläche der Sonne (z = zum Betrachter) und ihre Korona mit Bögen am Rand; p in Sonnenradien */
+const PLASMA = `
+vec3 plasma(sampler2D map, vec3 n, float z, float radius) {
+    float t = uTime * .05;
+    vec3 flow = vec3(soft(n * 2.4 + t), soft(n * 2.4 + 17. - t), soft(n * 2.4 + 31. + t * .7)) - .47, p = normalize(n + flow * .16);
+    float photo = dot(textureLod(map, sphere(p), lodOf(1024., radius, z)).rgb, vec3(.45, .45, .1));
+    float cells = fbm(p * 30. + flow * 5. + vec3(0., 0., t * 5.)), big = fbm(p * 5. + flow * 3. - t * 2.);
+    float veins = 1. - abs(2. * fbm(p * 11. + flow * 6. + t * 3.) - .94) * 2.6;
+    float heat = photo * .62 + (cells - .47) * .8 + (big - .47) * .85 + smoothstep(.45, 1., veins) * .16 + .08;
+    heat = heat * (.6 + .4 * z) + .08 * z;
+    vec3 c = mix(vec3(.30, .025, 0.), vec3(.93, .20, .015), smoothstep(.02, .34, heat));
+    c = mix(c, vec3(1., .56, .10), smoothstep(.26, .56, heat));
+    c = mix(c, vec3(1., .88, .50), smoothstep(.5, .8, heat));
+    c = mix(c, vec3(1., .98, .88), smoothstep(.76, 1.08, heat));
+    return c + vec3(1., .36, .07) * pow(1. - z, 3.) * .75;
+}
+vec3 corona(vec2 p) {
+    float r = length(p), h = max(r - 1., 0.);
+    vec2 d = p / max(r, 1e-3);
+    float rays = fbm(vec3(d * 2.6, r * .55 - uTime * .05)), fine = fbm(vec3(d * 9., r * 1.1 - uTime * .09));
+    float light = exp(-h * 3.2) * (.18 + .95 * rays * rays + .5 * rays * fine) + .55 * exp(-h * 13.);
+    float height = .010 + .20 * pow(smoothstep(.50, .80, soft(vec3(d * 4.2, uTime * .03 + 4.))), 1.6);
+    float arc = exp(-h / height * 1.5) * smoothstep(.30, .68, fbm(vec3(p * 9. - d * uTime * .14, uTime * .07))) * smoothstep(0., .010, h);
+    return mix(vec3(1., .30, .05), vec3(1., .74, .38), exp(-h * 4.)) * light * .85 + vec3(1., .34, .08) * arc * 1.6;
+}
+`;
+
 /** Wetterleuchten: Die Wolke glüht von innen, darin feine Verästelungen. w = Ort auf dem Planeten, s = Sonnenhöhe */
 const FLASHES = `
 vec3 flashes(vec3 w, float s, vec3 tint) {
@@ -92,8 +142,106 @@ vec3 flashes(vec3 w, float s, vec3 tint) {
 }
 `;
 
-/* Je Planet: globe(n) = Farbe der Kugel an der Stelle n im Bild, scene(p) = das ganze Bild */
+/* Je Himmelskörper: globe(n) = Farbe der Kugel an der Stelle n im Bild, scene(p) = das ganze Bild.
+   OWN_SUN: sunInSky entfällt, die Sonne zeichnet die Szene selbst */
 const BODIES = {
+    sun: `#define OWN_SUN
+` + PLASMA + `
+vec3 scene(vec2 p, vec3 sky) {
+    float r = length(p);
+    vec3 c = sky * .25 + corona(p);
+    if (r > 1.) return c;
+    vec3 n = vec3(p, sqrt(1. - r * r)), w = uView * n;
+    float cs = cos(uSpin), sn = sin(uSpin);
+    return mix(plasma(uMap, vec3(cs * w.x + sn * w.y, cs * w.y - sn * w.x, w.z), n.z, uRadius), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+}`,
+    mercury: `#define OWN_SUN
+` + RELIEF + PLASMA + `
+vec3 globe(vec3 n) {
+    vec3 p = uView * n;
+    vec2 uv = sphere(p);
+    float s = dot(n, uSun), lod = lodOf(2048., uRadius, n.z);
+    vec3 ground = pow(linear(textureLod(uMap, uv, lod).rgb) * 1.5, vec3(1.15)) * vec3(1.10, .98, .86);
+    // Die Sonne ist hier so groß, dass ihr Licht ein Stück um die Kugel herumreicht
+    float light = smoothstep(-.36, .05, s) * max(dot(relief(p, uv, lod, 2048., 2.3), uView * uSun) + .34, 0.) / 1.34;
+    return ground * (light * 2.7 + vec3(.010, .009, .012)) + vec3(1., .55, .22) * pow(1. - n.z, 3.5) * smoothstep(-.1, .9, s) * .55;
+}
+
+vec3 scene(vec2 p, vec3 sky) {
+    vec2 q = (p - uSunAt.xy) / uSunAt.z;
+    float r = length(p), d = length(q);
+    vec3 c = sky * .15;
+    if (d < 1.) {
+        float z = sqrt(1. - d * d);
+        c = mix(corona(q), mix(plasma(uMap2, vec3(q, z).zxy, z, uRadius * uSunAt.z), vec3(1., .93, .76), .42 + .34 * z), smoothstep(1., 1. - 3. / uRadius, d));
+    } else c += corona(q) * .8 * exp(-(d - 1.) * .8);
+    c += vec3(1., .55, .20) * .07 * exp(-max(d - 1., 0.) * 1.6);
+    // Natriumschweif, von der Sonne weg
+    vec2 away = -uSun.xy / max(length(uSun.xy), 1e-3);
+    float along = dot(p, away), across = dot(p, vec2(-away.y, away.x));
+    if (along > 0.) c += vec3(1., .55, .16) * .045 * length(uSun.xy) * exp(-along * .55) * bell(across, .55 + along * .22) * (.6 + .8 * fbm(vec3(along * 1.4 - uTime * .12, across * 5., 1.)));
+    if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+    return c;
+}`,
+    moon: RELIEF + `
+vec3 globe(vec3 n) {
+    vec3 p = uView * n;
+    vec2 uv = sphere(p);
+    float lod = lodOf(2048., uRadius, n.z);
+    vec3 ground = pow(linear(textureLod(uMap, uv, lod).rgb) * 1.5, vec3(1.12)) * vec3(1.02, 1., .96);
+    float light = smoothstep(-.015, .10, dot(n, uSun)) * max(dot(relief(p, uv, lod, 2048., 2.), uView * uSun), 0.);
+    // Bläuliches Erdlicht auf der Nachtseite, um Neumond am hellsten
+    return ground * (light * 1.75 + vec3(.030, .044, .075) * (.45 + 1.3 * max(-uSun.z, 0.)) * (1. - light));
+}
+
+// Erde am Himmel des Monds, vom selben Sonnenlicht beschienen
+vec3 earth(vec3 c, vec2 p) {
+    vec2 m = (p - uEarth.xy) / uEarth.z;
+    float r = length(m), radius = uEarth.z * uRadius, h = max(r - 1., 0.), a = uTime * .012;
+    const vec3 AIR = vec3(.28, .58, 1.);
+    c += AIR * (.50 * exp(-h / .035) + .10 * exp(-h / .16)) * (.06 + .95 * smoothstep(-.4, .55, dot(vec3(m / max(r, 1e-3), 0.), uSun))) * smoothstep(1. - 5. / radius, 1. - 2.5 / radius, r);
+    if (r > 1.) return c;
+    vec3 n = vec3(m, sqrt(1. - r * r)), q = uEarthView * n;
+    vec2 uv = sphere(vec3(cos(a) * q.x + sin(a) * q.y, cos(a) * q.y - sin(a) * q.x, q.z));
+    float s = dot(n, uSun);
+    vec3 g = pow(textureLod(uMap2, uv, lodOf(2048., radius, n.z)).rgb, vec3(1.9)) * 1.9;
+    float cloud = textureLod(uMap3, uv - vec2(uTime * .0004, 0.), lodOf(1024., radius, n.z)).r;
+    g = mix(g, vec3(.93, .96, 1.), cloud * .88) * smoothstep(-.10, .22, s) * (.35 + .75 * max(s, 0.)) + vec3(.002, .004, .010);
+    g = mix(g, AIR * (.04 + .95 * smoothstep(-.25, .45, s)), pow(1. - n.z, 2.6) * .8);
+    return mix(g, c, smoothstep(1. - 1.6 / radius, 1., r));
+}
+
+vec3 scene(vec2 p, vec3 sky) {
+    float r = length(p);
+    vec3 c = earth(sky, p);
+    if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+    return c;
+}`,
+    mars: RELIEF + `
+vec3 globe(vec3 n) {
+    vec3 p = uView * n;
+    vec2 uv = sphere(p);
+    float s = dot(n, uSun), lod = lodOf(2048., uRadius, n.z), t = uTime * .02;
+    vec3 ground = linear(textureLod(uMap, uv, lod).rgb);
+    ground = mix(vec3(dot(ground, vec3(.33))), ground, .72) * vec3(1.25, 1.18, 1.);
+    float light = smoothstep(-.05, .18, s) * max(dot(relief(p, uv, lod, 2048., 1.5), uView * uSun), 0.) * 1.6;
+    // Staub: eine Front, die langsam über die Scheibe zieht und einen weichen Schatten wirft
+    vec3 q = p * 3. + vec3(t * 1.3, -t, t * .3), curl = vec3(soft(q), soft(q + 7.), soft(q + 13.)) - .47;
+    float front = smoothstep(.50, .74, fbm(p * 2.1 + vec3(-t * 1.6, t * .7, 0.) + curl * .5));
+    float puff = fbm(p * 8. + curl * 3.5 + vec3(-t * 4., 0., 0.));
+    vec3 c = ground * light * (1. - .35 * front);
+    c = mix(c, vec3(.93, .56, .31) * (.62 + .75 * puff) * smoothstep(-.08, .45, s) * 1.05, front * smoothstep(.30, .62, puff + .12) * .72);
+    // Sonnenuntergänge sind auf dem Mars blau
+    c = c * mix(.6, 1., sqrt(n.z)) + vec3(.16, .36, .80) * bell(s - .02, .10) * (.05 + .22 * pow(1. - n.z, 1.5));
+    return mix(c, vec3(.98, .62, .42) * smoothstep(-.1, .6, s), pow(1. - n.z, 3.) * .55);
+}
+
+vec3 scene(vec2 p, vec3 sky) {
+    float r = length(p);
+    vec3 c = sky + air(p, vec3(1., .60, .40), .022, .6);
+    if (r < 1.) c = mix(globe(vec3(p, sqrt(1. - r * r))), c, smoothstep(1. - 1.6 / uRadius, 1., r));
+    return c;
+}`,
     jupiter: FLASHES + `
 const vec2 SPOT = vec2(-48.6, -19.6) * PI / 180., SPOT_SIZE = vec2(.215, .108); // Großer Roter Fleck: Länge, Breite
 
@@ -163,7 +311,7 @@ vec4 ring(vec2 p, out float z) {
     vec3 at = vec3(p, z);
     float r = length(at), px = fwidth(r), x = (r - RING.x) / (RING.y - RING.x);
     if (x < -.01 || x > 1.01) return vec4(0.);
-    vec4 t = texture(uRings, vec2(x, .5));
+    vec4 t = texture(uMap2, vec2(x, .5));
     float e = max(px / (RING.y - RING.x), .002);
     t.a = min(t.a * smoothstep(-e, e, x) * smoothstep(1. + e, 1. - e, x) * 1.1, 1.);
     // Feine Rillen, wo das Foto für die Größe zu glatt ist
@@ -192,7 +340,7 @@ vec3 globe(vec3 n) {
     float light = smoothstep(-.08, .22, s) * max(mix(s, 1., .08), 0.) * 1.55;
     // Schatten der Ringe auf der Kugel
     float t = -w.z / (abs(sun.z) < 1e-3 ? 1e-3 : sun.z), x = (length(w + sun * t) - RING.x) / (RING.y - RING.x);
-    if (t > 0. && x > 0. && x < 1.) light *= 1. - .85 * textureLod(uRings, vec2(x, .5), 3.).a;
+    if (t > 0. && x > 0. && x < 1.) light *= 1. - .85 * textureLod(uMap2, vec2(x, .5), 3.).a;
     vec3 c = ground * (light * mix(.6, 1., sqrt(n.z)) + vec3(.012, .012, .014));
     return mix(c, vec3(1., .88, .62) * smoothstep(-.1, .7, s) * .7, pow(1. - n.z, 3.2) * .45);
 }
@@ -230,13 +378,17 @@ vec3 scene(vec2 p, vec3 sky) {
 const MAIN = `
 void main() {
     vec2 p = (gl_FragCoord.xy - uCentre) / uRadius;
-    vec3 c = scene(p, stars(gl_FragCoord.xy / uHeight) + sunInSky(p));
+    vec3 sky = stars(gl_FragCoord.xy / uHeight);
+#ifndef OWN_SUN
+    sky += sunInSky(p);
+#endif
+    vec3 c = scene(p, sky);
     c = pow(clamp(c, 0., 1.), vec3(1. / 2.1));
     // Feines Rauschen gegen sichtbare Stufen im Verlauf
     color = vec4(c + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
 }`;
 
-const UNIFORMS = ["uCentre", "uRadius", "uHeight", "uTime", "uSpin", "uView", "uSun", "uSunAt", "uMoon", "uFlash", "uTurn", "uMap", "uRings"];
+const UNIFORMS = ["uCentre", "uRadius", "uHeight", "uTime", "uSpin", "uView", "uSun", "uSunAt", "uMoon", "uFlash", "uTurn", "uEarth", "uEarthView"];
 
 // ---- Rechnen ----
 
@@ -255,6 +407,11 @@ const inSky = v => {
 };
 const toScreen = (view, v) => view.map(axis => dot(axis, v));
 const toPlanet = (view, v) => [0, 1, 2].map(i => view[0][i] * v[0] + view[1][i] * v[1] + view[2][i] * v[2]);
+/** Richtung zur Sonne, wie der Mond heute wirklich beschienen wird (zunehmend von rechts) */
+const moonLight = () => {
+    const phase = skyAt(Date.now(), 0, 0).elongation * RAD;
+    return unit([Math.sin(phase), .05, -Math.cos(phase)]);
+};
 const random = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
 /**
@@ -280,11 +437,14 @@ export class PortraitScene {
 
     /** Lädt die Bilder und baut das Programm. false = ohne WebGL 2 */
     async load() {
-        const images = await Promise.all(this.portrait.maps.map(async file => {
-            const img = new Image();
+        const images = await Promise.all(this.portrait.maps.map(async map => {
+            const [file, width] = map.split(":"), img = new Image();
             img.src = `./src/solar/${file}.webp`;
             await img.decode();
-            return img;
+            if (!width) return img;
+            const small = Object.assign(document.createElement("canvas"), { width: +width, height: width / 2 });
+            small.getContext("2d").drawImage(img, 0, 0, small.width, small.height);
+            return small;
         }));
         const gl = this.canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
         if (!gl || gl.isContextLost()) return false;
@@ -314,9 +474,8 @@ export class PortraitScene {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, ring ? gl.CLAMP_TO_EDGE : gl.REPEAT);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.uniform1i(gl.getUniformLocation(program, i ? `uMap${i + 1}` : "uMap"), i);
         });
-        gl.uniform1i(this.uniforms.uMap, 0);
-        gl.uniform1i(this.uniforms.uRings, 1);
         this.gl = gl;
         return true;
     }
@@ -336,12 +495,27 @@ export class PortraitScene {
         const home = axes(p.lat, p.lon, p.roll), view = axes(p.lat + turn.lat, p.lon + turn.lon, p.roll);
         const { cx, cy, radius } = this.globe(w, h, zoom), base = radius / zoom;
 
-        // Die Sonne steht fest am Himmel und beleuchtet den Planeten genau von dort, auch beim Drehen
-        const x = (p.sunAt[0] * w - cx) / base, y = (cy - p.sunAt[1] * h) / base, far = Math.hypot(x, y);
-        const side = Math.sin(SUN_ANGLE) / far, sun = toScreen(view, toPlanet(home, [side * x, side * y, -Math.cos(SUN_ANGLE)]));
-        // Beim Zoomen rückt der Himmel nur halb so stark mit, wie bei der Erde
-        const depth = Math.sqrt(zoom), sky = inSky(sun), reach = sky.angle / SUN_ANGLE * far / depth;
-        gl.uniform3f(u.uSunAt, sky.x * reach, sky.y * reach, p.sunSize * depth * Math.min(h, w * .82) / radius);
+        // Die Sonne steht fest am Himmel und beleuchtet den Himmelskörper genau von dort, auch beim Drehen.
+        // light: Richtung zu ihr in der Ausgangslage, fov: Blickwinkel am Himmel in Bogenmaß je Radius
+        let light = [0, 0, 1], fov = MOON_FOV;
+        if (p.sunAt || p.sunBy) {
+            const [x, y] = p.sunBy || [(p.sunAt[0] * w - cx) / base, (cy - p.sunAt[1] * h) / base];
+            const angle = p.sunAngle || SUN_ANGLE, far = Math.hypot(x, y), side = Math.sin(angle) / far;
+            light = [side * x, side * y, -Math.cos(angle)];
+            fov = angle / far;
+        } else if (this.name === "moon") light = moonLight();
+        const turned = v => toScreen(view, toPlanet(home, v)), sun = turned(light);
+        // Ort und Größe am Himmel. Beim Zoomen rückt er nur halb so stark mit, wie bei der Erde
+        const depth = Math.sqrt(zoom), place = (v, size) => {
+            const sky = inSky(v), reach = sky.angle / fov / depth;
+            return [sky.x * reach, sky.y * reach, size * depth * Math.min(h, w * .82) / radius];
+        };
+        gl.uniform3fv(u.uSunAt, place(sun, p.sunSize || 0));
+        if (p.earthBy) {
+            const [x, y] = p.earthBy, far = Math.hypot(x, y), angle = far * fov, side = Math.sin(angle) / far;
+            gl.uniform3fv(u.uEarth, place(turned([side * x, side * y, -Math.cos(angle)]), p.earthSize));
+            gl.uniformMatrix3fv(u.uEarthView, false, axes(18 + turn.lat * .5, turn.lon - 30, 0).flat());
+        }
         gl.uniform3fv(u.uSun, sun);
 
         gl.uniform2f(u.uCentre, cx * scale, H - cy * scale);
@@ -351,7 +525,7 @@ export class PortraitScene {
         gl.uniform1f(u.uSpin, p.spin * RAD * time);
         gl.uniformMatrix3fv(u.uView, false, view.flat());
         gl.uniform2f(u.uTurn, turn.lon * RAD, turn.lat * RAD);
-        gl.uniform3fv(u.uMoon, toScreen(view, toPlanet(home, [-.46, .69, .94])));
+        gl.uniform3fv(u.uMoon, turned([-.46, .69, .94]));
         const none = [0, 0, 1, 0], strike = (shift, every) => {
             const f = flash(time, shift, every, view, sun);
             f[3] *= p.flashes;
