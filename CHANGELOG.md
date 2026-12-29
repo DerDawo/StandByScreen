@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 266
+
+*29. Dezember 2026 · Version 1.0.0-dev.266*
 
 ### Behoben
 - **Himmelskörper:** Jupiter steht jetzt in der Mitte des Bildes. Sein Mond Io verschwindet beim
