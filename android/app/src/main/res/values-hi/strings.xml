@@ -298,7 +298,8 @@
     <string name="speed_slow">धीमी</string>
     <string name="speed_realistic">वास्तविक</string>
     <string name="planet_info">ग्रह की जानकारी</string>
-    <string name="planet_info_note">ग्रह पर टैप करने पर नाम के नीचे दिखते हैं।</string>
+    <string name="planet_info_note">ग्रह पर टैप करने पर दिखता है।</string>
+    <string name="info_name">नाम</string>
     <string name="info_year">परिक्रमा का समय</string>
     <string name="info_day">दिन की लंबाई</string>
     <string name="info_speed">सूर्य के चारों ओर गति</string>

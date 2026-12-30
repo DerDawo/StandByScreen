@@ -14,6 +14,8 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 ### Verbessert
 - **Himmelskörper:** Wischst du zu dieser Uhr, steht jetzt auch der
   Name dabei, zum Beispiel „Himmelskörper · Mars“.
+- **Orbit:** „Infos zum Planeten“ ist jetzt ein eigenes Untermenü bei „Aussehen“. Auch den Namen
+  kannst du dort an- und abwählen (mit dem App-Update).
 
 ---
 

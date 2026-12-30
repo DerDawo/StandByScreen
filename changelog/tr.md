@@ -11,6 +11,8 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Gök cisimleri:** Bu saate kaydırdığınızda artık gök cisminin adı da görünür,
   örneğin “Gök cisimleri · Mars”.
+- **Orbit:** “Gezegen bilgisi” artık “Görünüş” altında ayrı bir alt menü. Adı da orada açıp
+  kapatabilirsiniz (uygulama güncellemesiyle).
 
 ---
 

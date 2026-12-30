@@ -11,6 +11,7 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **天体：** 滑动到这个时钟时，现在还会显示天体的名称，例如
   “天体 · 火星”。
+- **Orbit:** “行星信息”现在是“外观”下的独立子菜单，也可以在那里开启或关闭名称（需更新应用）。
 
 ---
 

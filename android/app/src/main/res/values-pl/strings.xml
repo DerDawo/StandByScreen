@@ -308,7 +308,8 @@
     <string name="speed_slow">Wolny</string>
     <string name="speed_realistic">Realistyczny</string>
     <string name="planet_info">Informacje o planecie</string>
-    <string name="planet_info_note">Pojawiają się pod nazwą po dotknięciu planety.</string>
+    <string name="planet_info_note">Pojawia się po dotknięciu planety.</string>
+    <string name="info_name">Nazwa</string>
     <string name="info_year">Czas okrążenia</string>
     <string name="info_day">Długość doby</string>
     <string name="info_speed">Prędkość wokół Słońca</string>

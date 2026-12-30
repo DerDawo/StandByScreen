@@ -318,7 +318,8 @@
     <string name="speed_slow">بطيء</string>
     <string name="speed_realistic">واقعي</string>
     <string name="planet_info">معلومات الكوكب</string>
-    <string name="planet_info_note">تظهر تحت الاسم عند النقر على كوكب.</string>
+    <string name="planet_info_note">تظهر عند النقر على كوكب.</string>
+    <string name="info_name">الاسم</string>
     <string name="info_year">مدة الدورة</string>
     <string name="info_day">طول اليوم</string>
     <string name="info_speed">السرعة حول الشمس</string>

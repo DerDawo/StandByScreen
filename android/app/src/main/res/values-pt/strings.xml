@@ -298,7 +298,8 @@
     <string name="speed_slow">Lento</string>
     <string name="speed_realistic">Realista</string>
     <string name="planet_info">Dados do planeta</string>
-    <string name="planet_info_note">Aparecem abaixo do nome ao tocar em um planeta.</string>
+    <string name="planet_info_note">Aparece ao tocar em um planeta.</string>
+    <string name="info_name">Nome</string>
     <string name="info_year">Duração da órbita</string>
     <string name="info_day">Duração do dia</string>
     <string name="info_speed">Velocidade ao redor do Sol</string>

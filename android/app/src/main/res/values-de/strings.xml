@@ -298,7 +298,8 @@
     <string name="speed_slow">Langsam</string>
     <string name="speed_realistic">Realistisch</string>
     <string name="planet_info">Infos zum Planeten</string>
-    <string name="planet_info_note">Erscheinen unter dem Namen, wenn du einen Planeten antippst.</string>
+    <string name="planet_info_note">Erscheint, wenn du einen Planeten antippst.</string>
+    <string name="info_name">Name</string>
     <string name="info_year">Umlaufdauer</string>
     <string name="info_day">Tageslänge</string>
     <string name="info_speed">Tempo um die Sonne</string>

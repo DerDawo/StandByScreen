@@ -308,7 +308,8 @@
     <string name="speed_slow">Медленно</string>
     <string name="speed_realistic">Реалистично</string>
     <string name="planet_info">Сведения о планете</string>
-    <string name="planet_info_note">Появляются под названием при нажатии на планету.</string>
+    <string name="planet_info_note">Появляется при нажатии на планету.</string>
+    <string name="info_name">Название</string>
     <string name="info_year">Период обращения</string>
     <string name="info_day">Длина суток</string>
     <string name="info_speed">Скорость вокруг Солнца</string>

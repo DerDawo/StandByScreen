@@ -11,6 +11,7 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **天体:** この時計にスワイプすると、「天体 · 火星」のように天体の名前も
   表示されます。
+- **Orbit:** 「惑星の情報」が「外観」の中の独立したサブメニューになりました。名前の表示もそこでオン・オフできます（アプリの更新後）。
 
 ---
 

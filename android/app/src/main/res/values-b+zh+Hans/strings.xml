@@ -293,7 +293,8 @@
     <string name="speed_slow">慢</string>
     <string name="speed_realistic">真实</string>
     <string name="planet_info">行星信息</string>
-    <string name="planet_info_note">点按行星时显示在名称下方。</string>
+    <string name="planet_info_note">点按行星时显示。</string>
+    <string name="info_name">名称</string>
     <string name="info_year">公转周期</string>
     <string name="info_day">一天的长度</string>
     <string name="info_speed">绕太阳的速度</string>

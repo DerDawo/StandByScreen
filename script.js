@@ -181,8 +181,8 @@ class Settings {
     ]
     // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
     // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock",
-    // info: was beim Planeten unter dem Namen steht, beliebig viele aus "year" (Umlaufdauer), "day" (Tageslänge) und "speed" (Tempo)
-    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false, info: ["year"] };
+    // info: was beim Planeten unter dem Namen steht, beliebig viele aus "year" (Umlaufdauer), "day" (Tageslänge) und "speed" (Tempo), infoName: der Name selbst
+    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false, info: ["year"], infoName: true };
     // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js, auch "rotate": reihum, every = Minuten je Halt,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
     #planet = { focus: "earth", every: 1, motion: "charging" };
@@ -345,7 +345,7 @@ class Settings {
             this.activeFonts = this.fonts.map((f, i) => !f ? 0 : i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
         }
         if (data.orbit && typeof data.orbit === "object") {
-            const { view, focus, every, tail, speed, colors, names, info } = data.orbit;
+            const { view, focus, every, tail, speed, colors, names, info, infoName } = data.orbit;
             if (Object.hasOwn(VIEWS, view)) this.orbit.view = view;
             if (focus === "rotate" || FOCUS.includes(focus)) this.orbit.focus = focus;
             if ([1, 5, 15].includes(Number(every))) this.orbit.every = Number(every);
@@ -356,6 +356,7 @@ class Settings {
             // Build 307 kannte nur drei feste Stufen
             const chosen = { name: [], orbit: ["year"], all: ["year", "day", "speed"] }[info] || info;
             if (Array.isArray(chosen)) this.orbit.info = chosen;
+            this.orbit.infoName = bool(infoName, this.orbit.infoName);
         }
         if (data.planet && typeof data.planet === "object") {
             const { focus, every, motion } = data.planet;
@@ -2874,7 +2875,7 @@ class OrbitClock {
         this.shownPlanet = index;
         const b = document.createElement("b");
         b.textContent = t(PLANETS[index].id);
-        const { info } = settings.orbit, lines = [];
+        const { info, infoName } = settings.orbit, lines = [];
         if (info.includes("year")) lines.push(t("orbitTakes", duration(...PLANETS[index].year)));
         const { day, speed: kmh } = factsOf(PLANETS[index]);
         if (info.includes("day")) {
@@ -2882,7 +2883,7 @@ class OrbitClock {
             lines.push(t("dayTakes", length));
         }
         if (info.includes("speed")) lines.push(t("orbitSpeed", speed(kmh)));
-        this.planet.replaceChildren(b, ...lines.map(text => {
+        this.planet.replaceChildren(...(infoName ? [b] : []), ...lines.map(text => {
             const line = document.createElement("div");
             line.textContent = text;
             return line;
