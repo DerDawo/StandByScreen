@@ -4,6 +4,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** Gezegen bilgilerini artık tek tek işaretlersiniz: tur süresi, gün uzunluğu ve Güneş
+  çevresindeki hız (uygulama güncellemesiyle).
+- **Orbit:** Tarih artık sol altta. Çalan müzik sağ altta yalnızca parça adı ve sanatçı olarak
+  görünür, kapak ve düğmeler yoktur.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

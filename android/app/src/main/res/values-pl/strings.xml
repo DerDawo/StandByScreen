@@ -308,9 +308,10 @@
     <string name="speed_slow">Wolny</string>
     <string name="speed_realistic">Realistyczny</string>
     <string name="planet_info">Informacje o planecie</string>
-    <string name="info_name">Tylko nazwa</string>
-    <string name="info_orbit">Nazwa i czas okrążenia</string>
-    <string name="info_all">Nazwa, okrążenie, doba i prędkość</string>
+    <string name="planet_info_note">Pojawiają się pod nazwą po dotknięciu planety.</string>
+    <string name="info_year">Czas okrążenia</string>
+    <string name="info_day">Długość doby</string>
+    <string name="info_speed">Prędkość wokół Słońca</string>
     <string name="trail_planets">Planety</string>
     <string name="trail_clock">Kolory zegara</string>
     <string name="motion_charging">Tylko podczas ładowania</string>

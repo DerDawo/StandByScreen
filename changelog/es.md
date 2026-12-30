@@ -4,6 +4,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** Ahora marcas los datos del planeta uno a uno: duración de la órbita, duración del día
+  y velocidad alrededor del Sol (con la actualización de la app).
+- **Orbit:** La fecha está ahora abajo a la izquierda. La música en reproducción aparece abajo a
+  la derecha solo con título y artista, sin portada ni botones.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

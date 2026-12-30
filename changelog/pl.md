@@ -4,6 +4,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** Informacje o planecie zaznaczasz teraz osobno: czas okrążenia, długość doby i
+  prędkość wokół Słońca (z aktualizacją aplikacji).
+- **Orbit:** Data jest teraz na dole po lewej. Odtwarzana muzyka pojawia się na dole po prawej,
+  tylko tytuł i wykonawca, bez okładki i przycisków.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

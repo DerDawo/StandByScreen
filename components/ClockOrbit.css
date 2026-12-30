@@ -1,5 +1,5 @@
 /* Orbit: Sonnensystem über den ganzen Bildschirm (WebGL, src/solar/solar.js), Uhr oben rechts,
-   links Wetter und Datum, darunter der Musikplayer. Maße in --u: 1 % der Höhe, auf schmaleren
+   Wetter oben links, Datum unten links, laufende Musik unten rechts. Maße in --u: 1 % der Höhe, auf schmaleren
    Bildschirmen weniger, damit links und rechts nebeneinander passen. */
 #orbit {
     /* Palettenfarben, setzt script.js (ohne Palette: weiß) */
@@ -73,21 +73,17 @@
     color: var(--c2);
 }
 
-/* Oben links: Wetter (falls eingeschaltet), darunter das Datum */
-#orbit .or-info {
+/* Oben links: Wetter (falls eingeschaltet) */
+#orbit .or-weather {
     position: absolute;
     left: calc(6 * var(--u) + env(safe-area-inset-left, 0px));
     top: calc(6 * var(--u));
     white-space: nowrap;
-}
-
-#orbit .or-weather {
     display: flex;
     align-items: center;
     gap: .28em;
     font-size: calc(11 * var(--u));
     line-height: 1;
-    margin-bottom: calc(2.6 * var(--u));
 }
 
 #orbit .or-weather svg {
@@ -108,117 +104,47 @@
     display: block;
 }
 
+/* Unten links: Datum */
 #orbit .or-date {
-    font-size: calc(4.8 * var(--u));
+    position: absolute;
+    left: calc(6 * var(--u) + env(safe-area-inset-left, 0px));
+    bottom: calc(6 * var(--u));
+    font-size: calc(5 * var(--u));
     color: #a9a9b2;
+    white-space: nowrap;
 }
 
 #orbit .or-date b {
+    display: block;
     font-weight: inherit;
     color: #f1f1f5;
 }
 
-/* Unten links: Cover, Titel, Interpret und Steuerung, nur wenn etwas läuft */
+/* Unten rechts: laufende Musik, Titel über Interpret, wie bei „Himmelskörper“ */
 #orbit .or-media {
     position: absolute;
-    left: calc(6 * var(--u) + env(safe-area-inset-left, 0px));
-    bottom: calc(5 * var(--u));
-    width: calc(68 * var(--u));
+    right: calc(6 * var(--u) + env(safe-area-inset-right, 0px));
+    bottom: calc(6 * var(--u));
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: calc(3.4 * var(--u));
-    align-items: center;
+    grid-template-columns: auto minmax(0, auto);
+    column-gap: .4em;
+    /* die Mitte gehört dem Namen des Planeten */
+    max-width: calc(50dvw - 40 * var(--u) - env(safe-area-inset-right, 0px));
+    font-size: calc(4.6 * var(--u));
+    color: #a9a9b2;
 }
 
-#orbit .or-art,
-#orbit .or-art-empty {
-    grid-row: 1 / 3;
-    width: calc(21 * var(--u));
-    height: calc(21 * var(--u));
-    border-radius: calc(3 * var(--u));
-    object-fit: cover;
-}
-
-#orbit .or-art-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #22222a;
+#orbit .or-media svg {
     color: var(--c2);
 }
 
-#orbit .or-art-empty svg {
-    width: 45%;
-    height: 45%;
+#orbit .or-media .np-artist {
+    grid-column: 2;
+    max-width: none;
 }
 
-#orbit .or-mtxt {
-    align-self: end;
-    min-width: 0;
-}
-
-#orbit .or-mtxt b,
-#orbit .or-mtxt span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: calc(4.4 * var(--u));
-    color: #b9b9c4;
-}
-
-#orbit .or-mtxt b {
-    font-size: calc(5 * var(--u));
-    font-weight: 800;
-    color: #fff;
-}
-
-/* Große Tippflächen, Symbol darin kleiner */
-#orbit .or-mbtns {
-    display: flex;
-    margin: 0 0 calc(-2 * var(--u)) calc(-3 * var(--u)); /* Symbole bündig mit Text und Cover */
-}
-
-#orbit .or-mbtns button {
-    width: calc(12 * var(--u));
-    height: calc(12 * var(--u));
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: #f4f4f6;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-tap-highlight-color: transparent;
-}
-
-#orbit .or-mbtns button:active {
-    background: #ffffff1a;
-}
-
-#orbit .or-mbtns button:disabled {
-    opacity: .3;
-}
-
-#orbit .or-mbtns svg {
-    width: calc(6 * var(--u));
-    height: calc(6 * var(--u));
-}
-
-#orbit .or-mbtns [data-action="toggle"] svg {
-    width: calc(7.5 * var(--u));
-    height: calc(7.5 * var(--u));
-    color: var(--c2);
-}
-
-#orbit .or-media .i-pause,
-#orbit .or-media.playing .i-play {
-    display: none;
-}
-
-#orbit .or-media.playing .i-pause {
-    display: block;
+#orbit .or-media .np-artist::before {
+    content: none;
 }
 
 /* Name des Planeten, zu dem man geflogen ist */

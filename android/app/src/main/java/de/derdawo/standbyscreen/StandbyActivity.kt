@@ -236,7 +236,7 @@ class StandbyActivity : Activity() {
         @JavascriptInterface
         fun getMedia(): String = MediaPlayback.json(this@StandbyActivity)
 
-        /** Knöpfe des Musikplayers in Bento und Orbit: "toggle", "next" oder "prev". */
+        /** Knöpfe des Musikplayers in Bento: "toggle", "next" oder "prev". */
         @JavascriptInterface
         fun mediaAction(what: String) = MediaPlayback.action(this@StandbyActivity, what)
 

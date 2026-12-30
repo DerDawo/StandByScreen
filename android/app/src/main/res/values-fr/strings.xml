@@ -298,9 +298,10 @@
     <string name="speed_slow">Lent</string>
     <string name="speed_realistic">Réaliste</string>
     <string name="planet_info">Infos sur la planète</string>
-    <string name="info_name">Nom seul</string>
-    <string name="info_orbit">Nom et durée d’orbite</string>
-    <string name="info_all">Nom, orbite, jour et vitesse</string>
+    <string name="planet_info_note">S’affichent sous le nom quand vous touchez une planète.</string>
+    <string name="info_year">Durée de l’orbite</string>
+    <string name="info_day">Durée du jour</string>
+    <string name="info_speed">Vitesse autour du Soleil</string>
     <string name="trail_planets">Planètes</string>
     <string name="trail_clock">Couleurs de l’horloge</string>
     <string name="motion_charging">En charge seulement</string>
