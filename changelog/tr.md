@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Gök cisimleri:** Bu saate kaydırdığınızda artık gök cisminin adı da görünür,
+  örneğin “Gök cisimleri · Mars”.
+
+---
+
 ## Build 312
 
 *2026-12-30 · 1.0.0-dev.312*

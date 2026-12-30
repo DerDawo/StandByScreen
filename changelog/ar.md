@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **الأجرام السماوية:** عند السحب إلى هذه الساعة يظهر الآن اسم الجرم أيضًا، مثل
+  «الأجرام السماوية · المريخ».
+
+---
+
 ## Build 312
 
 *2026-12-30 · 1.0.0-dev.312*

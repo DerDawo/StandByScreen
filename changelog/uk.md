@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Небесні тіла:** Коли ви гортаєте до цього годинника, тепер видно й назву тіла,
+  наприклад «Небесні тіла · Марс».
+
+---
+
 ## Build 312
 
 *2026-12-30 · 1.0.0-dev.312*

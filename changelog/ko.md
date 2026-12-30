@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **천체:** 이 시계로 스와이프하면 이제 ‘천체 · 화성’처럼 천체 이름도
+  함께 표시됩니다.
+
+---
+
 ## Build 312
 
 *2026-12-30 · 1.0.0-dev.312*

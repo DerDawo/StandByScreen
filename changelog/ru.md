@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Небесные тела:** Когда вы листаете к этим часам, теперь видно и название тела,
+  например «Небесные тела · Марс».
+
+---
+
 ## Build 312
 
 *2026-12-30 · 1.0.0-dev.312*

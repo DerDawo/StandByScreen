@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "하현달",
     moonWaningCrescent: "그믐달",
 
+    sun: "태양",
+    moon: "달",
     mercury: "수성",
     venus: "금성",
     earth: "지구",

@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "下弦の月",
     moonWaningCrescent: "有明の月",
 
+    sun: "太陽",
+    moon: "月",
     mercury: "水星",
     venus: "金星",
     earth: "地球",

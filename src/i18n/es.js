@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Cuarto menguante",
     moonWaningCrescent: "Luna menguante",
 
+    sun: "Sol",
+    moon: "Luna",
     mercury: "Mercurio",
     venus: "Venus",
     earth: "Tierra",

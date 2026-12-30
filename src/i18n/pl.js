@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Ostatnia kwadra",
     moonWaningCrescent: "Ubywający sierp",
 
+    sun: "Słońce",
+    moon: "Księżyc",
     mercury: "Merkury",
     venus: "Wenus",
     earth: "Ziemia",

@@ -7,6 +7,14 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Himmelskörper:** Wischst du zu dieser Uhr, steht jetzt auch der
+  Name dabei, zum Beispiel „Himmelskörper · Mars“.
+
+---
+
 ## Build 312
 
 *30. Dezember 2026 · Version 1.0.0-dev.312*

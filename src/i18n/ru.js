@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Последняя четверть",
     moonWaningCrescent: "Убывающий серп",
 
+    sun: "Солнце",
+    moon: "Луна",
     mercury: "Меркурий",
     venus: "Венера",
     earth: "Земля",

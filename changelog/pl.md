@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Ciała niebieskie:** Po przesunięciu do tego zegara widać teraz także nazwę ciała,
+  na przykład „Ciała niebieskie · Mars”.
+
+---
+
 ## Build 312
 
 *2026-12-30 · 1.0.0-dev.312*

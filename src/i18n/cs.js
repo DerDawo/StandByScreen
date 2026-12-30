@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Poslední čtvrť",
     moonWaningCrescent: "Ubývající srpek",
 
+    sun: "Slunce",
+    moon: "Měsíc",
     mercury: "Merkur",
     venus: "Venuše",
     earth: "Země",
