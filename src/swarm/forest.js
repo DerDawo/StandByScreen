@@ -4,7 +4,7 @@
  * ez-tree von Daniel Greenheck, MIT). Nebel, Himmel und das Licht jedes Käfers auf Gras und Rinde entstehen live.
  */
 import { Flock, stage, near, random, clamp, mixAll } from "./flock.js";
-import { FULL, FILM, program, use, target, drawTo, instances, noise } from "./gl.js";
+import { FULL, FILM, program, use, target, drawTo, instances, noise, Slow } from "./gl.js";
 
 const COUNT = 190;
 const IMAGE = 20 / 9; // Seitenverhältnis der Waldbilder
@@ -131,6 +131,7 @@ export class Forest {
     static lights = Object.keys(LIGHTS);
     #scene = null;
     #light = null;
+    slow = new Slow();
 
     constructor(gl) {
         this.gl = gl;
@@ -197,6 +198,7 @@ export class Forest {
     tap(x, y, t) { this.wave = { x, y, t }; }
 
     resize(w, h) {
+        this.slow.reset();
         this.#scene?.free();
         this.#light?.free();
         this.#scene = target(this.gl, w, h, this.gl.RGBA8);
@@ -215,7 +217,7 @@ export class Forest {
         for (let i = 0; i < COUNT; i++) {
             // Jeder zieht seinen Takt etwas in Richtung der Nachbarn (Kuramoto)
             let pull = 0, m = 0;
-            for (let j = (i + s.odd) % 2; j < COUNT; j += 2) {
+            for (let j = (i + s.turn) % 2; j < COUNT; j += 2) {
                 const dx = x[j] - x[i], dy = y[j] - y[i], dz = z[j] - z[i];
                 if (dx * dx + dy * dy + dz * dz < 1.6) { pull += Math.sin((phase[j] - phase[i]) * 2 * Math.PI); m++; }
             }
@@ -240,9 +242,11 @@ export class Forest {
         };
         gl.disable(gl.BLEND);
         gl.bindVertexArray(this.empty);
-        drawTo(gl, this.#scene);
-        use(gl, this.scene, values);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (this.slow.due(t)) {
+            drawTo(gl, this.#scene);
+            use(gl, this.scene, values);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
 
         for (let i = 0, k = 0; i < COUNT; i++, k += stride) {
             const p = near(s.z[i]) * 1.1;

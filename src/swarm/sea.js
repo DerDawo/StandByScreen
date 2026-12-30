@@ -1,8 +1,9 @@
 /** Fische: Sardinen kreisen im tiefen Blau, der Blick geht schräg nach oben zur Wasseroberfläche. */
 import { Flock, stage, random, clamp, mixAll } from "./flock.js";
-import { FULL, FILM, program, use, target, drawTo, instances, noise } from "./gl.js";
+import { FULL, FILM, program, use, target, drawTo, instances, noise, Slow } from "./gl.js";
 
 const FISH = 1150, LENGTH = .16, PLANKTON = 90;
+const FAR = 1.4; // ab dieser Tiefe sind die Fische klein genug für einen einfacheren Körper
 const PITCH = .345; // so weit schaut die Kamera nach oben
 /** Das weiche Wasser im Hintergrund wird kleiner berechnet als die Fische davor */
 const WATER_SCALE = .6;
@@ -167,8 +168,8 @@ out vec4 o;
 void main() { o = vec4((sun * .6 + shallow * 2.) * k * smoothstep(1., .35, length(gl_PointCoord - .5) * 2.), 0); }`;
 
 /** Fischkörper aus Ringen, dazu Schwanz-, Rücken-, Bauch- und Brustflossen: Punkte zu je neun Werten (P, N, T) und Dreiecke */
-function fishBody() {
-    const RINGS = 14, POINTS = 10, points = [], faces = [];
+function fishBody(RINGS, POINTS) {
+    const points = [], faces = [];
     const height = s => .235 * (s + .0015) ** .6 * Math.max(0, 1.015 - s) ** .95 + .006;
     const width = s => height(s) * (.56 - .3 * s * s);
     for (let i = 0; i <= RINGS; i++) {
@@ -202,6 +203,7 @@ export class Sea {
     static scale = 1.5;
     static lights = Object.keys(LIGHTS);
     #size = null;
+    slow = new Slow();
 
     constructor(gl) {
         this.gl = gl;
@@ -212,19 +214,7 @@ export class Sea {
         this.noise = { tex: noise(gl) };
         this.empty = gl.createVertexArray();
 
-        const [points, faces] = fishBody();
-        this.faces = faces.length;
-        this.body = gl.createVertexArray();
-        gl.bindVertexArray(this.body);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
-        for (let i = 0; i < 3; i++) {
-            gl.enableVertexAttribArray(i);
-            gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12);
-        }
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
-        this.buffer = instances(gl, FISH, 3, [4, 4, 2]);
+        this.bodies = [this.#body(14, 10), this.#body(8, 6)];
         gl.bindVertexArray(null);
 
         const s = this.flock = new Flock(FISH, {
@@ -243,12 +233,28 @@ export class Sea {
         }
     }
 
+    /** Körper mit eigenem Puffer, damit nahe und ferne Fische getrennt gezeichnet werden können */
+    #body(rings, around) {
+        const { gl } = this, [points, faces] = fishBody(rings, around), shape = gl.createVertexArray();
+        gl.bindVertexArray(shape);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+        for (let i = 0; i < 3; i++) {
+            gl.enableVertexAttribArray(i);
+            gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12);
+        }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
+        return { shape, faces: faces.length, buffer: instances(gl, FISH, 3, [4, 4, 2]), count: 0 };
+    }
+
     light(name, now) {
         this.goal = LIGHTS[name];
         if (now || !this.look) this.look = { ...this.goal };
     }
 
     resize(w, h) {
+        this.slow.reset();
         this.#size?.free();
         this.#size = target(this.gl, Math.ceil(w * WATER_SCALE), Math.ceil(h * WATER_SCALE), this.gl.RGB10_A2);
     }
@@ -277,20 +283,24 @@ export class Sea {
     }
 
     draw(t) {
-        const { gl, flock: s, buffer: { data, stride } } = this;
+        const { gl, flock: s } = this;
         const values = { ...this.look, aspect: stage.aspect, t: t % 4000, pitch: PITCH, height: gl.drawingBufferHeight, noise_: this.noise, back: this.#size };
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
         gl.bindVertexArray(this.empty);
-        drawTo(gl, this.#size);
-        use(gl, this.back, values);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (this.slow.due(t)) {
+            drawTo(gl, this.#size);
+            use(gl, this.back, values);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
         drawTo(gl);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         use(gl, this.copy, values);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-        for (let i = 0, k = 0; i < FISH; i++, k += stride) {
+        for (const body of this.bodies) body.count = 0;
+        for (let i = 0; i < FISH; i++) {
+            const body = this.bodies[s.z[i] > FAR ? 1 : 0], { data, stride } = body.buffer, k = body.count++ * stride;
             data[k] = s.x[i];
             data[k + 1] = s.y[i];
             data[k + 2] = s.z[i];
@@ -302,13 +312,16 @@ export class Sea {
             data[k + 8] = s.beat[i] % (2 * Math.PI);
             data[k + 9] = .8 + (s.size[i] - .86) * 1.25;
         }
-        this.buffer.upload();
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.bindVertexArray(this.body);
         use(gl, this.fish, values);
-        gl.drawElementsInstanced(gl.TRIANGLES, this.faces, gl.UNSIGNED_SHORT, 0, FISH);
+        for (const { shape, faces, buffer, count } of this.bodies) {
+            if (!count) continue;
+            buffer.upload(count);
+            gl.bindVertexArray(shape);
+            gl.drawElementsInstanced(gl.TRIANGLES, faces, gl.UNSIGNED_SHORT, 0, count);
+        }
 
         gl.disable(gl.DEPTH_TEST);
         gl.blendFunc(gl.ONE, gl.ONE);

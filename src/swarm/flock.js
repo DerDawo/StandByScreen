@@ -18,6 +18,7 @@ export const EYE = 2.4;
 export const near = z => EYE / (EYE + z);
 
 const GRID = 64;
+const SHARE = 3; // je Schritt schaut sich nur jedes dritte Tier seine Nachbarn an, das spart den Großteil der Arbeit
 
 export class Flock {
     /**
@@ -27,7 +28,7 @@ export class Flock {
     constructor(n, o) {
         this.n = n;
         this.o = o;
-        this.odd = 0;
+        this.turn = 0;
         for (const k of ["x", "y", "z", "vx", "vy", "vz", "ax", "ay", "az", "dx", "dy", "dz", "beat", "size"]) this[k] = new Float32Array(n);
         this.head = new Int32Array(GRID * GRID);
         this.next = new Int32Array(n);
@@ -59,10 +60,10 @@ export class Flock {
         const { n, o, x, y, z, vx, vy, vz, ax, ay, az, dx, dy, dz, size, beat, head, next } = this;
         const sight2 = o.sight ** 2, gap2 = o.gap ** 2, out = [0, 0, 0];
         this.#sort();
-        this.odd ^= 1;
+        this.turn = (this.turn + 1) % SHARE;
+        const { turn } = this;
         for (let i = 0; i < n; i++) {
-            // Die Nachbarn schaut sich je Schritt nur jedes zweite Tier an, das halbiert die Arbeit
-            if ((i & 1) === this.odd) {
+            if (i % SHARE === turn) {
                 let m = 0, sx = 0, sy = 0, sz = 0, px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
                 const cx = this.#cell(x[i]), cy = this.#cell(y[i]);
                 for (let gy = -1; gy < 2; gy++) for (let gx = -1; gx < 2; gx++) {

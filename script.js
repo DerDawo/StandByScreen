@@ -3025,10 +3025,11 @@ class OrbitClock {
  * Antippen scheucht Vögel und Fische auf, bei den Leuchtkäfern läuft eine Lichtwelle los.
  */
 class SwarmClock {
-    // Wie bei Orbit: ~33 Bilder pro Sekunde reichen, abgedunkelt noch weniger (#74)
-    static #FRAME_MS = 30;
-    static #DIMMED_FRAME_MS = 66;
-    static #SLOW_FRAME_MS = 42; // dauern die Bilder im Schnitt länger, rechnet die Szene mit weniger Pixeln
+    // Schnelle Bewegung braucht viele und gleichmäßige Bilder: jedes Bild des Displays, ab 120 Hz jedes zweite.
+    // Kürzere Abstände als diesen auslassen, so bleibt der Takt ein festes Vielfaches der Bildrate.
+    static #MIN_FRAME_MS = 10.5;
+    static #SLOW_FRAME_MS = 20; // dauern die Bilder im Schnitt länger, rechnet die Szene mit weniger Pixeln
+    static #BOOST_MS = 3000;
 
     constructor() {
         this.element = $id("swarm");
@@ -3108,25 +3109,42 @@ class SwarmClock {
     wake() {
         if (this.running || this.calm.matches || !this.isVisible()) return;
         this.running = true;
-        let last = performance.now(), since = last, frames = 0, slow = 0;
+        let last = performance.now(), boosted = -Infinity, since = 0, frames = 0;
         const frame = now => {
             if (!this.isVisible() || this.calm.matches) { this.running = false; return; }
-            this.scene.step(Math.min(0.12, Math.max(0, now - last) / 1000));
+            requestAnimationFrame(frame);
+            if (now - last < SwarmClock.#MIN_FRAME_MS) return;
+            this.scene.step(Math.min(0.12, (now - last) / 1000));
             last = now;
             this.scene.draw();
-            // Abgedunkelt und beim Wischen gilt ein anderer Takt, das zählt nicht als langsam
-            const dimmed = timeout_overlay.isVisible;
-            if (dimmed || font_slider.isDragging) { since = now; frames = 0; }
-            else if (++frames === 40) {
-                slow = (now - since) / frames > SwarmClock.#SLOW_FRAME_MS ? slow + 1 : 0;
-                if (slow === 2) { slow = 0; this.scene.slower(); }
+            // Sonst regelt das System das Display herunter und es ruckelt; abgedunkelt darf es selbst entscheiden
+            if (!timeout_overlay.isVisible && now - boosted > SwarmClock.#BOOST_MS / 2) {
+                boosted = now;
+                boostFrameRate(SwarmClock.#BOOST_MS);
+            }
+            if (font_slider.isDragging || !since) { since = now; frames = 0; }
+            else if (++frames === 60) {
+                this.#adapt((now - since) / frames);
                 since = now;
                 frames = 0;
             }
-            if (font_slider.isDragging) requestAnimationFrame(frame);
-            else setTimeout(() => requestAnimationFrame(frame), (dimmed ? SwarmClock.#DIMMED_FRAME_MS : SwarmClock.#FRAME_MS) - 8);
         };
         requestAnimationFrame(frame);
+    }
+
+    /**
+     * Kommt das Gerät nicht hinterher, stufenweise weniger Pixel. Hilft auch die kleinste Stufe nicht, liegt es
+     * nicht an der Grafik (etwa im Energiesparmodus): dann zurück zur vollen Schärfe und dabei bleiben.
+     */
+    #adapt(ms) {
+        if (this.settled || ms < SwarmClock.#SLOW_FRAME_MS) { this.slow = 0; return; }
+        this.slow = (this.slow || 0) + 1;
+        if (this.slow < 2) return; // ein einzelner Hänger zählt nicht
+        this.slow = 0;
+        this.slowest ??= ms;
+        if (this.scene.slower()) return;
+        this.settled = true;
+        if (ms > this.slowest * .9) this.scene.quality = 1;
     }
 
     // ---- Farben ----

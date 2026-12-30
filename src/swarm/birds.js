@@ -1,6 +1,6 @@
 /** Vögel: Stare ziehen als Wolke am Himmel ihre Bahnen, der Blick geht nach oben. */
 import { Flock, stage, near, random, clamp, mixAll } from "./flock.js";
-import { FULL, FILM, program, use, target, drawTo, instances } from "./gl.js";
+import { FULL, FILM, program, use, target, drawTo, instances, Slow } from "./gl.js";
 
 /** Der Himmel ist weich genug, um kleiner berechnet zu werden */
 const SKY_SCALE = .75;
@@ -106,6 +106,7 @@ export class Birds {
     static scale = 2;
     static lights = Object.keys(LIGHTS);
     #size = null;
+    slow = new Slow();
 
     constructor(gl) {
         this.gl = gl;
@@ -134,6 +135,7 @@ export class Birds {
     }
 
     resize(w, h) {
+        this.slow.reset();
         this.#size?.free();
         this.#size = target(this.gl, Math.ceil(w * SKY_SCALE), Math.ceil(h * SKY_SCALE), this.gl.RGB10_A2);
     }
@@ -156,9 +158,11 @@ export class Birds {
         const moon = this.look.moon[0], values = { ...this.look, moon, t: t % 5000, aspect: stage.aspect, pixel: 2 / gl.drawingBufferHeight };
         gl.disable(gl.BLEND);
         gl.bindVertexArray(this.empty);
-        drawTo(gl, this.#size);
-        use(gl, this.sky, values);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (this.slow.due(t)) {
+            drawTo(gl, this.#size);
+            use(gl, this.sky, values);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
         drawTo(gl);
         use(gl, this.copy, { sky: this.#size, t: values.t });
         gl.drawArrays(gl.TRIANGLES, 0, 3);
