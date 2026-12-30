@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 324
+
+*2026-12-30 · 1.0.0-dev.324*
 
 ### New
 - **Стая:** Новый стиль часов показывает стаю на ваш выбор: птиц в небе, рыб в морской глубине или

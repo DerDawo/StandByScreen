@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 324
+
+*2026-12-30 · 1.0.0-dev.324*
 
 ### New
 - **群れ:** 新しい時計スタイルです。空を舞う鳥、深い青の中の魚、夜の森のホタルから選べます。タップすると生き物がさっとよけたり、森に光の波が広がったりします。

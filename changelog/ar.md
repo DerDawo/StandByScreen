@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 324
+
+*2026-12-30 · 1.0.0-dev.324*
 
 ### New
 - **سرب:** نمط ساعة جديد يعرض السرب الذي تختاره: طيور في السماء أو أسماك في الأزرق العميق أو يراعات

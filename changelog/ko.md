@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 324
+
+*2026-12-30 · 1.0.0-dev.324*
 
 ### New
 - **무리:** 새 시계 스타일이 선택한 무리를 보여 줍니다. 하늘의 새, 깊고 푸른 바다의 물고기, 밤 숲의 반딧불이 중에서 고르세요. 탭하면 동물이 재빨리 피하거나 숲에 빛의

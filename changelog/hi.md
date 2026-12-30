@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 324
+
+*2026-12-30 · 1.0.0-dev.324*
 
 ### New
 - **झुंड:** घड़ी का नया स्टाइल आपका चुना हुआ झुंड दिखाता है: आसमान में पक्षी, गहरे नीले पानी में

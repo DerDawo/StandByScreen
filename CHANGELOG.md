@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 324
+
+*30. Dezember 2026 · Version 1.0.0-dev.324*
 
 ### Neu
 - **Schwarm:** Ein neuer Uhr-Stil zeigt je nach Wahl einen Vogelschwarm am Himmel, Fische im tiefen Blau
