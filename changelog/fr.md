@@ -8,8 +8,7 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ### New
 - **Orbit:** « Vol spatial » propose maintenant « Réaliste ». Les planètes sont là où elles se
-  trouvent vraiment, tournent et orbitent en temps réel. Leur vitesse et celle de tout le système
-  solaire sont aussi affichées (avec la mise à jour de l’app).
+  trouvent vraiment, tournent et orbitent en temps réel (avec la mise à jour de l’app).
 
 ---
 

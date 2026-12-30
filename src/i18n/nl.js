@@ -78,8 +78,6 @@ export default {
     neptune: "Neptunus",
     pluto: "Pluto",
     orbitTakes: "Eén omloop duurt {0}",
-    solarSystem: "Zonnestelsel",
-    galaxySpeed: "{0} rond de Melkweg",
 
     And: "Andromeda",
     Aql: "Arend",

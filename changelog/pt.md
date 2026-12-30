@@ -8,8 +8,7 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ### New
 - **Orbit:** “Voo pelo espaço” agora tem a opção “Realista”. Os planetas estão onde realmente se
-  encontram agora e giram e orbitam em tempo real. Você também vê a velocidade deles e de todo o
-  sistema solar (com a atualização do app).
+  encontram agora e giram e orbitam em tempo real (com a atualização do app).
 
 ---
 

@@ -8,8 +8,7 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ### New
 - **Orbit:** “Flight through space” now has a “Realistic” option. The planets are where they
-  really are right now, and spin and orbit in real time. You also see how fast they and the whole
-  solar system are moving (with the app update).
+  really are right now, and spin and orbit in real time (with the app update).
 
 ---
 

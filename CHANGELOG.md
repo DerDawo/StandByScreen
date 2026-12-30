@@ -11,8 +11,7 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ### Neu
 - **Orbit:** Unter „Flug durchs All“ gibt es jetzt „Realistisch“. Die Planeten stehen dort, wo sie
-  gerade wirklich sind, drehen sich und kreisen in Echtzeit. Dazu steht, wie schnell sie und das
-  ganze Sonnensystem unterwegs sind (mit dem App-Update).
+  gerade wirklich sind, drehen sich und kreisen in Echtzeit (mit dem App-Update).
 
 ---
 

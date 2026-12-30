@@ -8,8 +8,7 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ### New
 - **Orbit:** “Uzayda uçuş” altında artık “Gerçekçi” seçeneği var. Gezegenler şu anda gerçekten
-  bulundukları yerdedir, gerçek zamanlı döner ve dolanır. Onların ve tüm Güneş Sistemi’nin hızını
-  da görürsünüz (uygulama güncellemesiyle).
+  bulundukları yerdedir, gerçek zamanlı döner ve dolanır (uygulama güncellemesiyle).
 
 ---
 

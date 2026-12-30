@@ -78,8 +78,6 @@ export default {
     neptune: "Netuno",
     pluto: "Plutão",
     orbitTakes: "Uma órbita dura {0}",
-    solarSystem: "Sistema solar",
-    galaxySpeed: "{0} ao redor da Via Láctea",
 
     And: "Andrômeda",
     Aql: "Águia",

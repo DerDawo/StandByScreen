@@ -54,7 +54,7 @@ export const TAILS = { none: 0, short: .3, medium: .6, long: 1.1 };
 export const SPEEDS = { slow: .15, medium: .3, fast: .6, realistic: .6 };
 
 /** So schnell umrundet die Sonne samt Planeten die Milchstraße, in km/h (NASA) */
-export const GALACTIC_KMH = 828000;
+const GALACTIC_KMH = 828000;
 const AU_KM = 149597870.7;
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
@@ -543,12 +543,6 @@ export class SolarScene {
             this.turned = slerp(this.turned, [0, 0, 0, 1], k);
             this.zoom *= 1 - k;
         }
-    }
-
-    /** Wie schnell der Planet gerade um die Sonne läuft, in km/h (nur mit „realistic“ sinnvoll) */
-    speedOf(index) {
-        const p = this.planets[index], a = (p.T / 365.256) ** (2 / 3), r = a * (1 - p.e * p.e) / (1 + p.e * Math.cos(anomaly(p)));
-        return TAU * AU_KM / (365.256 * 24) * Math.sqrt(2 / r - 1 / a);
     }
 
     // ---- Kamera ----

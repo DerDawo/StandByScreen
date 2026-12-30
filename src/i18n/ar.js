@@ -78,8 +78,6 @@ export default {
     neptune: "نبتون",
     pluto: "بلوتو",
     orbitTakes: "تستغرق الدورة الواحدة {0}",
-    solarSystem: "النظام الشمسي",
-    galaxySpeed: "{0} حول درب التبانة",
 
     And: "المرأة المسلسلة",
     Aql: "العقاب",

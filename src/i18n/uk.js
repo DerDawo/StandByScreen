@@ -78,8 +78,6 @@ export default {
     neptune: "Нептун",
     pluto: "Плутон",
     orbitTakes: "Один оберт триває {0}",
-    solarSystem: "Сонячна система",
-    galaxySpeed: "{0} навколо Чумацького Шляху",
 
     And: "Андромеда",
     Aql: "Орел",
