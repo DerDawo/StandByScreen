@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** „Informacje o planecie” to teraz osobne podmenu w „Wygląd”. Można tam też włączyć lub
+  wyłączyć nazwę (z aktualizacją aplikacji).
+
+---
+
 ## Build 315
 
 *2026-12-30 · 1.0.0-dev.315*
@@ -11,8 +19,6 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Ciała niebieskie:** Po przesunięciu do tego zegara widać teraz także nazwę ciała,
   na przykład „Ciała niebieskie · Mars”.
-- **Orbit:** „Informacje o planecie” to teraz osobne podmenu w „Wygląd”. Można tam też włączyć lub
-  wyłączyć nazwę (z aktualizacją aplikacji).
 
 ---
 

@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** “ग्रह की जानकारी” अब “दिखावट” में एक अलग सबमेनू है। वहां नाम भी चालू या बंद किया जा
+  सकता है (ऐप अपडेट के साथ)।
+
+---
+
 ## Build 315
 
 *2026-12-30 · 1.0.0-dev.315*
@@ -11,8 +19,6 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **खगोलीय पिंड:** इस घड़ी पर स्वाइप करने पर अब पिंड का नाम भी दिखता है, जैसे
   “खगोलीय पिंड · मंगल”।
-- **Orbit:** “ग्रह की जानकारी” अब “दिखावट” में एक अलग सबमेनू है। वहां नाम भी चालू या बंद किया जा
-  सकता है (ऐप अपडेट के साथ)।
 
 ---
 

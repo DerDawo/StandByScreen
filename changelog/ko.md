@@ -4,6 +4,13 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** ‘행성 정보’가 이제 ‘모양’ 안의 별도 하위 메뉴입니다. 이름도 거기서 켜고 끌 수 있습니다(앱 업데이트 후).
+
+---
+
 ## Build 315
 
 *2026-12-30 · 1.0.0-dev.315*
@@ -11,7 +18,6 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **천체:** 이 시계로 스와이프하면 이제 ‘천체 · 화성’처럼 천체 이름도
   함께 표시됩니다.
-- **Orbit:** ‘행성 정보’가 이제 ‘모양’ 안의 별도 하위 메뉴입니다. 이름도 거기서 켜고 끌 수 있습니다(앱 업데이트 후).
 
 ---
 
