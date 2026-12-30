@@ -66,6 +66,7 @@
     <string name="style_sky">天空</string>
     <string name="style_bodies">天体</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">群游</string>
     <string name="in_focus">焦点</string>
     <string name="a11y_active">%1$s，已开启</string>
     <string name="a11y_inactive">%1$s，已关闭</string>
@@ -122,6 +123,19 @@
     <string name="space_flight">太空飞行</string>
     <string name="planet_names">行星名称</string>
     <string name="orbit_note">在待机显示中，用一根手指转动中间的太阳系，用两根手指缩放。点按行星即可飞过去。过一会儿会回到你在“焦点”中选择的画面。要切换时钟，请在左右边缘滑动。</string>
+    <string name="swarm_kind">选择群体</string>
+    <string name="swarm_birds">飞鸟</string>
+    <string name="swarm_fish">鱼群</string>
+    <string name="swarm_fireflies">萤火虫</string>
+    <string name="light">光线</string>
+    <string name="light_auto">随时间变化</string>
+    <string name="light_morning">早晨</string>
+    <string name="light_noon">中午</string>
+    <string name="light_evening">傍晚</string>
+    <string name="light_dusk">黄昏</string>
+    <string name="light_night">夜晚</string>
+    <string name="swarm_note">在待机显示中点按动物，它们会四散躲开。</string>
+    <string name="swarm_note_fireflies">在待机显示中点按森林，会荡开一圈光波。萤火虫只在光线较暗时可见，所以白天画面也保持昏暗。</string>
     <string name="orbit_realistic_note">“真实”按实际时间运行：行星位于此刻真实的方位，并以真实速度自转。要过几小时或几天才能看出变化。距离和大小已缩小，星星掠过的速度比实际更快。</string>
     <string name="orbit_weather_note">在左上角显示温度和天气。为此 Lumo 需要你的大致位置。天气数据来自 Open-Meteo。</string>
     <string name="appearance_reset">重置外观</string>
@@ -232,6 +246,7 @@
     <string name="star_map">星图和月球照片</string>
     <string name="planet_images">行星图像</string>
     <string name="planet_images_source">Solar System Scope（CC BY 4.0，有改动）· NASA · USGS</string>
+    <string name="tree_models">树木模型</string>
     <string name="author">作者</string>
     <string name="language">语言</string>
     <string name="language_name">简体中文</string>

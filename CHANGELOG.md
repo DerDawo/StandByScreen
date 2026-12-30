@@ -7,6 +7,17 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Neu
+- **Schwarm:** Ein neuer Uhr-Stil zeigt je nach Wahl einen Vogelschwarm am Himmel, Fische im tiefen Blau
+  oder Leuchtkäfer im nächtlichen Wald. Tippst du hinein, weichen die Tiere aus oder eine Lichtwelle
+  läuft durch den Wald.
+- **Einstellungen für „Schwarm“:** Welchen Schwarm du siehst und ob sich das Licht nach der Uhrzeit
+  richtet, stellst du unter „Uhr-Stile › Schwarm“ ein (dafür braucht es das App-Update).
+
+---
+
 ## Build 321
 
 *30. Dezember 2026 · Version 1.0.0-dev.321*

@@ -20,6 +20,7 @@ export default {
     style6: "السماء",
     style7: "الأجرام السماوية",
     style8: "Orbit",
+    style9: "سرب",
 
     boxClock: "الساعة",
     boxCalendar: "التقويم",

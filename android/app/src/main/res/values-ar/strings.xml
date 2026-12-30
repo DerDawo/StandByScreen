@@ -81,6 +81,7 @@
     <string name="style_sky">السماء</string>
     <string name="style_bodies">الأجرام السماوية</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">سرب</string>
     <string name="in_focus">محور العرض</string>
     <string name="a11y_active">%1$s، قيد التشغيل</string>
     <string name="a11y_inactive">%1$s، متوقف</string>
@@ -147,6 +148,19 @@
     <string name="space_flight">الطيران في الفضاء</string>
     <string name="planet_names">أسماء الكواكب</string>
     <string name="orbit_note">في وضع الاستعداد، أدر النظام الشمسي في الوسط بإصبع واحد وكبّره بإصبعين. انقر على كوكب لتطير إليه. بعد فترة يعود العرض إلى ما اخترته في «محور العرض». لتغيير الساعة، مرّر عند الحافة اليسرى أو اليمنى.</string>
+    <string name="swarm_kind">أي سرب</string>
+    <string name="swarm_birds">طيور</string>
+    <string name="swarm_fish">أسماك</string>
+    <string name="swarm_fireflies">يراعات</string>
+    <string name="light">الإضاءة</string>
+    <string name="light_auto">حسب الوقت</string>
+    <string name="light_morning">الصباح</string>
+    <string name="light_noon">الظهيرة</string>
+    <string name="light_evening">المساء</string>
+    <string name="light_dusk">الغسق</string>
+    <string name="light_night">الليل</string>
+    <string name="swarm_note">المس الحيوانات في وضع الاستعداد فتبتعد مسرعة.</string>
+    <string name="swarm_note_fireflies">المس الغابة في وضع الاستعداد لتنطلق موجة ضوء. لا تُرى اليراعات إلا في الضوء الخافت، لذلك تبقى الإضاءة خافتة نهارًا أيضًا.</string>
     <string name="orbit_realistic_note">يعمل «واقعي» في الوقت الفعلي: تظهر الكواكب حيث توجد الآن فعلاً وتدور بسرعتها الحقيقية. لا يُلاحظ ذلك إلا بعد ساعات أو أيام. المسافات والأحجام مصغّرة، والنجوم تمر أسرع.</string>
     <string name="orbit_weather_note">يعرض درجة الحرارة والطقس في أعلى اليسار. لذلك يحتاج Lumo إلى موقعك التقريبي. بيانات الطقس من Open-Meteo.</string>
     <string name="appearance_reset">إعادة ضبط المظهر</string>
@@ -257,6 +271,7 @@
     <string name="star_map">خريطة النجوم وصورة القمر</string>
     <string name="planet_images">صور الكواكب</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0، معدّلة) · NASA · USGS</string>
+    <string name="tree_models">نماذج الأشجار</string>
     <string name="author">المطوّر</string>
     <string name="language">اللغة</string>
     <string name="language_name">العربية</string>

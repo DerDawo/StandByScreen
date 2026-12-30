@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Stormo:** Un nuovo stile di orologio mostra il gruppo che scegli: uccelli nel cielo, pesci nel
+  blu profondo o lucciole in un bosco di notte. Se lo tocchi, gli animali si scansano o un’onda di
+  luce attraversa il bosco.
+- **Impostazioni di “Stormo”:** Scegli quale gruppo vedere e se la luce segue l’ora del giorno in
+  “Stili di orologio › Stormo” (serve l’aggiornamento dell’app).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

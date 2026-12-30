@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="./components/ClockWeather.css">
     <link rel="stylesheet" href="./components/ClockEarth.css">
     <link rel="stylesheet" href="./components/ClockOrbit.css">
+    <link rel="stylesheet" href="./components/ClockSwarm.css">
     <link rel="stylesheet" href="./components/FontSnackBar.css">
     <link rel="stylesheet" href="./components/Slider.css">
     <link rel="stylesheet" href="./components/TimeoutOverlay.css">
@@ -256,6 +257,17 @@
                     <div class="or-date or-fade"></div>
                     <div class="or-media or-fade np-line" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/></svg><span class="np-title"></span><span class="np-artist"></span></div>
                     <div class="or-planet"></div>
+                </div>
+            </div>
+            <div class="slide" data-style="9">
+                <!-- Schwarm: Vögel, Fische oder Leuchtkäfer (zeichnet src/swarm/swarm.js), Uhr und Datum unten links, laufende Musik unten rechts -->
+                <div class="stand-by-screen-wrapper" id="swarm">
+                    <canvas class="sw-scene" aria-hidden="true"></canvas>
+                    <div class="sw-corner">
+                        <div class="sw-clock"></div>
+                        <div class="sw-date sw-fade"></div>
+                    </div>
+                    <div class="sw-media sw-fade np-line" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v10.3a3 3 0 1 1-2-2.83V8.4l-7 1.56v7.54a3 3 0 1 1-2-2.83z"/></svg><span class="np-title"></span><span class="np-artist"></span></div>
                 </div>
             </div>
         </div>

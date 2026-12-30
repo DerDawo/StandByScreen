@@ -20,6 +20,7 @@ export default {
     style6: "하늘",
     style7: "천체",
     style8: "Orbit",
+    style9: "무리",
 
     boxClock: "시계",
     boxCalendar: "캘린더",

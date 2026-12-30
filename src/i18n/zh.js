@@ -20,6 +20,7 @@ export default {
     style6: "天空",
     style7: "天体",
     style8: "Orbit",
+    style9: "群游",
 
     boxClock: "时钟",
     boxCalendar: "日历",

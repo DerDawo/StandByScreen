@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Hejno:** Nový styl hodin ukazuje hejno podle vašeho výběru: ptáky na obloze, ryby v hluboké
+  modři nebo světlušky v nočním lese. Když na ně klepnete, zvířata uhnou nebo lesem proběhne vlna
+  světla.
+- **Nastavení pro „Hejno“:** Které hejno uvidíte a zda se světlo řídí denní dobou, nastavíte v
+  „Styly hodin › Hejno“ (vyžaduje aktualizaci aplikace).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

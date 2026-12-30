@@ -75,6 +75,7 @@
     <string name="style_sky">Небо</string>
     <string name="style_bodies">Небесные тела</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">Стая</string>
     <string name="in_focus">В центре</string>
     <string name="a11y_active">%1$s, включено</string>
     <string name="a11y_inactive">%1$s, выключено</string>
@@ -137,6 +138,19 @@
     <string name="space_flight">Полёт в космосе</string>
     <string name="planet_names">Названия планет</string>
     <string name="orbit_note">В Standby вращайте Солнечную систему в центре одним пальцем, а двумя меняйте масштаб. Нажмите на планету, чтобы полететь к ней. Через некоторое время вид вернётся к тому, что выбрано в «В центре». Чтобы сменить часы, смахните у левого или правого края.</string>
+    <string name="swarm_kind">Какая стая</string>
+    <string name="swarm_birds">Птицы</string>
+    <string name="swarm_fish">Рыбы</string>
+    <string name="swarm_fireflies">Светлячки</string>
+    <string name="light">Свет</string>
+    <string name="light_auto">По времени суток</string>
+    <string name="light_morning">Утро</string>
+    <string name="light_noon">Полдень</string>
+    <string name="light_evening">Вечер</string>
+    <string name="light_dusk">Сумерки</string>
+    <string name="light_night">Ночь</string>
+    <string name="swarm_note">Коснитесь животных в Standby, и они бросятся в стороны.</string>
+    <string name="swarm_note_fireflies">Коснитесь леса в Standby, и по нему пробежит волна света. Светлячков видно только при слабом свете, поэтому и днём здесь сумрачно.</string>
     <string name="orbit_realistic_note">«Реалистично» работает в реальном времени: планеты находятся там, где они на самом деле сейчас, и вращаются с настоящей скоростью. Заметно это лишь через часы или дни. Расстояния и размеры уменьшены, а звёзды проносятся быстрее.</string>
     <string name="orbit_weather_note">Показывает температуру и погоду слева вверху. Для этого Lumo нужна ваша примерная геопозиция. Данные предоставляет Open-Meteo.</string>
     <string name="appearance_reset">Сбросить внешний вид</string>
@@ -247,6 +261,7 @@
     <string name="star_map">Карта звёзд и фото Луны</string>
     <string name="planet_images">Изображения планет</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0, изменено) · NASA · USGS</string>
+    <string name="tree_models">Модели деревьев</string>
     <string name="author">Автор</string>
     <string name="language">Язык</string>
     <string name="language_name">Русский</string>

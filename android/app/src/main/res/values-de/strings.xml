@@ -69,6 +69,7 @@
     <string name="style_sky">Himmel</string>
     <string name="style_bodies">Himmelskörper</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">Schwarm</string>
     <string name="in_focus">Im Fokus</string>
     <string name="a11y_active">%1$s, aktiv</string>
     <string name="a11y_inactive">%1$s, aus</string>
@@ -127,6 +128,19 @@
     <string name="space_flight">Flug durchs All</string>
     <string name="planet_names">Planetennamen</string>
     <string name="orbit_note">Im Standby drehst du das Sonnensystem in der Mitte mit dem Finger und zoomst mit zwei Fingern. Tippst du einen Planeten an, fliegst du hin. Nach einer Weile geht es zurück zu dem, was du unter „Im Fokus“ gewählt hast. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.</string>
+    <string name="swarm_kind">Welcher Schwarm</string>
+    <string name="swarm_birds">Vögel</string>
+    <string name="swarm_fish">Fische</string>
+    <string name="swarm_fireflies">Leuchtkäfer</string>
+    <string name="light">Licht</string>
+    <string name="light_auto">Nach Uhrzeit</string>
+    <string name="light_morning">Morgen</string>
+    <string name="light_noon">Mittag</string>
+    <string name="light_evening">Abend</string>
+    <string name="light_dusk">Dämmerung</string>
+    <string name="light_night">Nacht</string>
+    <string name="swarm_note">Tippst du die Tiere im Standby an, weichen sie aus.</string>
+    <string name="swarm_note_fireflies">Tippst du im Standby auf den Wald, läuft eine Lichtwelle los. Leuchtkäfer sieht man nur bei wenig Licht, darum bleibt es auch am Tag dämmrig.</string>
     <string name="orbit_realistic_note">„Realistisch“ läuft in Echtzeit: Die Planeten stehen dort, wo sie gerade wirklich sind, und drehen sich so schnell wie in echt. Zu sehen ist das erst nach Stunden oder Tagen. Abstände und Größen sind verkleinert, die Sterne ziehen schneller vorbei.</string>
     <string name="orbit_weather_note">Zeigt oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo.</string>
     <string name="appearance_reset">Aussehen auf Standard zurücksetzen</string>
@@ -237,6 +251,7 @@
     <string name="star_map">Sternkarte und Mondfoto</string>
     <string name="planet_images">Planetenbilder</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0, angepasst) · NASA · USGS</string>
+    <string name="tree_models">Baummodelle</string>
     <string name="author">Autor</string>
     <string name="language">Sprache</string>
     <string name="language_name">Deutsch</string>

@@ -4,6 +4,7 @@ import { WeatherLayer } from "./src/sky/weather.js";
 import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, factsOf, toRgb } from "./src/solar/solar.js";
 import { t, translatePage, FAHRENHEIT, FIRST_DAY, dateLong, dateShort, dayMonth, dayMonthShort, weekday, weekdays, month, zoneName, shownHour, digits, time, fullHour, percent, duration, speed, ago } from "./src/i18n/index.js";
 import { BODY_ORDER, PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
+import { SwarmScene, SWARMS } from "./src/swarm/swarm.js";
 
 /**
  * Für `ms` Millisekunden eine flüssige Animation (Hochlaufen, Wischen, Überblenden):
@@ -108,6 +109,7 @@ class App {
                 sky_clock.roll();
                 earth_clock.roll();
                 orbit_clock.roll();
+                swarm_clock.roll();
                 weather.refresh();
                 setTimeout(() => font_slider.setOffstage(false), 1100);
             }));
@@ -115,7 +117,7 @@ class App {
     }
 
     applyCurrentColorPalette() {
-        const clocks = [nunito_clock, analog_clock, bento_clock, world_clock, loadbar_clock, sky_clock, earth_clock, orbit_clock];
+        const clocks = [nunito_clock, analog_clock, bento_clock, world_clock, loadbar_clock, sky_clock, earth_clock, orbit_clock, swarm_clock];
         if (settings.activeColorPalettes[settings.colorPaletteId] !== 1) {
             // aktuelle Palette wurde abgewählt -> eine aktive wählen (oder weiß)
             this.applyRandomColorPalette();
@@ -147,6 +149,7 @@ class App {
             sky_clock.applyNoPalette();
             earth_clock.applyNoPalette();
             orbit_clock.applyNoPalette();
+            swarm_clock.applyNoPalette();
             return
         }
 
@@ -159,6 +162,7 @@ class App {
         sky_clock.applyColorPalette();
         earth_clock.applyColorPalette();
         orbit_clock.applyColorPalette();
+        swarm_clock.applyColorPalette();
     }
 
 }
@@ -186,10 +190,12 @@ class Settings {
     // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js, auch "rotate": reihum, every = Minuten je Halt,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
     #planet = { focus: "earth", every: 1, motion: "charging" };
+    // Uhr-Stil „Schwarm“; kind ist ein Schlüssel aus src/swarm/swarm.js, light "auto" (nach der Uhrzeit) oder ein festes Licht
+    #swarm = { kind: "birds", light: "auto" };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
-    #fonts = [0, 1, 2, 3, 4, null, 6, 7, 8].map(i => i === null ? null : t(`style${i}`)); // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
+    #fonts = [0, 1, 2, 3, 4, null, 6, 7, 8, 9].map(i => i === null ? null : t(`style${i}`)); // Bento hat den Platz von „Kalender“; null = frühere „Galerie“, der Platz bleibt frei, damit gespeicherte Stände passen
     #bento = { layout: "duo", boxes: {} }; // boxes: je Layout die Inhalte, die per Wischen gewählt wurden
 
     constructor() {
@@ -216,6 +222,7 @@ class Settings {
         this.bento = structuredClone(this.#bento);
         this.orbit = { ...this.#orbit };
         this.planet = { ...this.#planet };
+        this.swarm = { ...this.#swarm };
         this.load();
     }
 
@@ -240,6 +247,7 @@ class Settings {
             bento: this.bento,
             orbit: this.orbit,
             planet: this.planet,
+            swarm: this.swarm,
         };
     }
 
@@ -357,6 +365,11 @@ class Settings {
             const chosen = { name: [], orbit: ["year"], all: ["year", "day", "speed"] }[info] || info;
             if (Array.isArray(chosen)) this.orbit.info = chosen;
             this.orbit.infoName = bool(infoName, this.orbit.infoName);
+        }
+        if (data.swarm && typeof data.swarm === "object") {
+            const { kind, light } = data.swarm;
+            if (Object.hasOwn(SWARMS, kind)) this.swarm.kind = kind;
+            if (typeof light === "string") this.swarm.light = light; // was der Schwarm nicht kennt, zählt als "auto"
         }
         if (data.planet && typeof data.planet === "object") {
             const { focus, every, motion } = data.planet;
@@ -554,6 +567,7 @@ class FontSlider {
         bento_clock.wake();
         earth_clock.wake();
         orbit_clock.wake();
+        swarm_clock.wake();
     }
 
     /** Nicht sichtbare Uhr-Stile während des ersten Hochlaufens nicht zeichnen. */
@@ -625,6 +639,7 @@ class FontSlider {
         bento_clock.wake();
         earth_clock.wake();
         orbit_clock.wake();
+        swarm_clock.wake();
         sky_clock.draw();
     }
 }
@@ -3005,6 +3020,140 @@ class OrbitClock {
 }
 
 /**
+ * Schwarm: Vögel, Fische oder Leuchtkäfer über den ganzen Bildschirm (src/swarm/), welcher davon, steht in den
+ * Einstellungen. Unten links Uhr und Datum (oben links liegt der Menü-Button), unten rechts laufende Musik.
+ * Antippen scheucht Vögel und Fische auf, bei den Leuchtkäfern läuft eine Lichtwelle los.
+ */
+class SwarmClock {
+    // Wie bei Orbit: ~33 Bilder pro Sekunde reichen, abgedunkelt noch weniger (#74)
+    static #FRAME_MS = 30;
+    static #DIMMED_FRAME_MS = 66;
+    static #SLOW_FRAME_MS = 42; // dauern die Bilder im Schnitt länger, rechnet die Szene mit weniger Pixeln
+
+    constructor() {
+        this.element = $id("swarm");
+        this.clock = this.element.querySelector(".sw-clock");
+        this.date = this.element.querySelector(".sw-date");
+        this.started = false; // bis zum Hochlaufen stehen die Ziffern auf 0
+        this.running = false;
+        this.ready = false;
+        this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+        this.scene = new SwarmScene(this.element.querySelector(".sw-scene"), settings.swarm);
+
+        const roll = k => `<span class="dg" style="color:var(--c${k})"><b>${[...Array(10).keys()].map(i => `<i>${i}</i>`).join("")}</b></span>`;
+        this.clock.innerHTML = `${roll(0)}${roll(1)}<span class="colon">:</span>${roll(3)}${roll(4)}`;
+        this.rolls = Array.from(this.clock.querySelectorAll(".dg b"));
+
+        this.element.addEventListener("click", this.clockClicked.bind(this));
+        window.addEventListener("resize", () => { this.#still(); this.wake(); });
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.updateTime(); this.wake(); } });
+        this.calm.addEventListener("change", () => this.wake());
+        const line = this.element.querySelector(".sw-media");
+        media.subscribe(d => MediaInfo.showLine(line, d));
+        this.#updateDate(new Date());
+    }
+
+    roll() {
+        this.started = true;
+        this.updateTime();
+        this.element.classList.add("shown");
+        // Die Szene nur vorbereiten, wenn der Stil gewählt ist, und ohne das Hochlaufen einer anderen Uhr zu stören
+        if (!font_slider.fontIds.includes(SWARM_INDEX)) return;
+        if (font_slider.fontIds[font_slider.currentIndex] === SWARM_INDEX) this.#setup();
+        else setTimeout(() => this.#setup(), 1300);
+    }
+
+    async #setup() {
+        try {
+            await this.scene.setup();
+        } catch (e) {
+            console.warn("Schwarm: Grafik nicht verfügbar", e);
+            return;
+        }
+        this.ready = true;
+        this.element.classList.add("ready"); // blendet die Szene ein
+        this.wake();
+    }
+
+    updateTime() {
+        const now = new Date();
+        if (this.started) {
+            const hm = digits(now);
+            this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
+        }
+        this.#updateDate(now);
+        this.scene.updateLight(now, !this.isVisible() || this.calm.matches);
+        this.#still();
+    }
+
+    #updateDate(d) {
+        const day = weekday(d), date = dayMonth(d);
+        if (this.date.dataset.text === day + date) return;
+        this.date.dataset.text = day + date;
+        const b = document.createElement("b");
+        b.textContent = day;
+        this.date.replaceChildren(b, ` ${date}`);
+    }
+
+    /** Steht die Szene gerade, trotzdem einmal zeichnen: neues Licht, neue Größe, bereit fürs Herüberwischen. */
+    #still() { if (this.ready && !this.running) this.scene.draw(); }
+
+    /** Läuft nur, solange der Stil zu sehen ist (spart Akku bei den anderen Uhren). */
+    isVisible() {
+        if (document.hidden || !this.ready || !this.scene.swarm) return false;
+        if (font_slider.isDragging) return font_slider.fontIds.includes(SWARM_INDEX);
+        return font_slider.fontIds[font_slider.currentIndex] === SWARM_INDEX;
+    }
+
+    wake() {
+        if (this.running || this.calm.matches || !this.isVisible()) return;
+        this.running = true;
+        let last = performance.now(), since = last, frames = 0, slow = 0;
+        const frame = now => {
+            if (!this.isVisible() || this.calm.matches) { this.running = false; return; }
+            this.scene.step(Math.min(0.12, Math.max(0, now - last) / 1000));
+            last = now;
+            this.scene.draw();
+            // Abgedunkelt und beim Wischen gilt ein anderer Takt, das zählt nicht als langsam
+            const dimmed = timeout_overlay.isVisible;
+            if (dimmed || font_slider.isDragging) { since = now; frames = 0; }
+            else if (++frames === 40) {
+                slow = (now - since) / frames > SwarmClock.#SLOW_FRAME_MS ? slow + 1 : 0;
+                if (slow === 2) { slow = 0; this.scene.slower(); }
+                since = now;
+                frames = 0;
+            }
+            if (font_slider.isDragging) requestAnimationFrame(frame);
+            else setTimeout(() => requestAnimationFrame(frame), (dimmed ? SwarmClock.#DIMMED_FRAME_MS : SwarmClock.#FRAME_MS) - 8);
+        };
+        requestAnimationFrame(frame);
+    }
+
+    // ---- Farben ----
+
+    applyColorPalette() {
+        this.#color(settings.colorPalettes[settings.colorPaletteId]);
+    }
+
+    applyNoPalette() {
+        this.#color(Array(5).fill(settings.noPalette));
+    }
+
+    #color(palette) {
+        palette.forEach((c, i) => this.element.style.setProperty(`--c${i}`, c));
+    }
+
+    clockClicked(e) {
+        const { left, top } = this.element.getBoundingClientRect();
+        this.scene.tap(e.clientX - left, e.clientY - top);
+        if (settings.randomColorChangeEnabled) {
+            app.applyRandomColorPalette();
+        }
+        menu_button.show();
+    }
+}
+
+/**
  * Uhr-Stil „Verspielt“. Die Ziffern stehen leicht schräg, Antippen würfelt eine neue Lage aus.
  * Rotationsmodus:
  * - "once": mit jeder Minute kippt jede Ziffer (mit kurzem Übergang) in eine neue Lage.
@@ -3740,6 +3889,7 @@ const LOADBAR_INDEX = 4;
 const WEATHER_INDEX = 6;
 const EARTH_INDEX = 7;
 const ORBIT_INDEX = 8;
+const SWARM_INDEX = 9;
 
 // font_slider instance
 const font_slider = new FontSlider();
@@ -3763,6 +3913,7 @@ const loadbar_clock = new LoadbarClock();
 const sky_clock = new SkyClock();
 const earth_clock = new EarthClock();
 const orbit_clock = new OrbitClock();
+const swarm_clock = new SwarmClock();
 
 // timeout overlay instance
 const timeout_overlay = new TimeoutOverlay();
@@ -3779,7 +3930,7 @@ const app = new App();
 // intervals
 const timeInterval = new SyncedInterval(
     60000,
-    () => { nunito_clock.updateTime(); bento_clock.updateTime(); world_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); orbit_clock.updateTime(); media.refresh(); weather.refresh(); },
+    () => { nunito_clock.updateTime(); bento_clock.updateTime(); world_clock.updateTime(); sky_clock.updateTime(); earth_clock.updateTime(); orbit_clock.updateTime(); swarm_clock.updateTime(); media.refresh(); weather.refresh(); },
     "Time"
 );
 const colorInterval = new SyncedInterval(

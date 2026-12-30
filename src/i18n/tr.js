@@ -20,6 +20,7 @@ export default {
     style6: "Gökyüzü",
     style7: "Gök cisimleri",
     style8: "Orbit",
+    style9: "Sürü",
 
     boxClock: "Saat",
     boxCalendar: "Takvim",

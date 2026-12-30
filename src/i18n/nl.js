@@ -20,6 +20,7 @@ export default {
     style6: "Hemel",
     style7: "Hemellichamen",
     style8: "Orbit",
+    style9: "Zwerm",
 
     boxClock: "Klok",
     boxCalendar: "Agenda",
