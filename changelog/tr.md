@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** “Gezegen bilgisi” artık “Görünüş” altında ayrı bir alt menü. Adı da orada açıp
+  kapatabilirsiniz (uygulama güncellemesiyle).
+
+---
+
 ## Build 315
 
 *2026-12-30 · 1.0.0-dev.315*
@@ -11,8 +19,6 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Gök cisimleri:** Bu saate kaydırdığınızda artık gök cisminin adı da görünür,
   örneğin “Gök cisimleri · Mars”.
-- **Orbit:** “Gezegen bilgisi” artık “Görünüş” altında ayrı bir alt menü. Adı da orada açıp
-  kapatabilirsiniz (uygulama güncellemesiyle).
 
 ---
 

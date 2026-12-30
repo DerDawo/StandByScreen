@@ -4,6 +4,14 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** “Planet info” is now its own submenu under “Appearance”. You can turn the name on and
+  off there too (with the app update).
+
+---
+
 ## Build 315
 
 *2026-12-30 · 1.0.0-dev.315*
@@ -11,8 +19,6 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 ### Improved
 - **Celestial bodies:** When you swipe to this clock, its name is now shown too, for
   example “Celestial bodies · Mars”.
-- **Orbit:** “Planet info” is now its own submenu under “Appearance”. You can turn the name on and
-  off there too (with the app update).
 
 ---
 

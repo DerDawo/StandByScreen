@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** «Datos del planeta» es ahora un submenú propio en «Aspecto». Ahí también puedes
+  activar o desactivar el nombre (con la actualización de la app).
+
+---
+
 ## Build 315
 
 *2026-12-30 · 1.0.0-dev.315*
@@ -11,8 +19,6 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Cuerpos celestes:** Al deslizar hasta este reloj, ahora también aparece el nombre del
   astro, por ejemplo «Cuerpos celestes · Marte».
-- **Orbit:** «Datos del planeta» es ahora un submenú propio en «Aspecto». Ahí también puedes
-  activar o desactivar el nombre (con la actualización de la app).
 
 ---
 
