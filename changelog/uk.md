@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 327
+
+*2026-12-30 · 1.0.0-dev.327*
 
 ### Fixed
 - **Зграя:** Птахи, риби та світлячки тепер рухаються плавно, без ривків.

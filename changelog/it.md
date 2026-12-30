@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 327
+
+*2026-12-30 · 1.0.0-dev.327*
 
 ### Fixed
 - **Stormo:** Uccelli, pesci e lucciole ora si muovono in modo fluido, senza scatti.

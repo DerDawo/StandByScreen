@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 327
+
+*2026-12-30 · 1.0.0-dev.327*
 
 ### Fixed
 - **무리:** 새, 물고기, 반딧불이가 이제 끊김 없이 부드럽게 움직입니다.
