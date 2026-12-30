@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 315
+
+*2026-12-30 · 1.0.0-dev.315*
 
 ### Improved
 - **Небесні тіла:** Коли ви гортаєте до цього годинника, тепер видно й назву тіла,

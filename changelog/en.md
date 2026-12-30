@@ -4,7 +4,9 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
-## Next build
+## Build 315
+
+*2026-12-30 · 1.0.0-dev.315*
 
 ### Improved
 - **Celestial bodies:** When you swipe to this clock, its name is now shown too, for

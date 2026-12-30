@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 315
+
+*2026-12-30 · 1.0.0-dev.315*
 
 ### Improved
 - **天体：** 滑动到这个时钟时，现在还会显示天体的名称，例如

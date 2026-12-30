@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 315
+
+*2026-12-30 · 1.0.0-dev.315*
 
 ### Improved
 - **천체:** 이 시계로 스와이프하면 이제 ‘천체 · 화성’처럼 천체 이름도

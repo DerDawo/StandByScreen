@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 315
+
+*2026-12-30 · 1.0.0-dev.315*
 
 ### Improved
 - **天体:** この時計にスワイプすると、「天体 · 火星」のように天体の名前も
