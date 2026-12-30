@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
 
 ### Improved
 - **Orbit:** Agora você marca os dados do planeta um a um: duração da órbita, duração do dia e

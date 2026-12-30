@@ -4,7 +4,9 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
-## Next build
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
 
 ### Improved
 - **Orbit:** You now tick the planet info items one by one: orbit time, length of a day and speed

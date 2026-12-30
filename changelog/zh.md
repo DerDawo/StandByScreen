@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
 
 ### Improved
 - **Orbit:** 行星信息现在可以逐项勾选：公转周期、一天的长度和绕太阳的速度（需更新应用）。

@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
 
 ### Improved
 - **Orbit:** 이제 행성 정보를 공전 주기, 하루 길이, 태양을 도는 속도 중에서 하나씩 선택할 수 있습니다(앱 업데이트 후).

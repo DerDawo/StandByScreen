@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
 
 ### Improved
 - **Orbit:** अब ग्रह की जानकारी एक-एक करके चुनें: परिक्रमा का समय, दिन की लंबाई और सूर्य के चारों

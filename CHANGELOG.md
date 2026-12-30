@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 312
+
+*30. Dezember 2026 · Version 1.0.0-dev.312*
 
 ### Verbessert
 - **Orbit:** Die Infos zum Planeten kreuzt du jetzt einzeln an: Umlaufdauer, Tageslänge und Tempo
