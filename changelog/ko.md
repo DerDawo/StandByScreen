@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 321
+
+*2026-12-30 · 1.0.0-dev.321*
 
 ### Improved
 - **Orbit:** ‘행성 정보’가 이제 ‘모양’ 안의 별도 하위 메뉴입니다. 이름도 거기서 켜고 끌 수 있습니다(앱 업데이트 후).

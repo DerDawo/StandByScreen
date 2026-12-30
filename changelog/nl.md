@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 321
+
+*2026-12-30 · 1.0.0-dev.321*
 
 ### Improved
 - **Orbit:** ‘Info over de planeet’ is nu een eigen submenu bij ‘Uiterlijk’. Ook de naam kun je

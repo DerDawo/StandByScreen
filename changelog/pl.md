@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 321
+
+*2026-12-30 · 1.0.0-dev.321*
 
 ### Improved
 - **Orbit:** „Informacje o planecie” to teraz osobne podmenu w „Wygląd”. Można tam też włączyć lub

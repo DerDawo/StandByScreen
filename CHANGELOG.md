@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 321
+
+*30. Dezember 2026 · Version 1.0.0-dev.321*
 
 ### Verbessert
 - **Orbit:** „Infos zum Planeten“ ist jetzt ein eigenes Untermenü bei „Aussehen“. Auch den Namen

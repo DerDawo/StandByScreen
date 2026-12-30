@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 321
+
+*2026-12-30 · 1.0.0-dev.321*
 
 ### Improved
 - **Orbit:** “行星信息”现在是“外观”下的独立子菜单，也可以在那里开启或关闭名称（需更新应用）。

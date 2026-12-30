@@ -4,7 +4,9 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
-## Next build
+## Build 321
+
+*2026-12-30 · 1.0.0-dev.321*
 
 ### Improved
 - **Orbit:** “Planet info” is now its own submenu under “Appearance”. You can turn the name on and

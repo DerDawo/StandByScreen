@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 321
+
+*2026-12-30 · 1.0.0-dev.321*
 
 ### Improved
 - **Orbit:** 「惑星の情報」が「外観」の中の独立したサブメニューになりました。名前の表示もそこでオン・オフできます（アプリの更新後）。
