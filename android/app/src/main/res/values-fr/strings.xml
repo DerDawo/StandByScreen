@@ -132,15 +132,9 @@
     <string name="swarm_birds">Oiseaux</string>
     <string name="swarm_fish">Poissons</string>
     <string name="swarm_fireflies">Lucioles</string>
-    <string name="light">Lumière</string>
-    <string name="light_auto">Selon l’heure</string>
-    <string name="light_morning">Matin</string>
-    <string name="light_noon">Midi</string>
-    <string name="light_evening">Soir</string>
-    <string name="light_dusk">Crépuscule</string>
-    <string name="light_night">Nuit</string>
     <string name="swarm_note">En standby, touchez les animaux et ils s’écartent.</string>
-    <string name="swarm_note_fireflies">En standby, touchez la forêt pour lancer une vague de lumière. Les lucioles ne se voient qu’avec peu de lumière, il fait donc sombre même en journée.</string>
+    <string name="swarm_note_fireflies">En standby, touchez la forêt pour lancer une vague de lumière.</string>
+    <string name="swarm_light_note">La lumière suit la position réelle du soleil, de l’aube à la nuit. La lune montre sa vraie phase et n’apparaît que si elle est levée.</string>
     <string name="orbit_realistic_note">« Réaliste » se déroule en temps réel : les planètes sont là où elles se trouvent vraiment et tournent aussi vite qu’en réalité. Cela ne se voit qu’après des heures ou des jours. Les distances et les tailles sont réduites et les étoiles défilent plus vite.</string>
     <string name="orbit_weather_note">Affiche la température et la météo en haut à gauche. Lumo a besoin pour cela de votre position approximative. Les données viennent d’Open-Meteo.</string>
     <string name="appearance_reset">Réinitialiser l’apparence</string>

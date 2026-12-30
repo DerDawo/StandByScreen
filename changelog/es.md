@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Bandada:** La luz sigue ahora la posición real del sol: noche, amanecer, mañana, mediodía, media
+  tarde, crepúsculo y anochecer. El ajuste «Luz» desaparece.
+- **Bandada:** La luna muestra su fase real y solo aparece cuando está en el cielo.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

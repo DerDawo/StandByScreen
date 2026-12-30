@@ -41,9 +41,19 @@
     white-space: nowrap;
 }
 
+/* Weicher Schatten, damit Uhr und Datum auch vor hellem Himmel gut lesbar sind */
+#swarm .sw-corner::before {
+    content: "";
+    position: absolute;
+    inset: calc(-22 * var(--u)) calc(-26 * var(--u));
+    background: radial-gradient(closest-side, #0000004d, #00000026 55%, #0000);
+}
+
 #swarm .sw-clock {
+    position: relative;
     display: flex;
     align-items: center;
+    text-shadow: none; /* würde an den Kanten der rollenden Ziffern abgeschnitten */
     font-size: calc(21 * var(--u));
     line-height: 1;
     letter-spacing: -.02em;
@@ -79,6 +89,7 @@
 }
 
 #swarm .sw-date {
+    position: relative;
     margin-top: .3em;
     font-size: calc(4.6 * var(--u));
     color: #ffffffd0;

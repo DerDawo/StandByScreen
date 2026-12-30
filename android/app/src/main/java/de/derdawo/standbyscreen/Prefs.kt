@@ -286,22 +286,11 @@ class DisplaySettings(private val context: Context) {
 
     /** Stil „Schwarm“: welcher Schwarm zu sehen ist, siehe [SWARM_KINDS]. */
     var swarmKind: String
-        get() = swarm("kind", SWARM_KINDS)
-        set(v) = setSwarm("kind", v)
-
-    /** Licht: nach der Uhrzeit oder fest, siehe [swarmLights]. Was der Schwarm nicht kennt, zählt als „auto“. */
-    var swarmLight: String
-        get() = swarm("light", swarmLights(swarmKind))
-        set(v) = setSwarm("light", v)
-
-    private fun swarm(key: String, options: List<Pair<String, Int>>): String {
-        val v = obj().optJSONObject("swarm")?.optString(key)
-        return options.firstOrNull { it.first == v }?.first ?: options[0].first
-    }
-
-    private fun setSwarm(key: String, value: String) = edit {
-        put("swarm", (optJSONObject("swarm") ?: JSONObject()).put(key, value))
-    }
+        get() {
+            val v = obj().optJSONObject("swarm")?.optString("kind")
+            return SWARM_KINDS.firstOrNull { it.first == v }?.first ?: SWARM_KINDS.first().first
+        }
+        set(v) = edit { put("swarm", JSONObject().put("kind", v)) }
 
     private fun planet(key: String, options: List<Pair<String, Int>>): String {
         val v = obj().optJSONObject("planet")?.optString(key)
@@ -490,10 +479,6 @@ class DisplaySettings(private val context: Context) {
 
         /** Auswahl für den Stil „Schwarm“, Schlüssel wie in src/swarm/. Der erste Eintrag ist der Standard. */
         val SWARM_KINDS = listOf("birds" to R.string.swarm_birds, "fish" to R.string.swarm_fish, "fireflies" to R.string.swarm_fireflies)
-        /** Leuchtkäfer sieht man nur, wenn es dunkel wird. */
-        fun swarmLights(kind: String) = listOf("auto" to R.string.light_auto) +
-            if (kind == "fireflies") listOf("evening" to R.string.light_evening, "dusk" to R.string.light_dusk, "night" to R.string.light_night)
-            else listOf("morning" to R.string.light_morning, "noon" to R.string.light_noon, "evening" to R.string.light_evening, "night" to R.string.light_night)
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

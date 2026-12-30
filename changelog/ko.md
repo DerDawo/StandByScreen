@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **무리:** 이제 빛이 실제 태양의 위치를 따라 밤, 새벽, 아침, 한낮, 늦은 오후, 황혼, 저녁으로 바뀝니다. ‘빛’ 설정은 없어졌습니다.
+- **무리:** 달은 실제 위상으로, 하늘에 떠 있을 때만 보입니다.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

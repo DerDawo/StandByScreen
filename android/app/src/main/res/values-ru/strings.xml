@@ -142,15 +142,9 @@
     <string name="swarm_birds">Птицы</string>
     <string name="swarm_fish">Рыбы</string>
     <string name="swarm_fireflies">Светлячки</string>
-    <string name="light">Свет</string>
-    <string name="light_auto">По времени суток</string>
-    <string name="light_morning">Утро</string>
-    <string name="light_noon">Полдень</string>
-    <string name="light_evening">Вечер</string>
-    <string name="light_dusk">Сумерки</string>
-    <string name="light_night">Ночь</string>
     <string name="swarm_note">Коснитесь животных в Standby, и они бросятся в стороны.</string>
-    <string name="swarm_note_fireflies">Коснитесь леса в Standby, и по нему пробежит волна света. Светлячков видно только при слабом свете, поэтому и днём здесь сумрачно.</string>
+    <string name="swarm_note_fireflies">Коснитесь леса в Standby, и по нему пробежит волна света.</string>
+    <string name="swarm_light_note">Свет следует за реальным положением солнца, от рассвета до ночи. Луна показана в настоящей фазе и видна, только когда она на небе.</string>
     <string name="orbit_realistic_note">«Реалистично» работает в реальном времени: планеты находятся там, где они на самом деле сейчас, и вращаются с настоящей скоростью. Заметно это лишь через часы или дни. Расстояния и размеры уменьшены, а звёзды проносятся быстрее.</string>
     <string name="orbit_weather_note">Показывает температуру и погоду слева вверху. Для этого Lumo нужна ваша примерная геопозиция. Данные предоставляет Open-Meteo.</string>
     <string name="appearance_reset">Сбросить внешний вид</string>

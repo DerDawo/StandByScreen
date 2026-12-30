@@ -127,15 +127,9 @@
     <string name="swarm_birds">飞鸟</string>
     <string name="swarm_fish">鱼群</string>
     <string name="swarm_fireflies">萤火虫</string>
-    <string name="light">光线</string>
-    <string name="light_auto">随时间变化</string>
-    <string name="light_morning">早晨</string>
-    <string name="light_noon">中午</string>
-    <string name="light_evening">傍晚</string>
-    <string name="light_dusk">黄昏</string>
-    <string name="light_night">夜晚</string>
     <string name="swarm_note">在待机显示中点按动物，它们会四散躲开。</string>
-    <string name="swarm_note_fireflies">在待机显示中点按森林，会荡开一圈光波。萤火虫只在光线较暗时可见，所以白天画面也保持昏暗。</string>
+    <string name="swarm_note_fireflies">在待机显示中点按森林，会荡开一圈光波。</string>
+    <string name="swarm_light_note">光线跟随太阳的真实位置，从黎明到夜晚。月亮显示真实月相，且只在升起时出现。</string>
     <string name="orbit_realistic_note">“真实”按实际时间运行：行星位于此刻真实的方位，并以真实速度自转。要过几小时或几天才能看出变化。距离和大小已缩小，星星掠过的速度比实际更快。</string>
     <string name="orbit_weather_note">在左上角显示温度和天气。为此 Lumo 需要你的大致位置。天气数据来自 Open-Meteo。</string>
     <string name="appearance_reset">重置外观</string>

@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **群游：** 光线现在跟随太阳的真实位置变化：夜晚、黎明、早晨、中午、午后、黄昏、傍晚。“光线”设置已移除。
+- **群游：** 月亮显示真实月相，且只在升起时出现。
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

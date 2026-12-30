@@ -132,15 +132,9 @@
     <string name="swarm_birds">Vogels</string>
     <string name="swarm_fish">Vissen</string>
     <string name="swarm_fireflies">Vuurvliegjes</string>
-    <string name="light">Licht</string>
-    <string name="light_auto">Naar tijdstip</string>
-    <string name="light_morning">Ochtend</string>
-    <string name="light_noon">Middag</string>
-    <string name="light_evening">Avond</string>
-    <string name="light_dusk">Schemering</string>
-    <string name="light_night">Nacht</string>
     <string name="swarm_note">Tik je de dieren in standby aan, dan schieten ze weg.</string>
-    <string name="swarm_note_fireflies">Tik in standby op het bos en er loopt een lichtgolf doorheen. Vuurvliegjes zie je alleen bij weinig licht, daarom blijft het ook overdag schemerig.</string>
+    <string name="swarm_note_fireflies">Tik in standby op het bos en er loopt een lichtgolf doorheen.</string>
+    <string name="swarm_light_note">Het licht volgt de echte stand van de zon, van ochtendschemering tot nacht. De maan toont zijn echte fase en is er alleen als hij aan de hemel staat.</string>
     <string name="orbit_realistic_note">‘Realistisch’ loopt in echte tijd: de planeten staan waar ze nu echt zijn en draaien net zo snel als in het echt. Dat zie je pas na uren of dagen. Afstanden en groottes zijn verkleind en de sterren trekken sneller voorbij.</string>
     <string name="orbit_weather_note">Toont linksboven de temperatuur en het weer. Hiervoor heeft Lumo je locatie bij benadering nodig. De weergegevens komen van Open-Meteo.</string>
     <string name="appearance_reset">Uiterlijk herstellen</string>

@@ -3,6 +3,7 @@
  * Hier liegt alles, was die drei gemeinsam haben: Zeichenfläche, Auflösung, Tageslicht und Antippen.
  */
 import { stage } from "./flock.js";
+import { daylightAt } from "./daylight.js";
 import { Birds } from "./birds.js";
 import { Sea } from "./sea.js";
 import { Forest } from "./forest.js";
@@ -10,26 +11,20 @@ import { Forest } from "./forest.js";
 /** Welcher Schwarm, Schlüssel wie in den Einstellungen der App (SWARM_KINDS in Prefs.kt). Der erste ist der Standard. */
 export const SWARMS = { birds: Birds, fish: Sea, fireflies: Forest };
 
-/** Stunde, ab der ein Licht gilt. Leuchtkäfer sieht man am Tag nicht, darum bleibt es bei ihnen immer dämmrig. */
-const DAY = [[6, "morning"], [10, "noon"], [17, "evening"], [21, "night"]];
-const DUSKY = { morning: "dusk", noon: "evening", evening: "dusk", night: "night" };
-
 const WARM_UP = 150, WARM_UP_STEP = 1 / 30; // so viele Schritte vorab, damit der Schwarm schon in Bewegung ist
 const LOWEST_QUALITY = .5;
 
 export class SwarmScene {
-    /** light: "auto" (nach der Uhrzeit) oder fest eines aus lights des Schwarms */
-    constructor(canvas, { kind, light }) {
+    constructor(canvas, { kind }) {
         this.canvas = canvas;
         this.type = SWARMS[kind];
-        this.fixed = this.type.lights.includes(light) ? light : null;
         this.touch = { x: 0, y: 0, force: 0 };
         this.t = 0;
         this.quality = 1;
         this.swarm = null;
     }
 
-    /** Startet die Grafik und lässt den Schwarm einfliegen, in kleinen Häppchen, damit nichts ruckelt. */
+    /** Vorher einmal updateLight() aufrufen. Startet die Grafik und lässt den Schwarm einfliegen, in kleinen Häppchen, damit nichts ruckelt. */
     async setup() {
         const { canvas } = this;
         const gl = canvas.getContext("webgl2", { alpha: false, antialias: this.type === Sea, depth: this.type === Sea });
@@ -37,7 +32,7 @@ export class SwarmScene {
         const swarm = new this.type(gl);
         canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); this.swarm = null; });
         this.#measure();
-        swarm.light(this.#light(new Date()), true);
+        swarm.light(this.day, true);
         for (let i = 0; i < WARM_UP;) {
             const start = performance.now();
             while (i < WARM_UP && performance.now() - start < 6) {
@@ -54,14 +49,11 @@ export class SwarmScene {
         this.draw();
     }
 
-    #light(now) {
-        if (this.fixed) return this.fixed;
-        const [, name] = DAY.findLast(([from]) => now.getHours() >= from) || DAY.at(-1);
-        return this.type === Forest ? DUSKY[name] : name;
+    /** Licht zur Uhrzeit an diesem Ort { lat, lon }, mit sanftem Übergang (now: sofort) */
+    updateLight(date, place, now) {
+        this.day = daylightAt(date.getTime(), place);
+        this.swarm?.light(this.day, now);
     }
-
-    /** Licht zur Uhrzeit, mit sanftem Übergang (now: sofort) */
-    updateLight(date, now) { this.swarm?.light(this.#light(date), now); }
 
     /** Größe der Zeichenfläche in Pixeln; auf langsamen Geräten weniger, siehe slower() */
     #measure() {

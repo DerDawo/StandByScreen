@@ -127,15 +127,9 @@
     <string name="swarm_birds">鳥</string>
     <string name="swarm_fish">魚</string>
     <string name="swarm_fireflies">ホタル</string>
-    <string name="light">光</string>
-    <string name="light_auto">時刻に合わせる</string>
-    <string name="light_morning">朝</string>
-    <string name="light_noon">昼</string>
-    <string name="light_evening">夕方</string>
-    <string name="light_dusk">薄暮</string>
-    <string name="light_night">夜</string>
     <string name="swarm_note">スタンバイ中に生き物をタップすると、さっとよけます。</string>
-    <string name="swarm_note_fireflies">スタンバイ中に森をタップすると、光の波が広がります。ホタルは暗いときだけ見えるので、昼間も薄暗いままです。</string>
+    <string name="swarm_note_fireflies">スタンバイ中に森をタップすると、光の波が広がります。</string>
+    <string name="swarm_light_note">光は夜明けから夜まで、実際の太陽の位置に合わせて変わります。月は実際の満ち欠けで、空に出ているときだけ見えます。</string>
     <string name="orbit_realistic_note">「リアル」は実際の時間で動きます。惑星は今まさにある方向に表示され、実際と同じ速さで自転します。動きがわかるのは数時間から数日後です。距離と大きさは縮小され、星は実際より速く流れます。</string>
     <string name="orbit_weather_note">左上に気温と天気を表示します。そのためにおおよその位置情報が必要です。天気データは Open-Meteo から取得します。</string>
     <string name="appearance_reset">外観をリセット</string>

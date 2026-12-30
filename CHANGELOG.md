@@ -7,6 +7,16 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Verbessert
+- **Schwarm:** Das Licht folgt jetzt dem echten Sonnenstand: Nacht, Morgendämmerung, Morgen, Mittag,
+  Spätnachmittag, Abenddämmerung, Abend. Die Einstellung „Licht“ entfällt.
+- **Schwarm:** Der Mond zeigt seine echte Phase und ist nur zu sehen, wenn er gerade am Himmel
+  steht.
+
+---
+
 ## Build 327
 
 *30. Dezember 2026 · Version 1.0.0-dev.327*

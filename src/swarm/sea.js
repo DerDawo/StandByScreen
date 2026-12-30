@@ -1,6 +1,7 @@
 /** Fische: Sardinen kreisen im tiefen Blau, der Blick geht schräg nach oben zur Wasseroberfläche. */
 import { Flock, stage, random, clamp, mixAll } from "./flock.js";
 import { FULL, FILM, program, use, target, drawTo, instances, noise, Slow } from "./gl.js";
+import { blend } from "./daylight.js";
 
 const FISH = 1150, LENGTH = .16, PLANKTON = 90;
 const FAR = 1.4; // ab dieser Tiefe sind die Fische klein genug für einen einfacheren Körper
@@ -11,10 +12,13 @@ const WATER_SCALE = .6;
 const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 /* Lineare Farben. deep, shallow: Wasser unten und oben, sun: Licht, L: Richtung zur Sonne */
 const LIGHTS = {
-    morning: { deep: [.002, .022, .050], shallow: [.030, .205, .270], sun: [.70, .82, .66], L: unit([-.30, .80, .62]) },
-    noon: { deep: [.001, .017, .060], shallow: [.014, .170, .370], sun: [.42, .84, .98], L: unit([.22, 1, .62]) },
-    evening: { deep: [.002, .011, .038], shallow: [.018, .070, .165], sun: [.98, .47, .22], L: unit([.42, .74, .66]) },
-    night: { deep: [.0006, .0030, .010], shallow: [.004, .018, .042], sun: [.22, .38, .56], L: unit([.26, .95, .62]) },
+    night: { deep: [.0006, .0030, .010], shallow: [.004, .018, .042], sun: [.22, .38, .56], L: [.24, .85, .55] },
+    dawn: { deep: [.002, .013, .040], shallow: [.026, .090, .165], sun: [.86, .52, .44], L: [-.40, .71, .63] },
+    morning: { deep: [.002, .022, .050], shallow: [.030, .205, .270], sun: [.70, .82, .66], L: [-.28, .76, .59] },
+    noon: { deep: [.001, .017, .060], shallow: [.014, .170, .370], sun: [.42, .84, .98], L: [.18, .84, .52] },
+    late: { deep: [.002, .017, .052], shallow: [.026, .140, .265], sun: [.94, .78, .50], L: [.32, .78, .56] },
+    dusk: { deep: [.002, .011, .038], shallow: [.018, .070, .165], sun: [.98, .47, .22], L: [.40, .70, .63] },
+    evening: { deep: [.0012, .0060, .022], shallow: [.009, .036, .092], sun: [.44, .38, .48], L: [.33, .78, .60] },
 };
 
 const WATER = `
@@ -201,7 +205,6 @@ function fishBody(RINGS, POINTS) {
 
 export class Sea {
     static scale = 1.5;
-    static lights = Object.keys(LIGHTS);
     #size = null;
     slow = new Slow();
 
@@ -248,8 +251,9 @@ export class Sea {
         return { shape, faces: faces.length, buffer: instances(gl, FISH, 3, [4, 4, 2]), count: 0 };
     }
 
-    light(name, now) {
-        this.goal = LIGHTS[name];
+    light(day, now) {
+        this.goal = blend(LIGHTS, day);
+        this.goal.L = unit(this.goal.L);
         if (now || !this.look) this.look = { ...this.goal };
     }
 

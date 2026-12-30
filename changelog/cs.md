@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Hejno:** Světlo se teď řídí skutečnou polohou slunce: noc, svítání, ráno, poledne, pozdní
+  odpoledne, soumrak, večer. Nastavení „Světlo“ zmizelo.
+- **Hejno:** Měsíc ukazuje svou skutečnou fázi a je vidět, jen když je na obloze.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

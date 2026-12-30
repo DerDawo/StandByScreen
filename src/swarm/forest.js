@@ -4,17 +4,22 @@
  * ez-tree von Daniel Greenheck, MIT). Nebel, Himmel und das Licht jedes Käfers auf Gras und Rinde entstehen live.
  */
 import { Flock, stage, near, random, clamp, mixAll } from "./flock.js";
-import { FULL, FILM, program, use, target, drawTo, instances, noise, Slow } from "./gl.js";
+import { FULL, FILM, program, use, target, drawTo, instances, noise, loadTexture, loadMoon, Slow } from "./gl.js";
+import { MOON, blend } from "./daylight.js";
 
 const COUNT = 190;
 const IMAGE = 20 / 9; // Seitenverhältnis der Waldbilder
 
-/* Lineare Farben. top, low: Himmel oben und unten, fog: Nebel, amb: Licht von überall, shine: Mondlicht,
-   moonlight: Farbe des Mondes, moon: Ort, Stärke, Sterne; glow und power: Käfer */
+/* Lineare Farben. top, low: Himmel oben und unten, fog: Nebel, amb: Licht von überall, shine: Licht von schräg hinten,
+   am Tag die Sonne, nachts der Mond, night: wie sehr Mond und Sterne zu sehen sind; glow und power: Käfer */
 const LIGHTS = {
-    evening: { top: [.075, .125, .215], low: [.400, .250, .190], fog: [.150, .122, .128], amb: [.200, .205, .240], shine: [.10, .07, .05], moonlight: [1, .9, .8], moon: [1, 1.4, 0, 0], glow: [1, .74, .20], power: [.70] },
-    dusk: { top: [.022, .042, .092], low: [.125, .105, .135], fog: [.050, .058, .084], amb: [.075, .092, .132], shine: [.04, .045, .06], moonlight: [1, .9, .8], moon: [1, 1.4, 0, .3], glow: [1, .78, .18], power: [.95] },
-    night: { top: [.006, .012, .028], low: [.022, .036, .058], fog: [.0150, .0235, .0350], amb: [.030, .040, .060], shine: [.10, .13, .19], moonlight: [.80, .88, 1], moon: [.045, .50, .75, 1], glow: [.98, .88, .20], power: [1] },
+    night: { top: [.006, .012, .028], low: [.022, .036, .058], fog: [.0150, .0235, .0350], amb: [.030, .040, .060], shine: [.10, .13, .19], night: [1], glow: [.98, .88, .20], power: [1] },
+    dawn: { top: [.080, .120, .230], low: [.400, .270, .270], fog: [.150, .130, .155], amb: [.165, .180, .235], shine: [.12, .08, .08], night: [0], glow: [1, .76, .20], power: [.75] },
+    morning: { top: [.200, .340, .540], low: [.720, .620, .470], fog: [.330, .315, .290], amb: [.330, .345, .340], shine: [.55, .44, .28], night: [0], glow: [1, .80, .22], power: [.60] },
+    noon: { top: [.200, .420, .740], low: [.560, .720, .820], fog: [.330, .390, .400], amb: [.440, .460, .430], shine: [.70, .64, .48], night: [0], glow: [1, .82, .24], power: [.60] },
+    late: { top: [.200, .310, .460], low: [.780, .560, .310], fog: [.350, .285, .200], amb: [.350, .325, .270], shine: [.75, .48, .20], night: [0], glow: [1, .78, .22], power: [.60] },
+    dusk: { top: [.075, .125, .215], low: [.400, .250, .190], fog: [.150, .122, .128], amb: [.200, .205, .240], shine: [.10, .07, .05], night: [0], glow: [1, .74, .20], power: [.75] },
+    evening: { top: [.022, .042, .092], low: [.125, .105, .135], fog: [.050, .058, .084], amb: [.075, .092, .132], shine: [.04, .045, .06], night: [.4], glow: [1, .78, .18], power: [.95] },
 };
 
 /* cover: Ausschnitt der Waldbilder, damit sie jedes Seitenverhältnis füllen */
@@ -24,11 +29,11 @@ uniform sampler2D color, depth;
 const float IMAGE = ${IMAGE.toFixed(5)};
 float meters(float d) { return -18. * log(max(1. - d, .0008)); }
 vec3 ray(vec2 uv) { return normalize(vec3((uv.x * 2. - 1.) * IMAGE, uv.y * 2. - 1., 2.4)); }`;
-const SCENE = FOREST + FILM + `
+const SCENE = FOREST + FILM + MOON + `
 uniform sampler2D moonlit, noise_;
-uniform float t;
-uniform vec3 top, low, fog, amb, shine, moonlight;
-uniform vec4 moon;
+uniform float t, night;
+uniform vec3 top, low, fog, amb, shine;
+const vec3 MOONLIGHT = vec3(.80, .88, 1.);
 in vec2 uv;
 out vec4 o;
 void main() {
@@ -36,15 +41,16 @@ void main() {
     float d8 = texture(depth, at).r, d = meters(d8);
     vec3 c = texture(color, at).rgb, m = texture(moonlit, at).rgb, r = ray(at);
     c *= c;
-    c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .62) * amb + m * m * shine;
+    c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .62) * amb + m * m * shine * mix(1., .25 + .9 * moonUp * moonLit, night);
     // Himmel mit Sternen und Mond
-    vec2 q = (at * 2. - 1.) * vec2(IMAGE, 1), z = q * 46., i = floor(z), v = q - moon.xy;
-    float s = hash(i + 3.), l = length(v);
+    vec2 q = (at * 2. - 1.) * vec2(IMAGE, 1), z = q * 46., i = floor(z), v = q - vec2(.045, .50);
+    float s = hash(i + 3.), l = length(v), up = night * moonUp;
     vec3 sky = mix(low, top, smoothstep(.35, 1., q.y * .5 + .5));
-    sky += smoothstep(.05, .45, q.y) * moon.w * step(.90, s) * hash(i + 9.) * .55 * (.75 + .25 * sin(t * 1.7 + s * 70.))
+    sky += smoothstep(.05, .45, q.y) * night * step(.90, s) * hash(i + 9.) * .55 * (.75 + .25 * sin(t * 1.7 + s * 70.))
         * smoothstep(.10, .02, length(fract(z) - .5 - .5 * (vec2(hash(i), hash(i + 1.)) - .5)));
-    vec3 halo = moonlight * moon.z * (.16 * exp(-l * 5.) + .10 * exp(-l * 1.7));
-    sky += halo * .7 + moonlight * moon.z * .62 * smoothstep(.052, .049, l) * (.35 + smoothstep(.30, .62, texture(noise_, v * 1.9 + .3).r));
+    vec3 halo = MOONLIGHT * .75 * up * moonLit * (.16 * exp(-l * 5.) + .10 * exp(-l * 1.7));
+    sky += halo * .7
+        + MOONLIGHT * up * .8 * smoothstep(.052, .049, l) * moonFace(v / .05);
     // Bodennebel: liegt unten, zieht langsam, in der Ferne dichter
     float y = 1.45 + q.y / 2.4 * d + .105 * d;
     vec2 w = vec2(r.x * d, d);
@@ -128,7 +134,6 @@ void main() {
 
 export class Forest {
     static scale = 1.5;
-    static lights = Object.keys(LIGHTS);
     #scene = null;
     #light = null;
     slow = new Slow();
@@ -169,28 +174,15 @@ export class Forest {
 
     async #load() {
         const { gl } = this;
-        const images = await Promise.all(["color", "moon", "depth"].map(async name => {
-            const image = new Image();
-            image.src = new URL(`./forest-${name}.webp`, import.meta.url).href;
-            await image.decode();
-            return image;
-        }));
-        [this.color, this.moonlit, this.depth] = images.map(image => {
-            const tex = gl.createTexture();
-            gl.bindTexture(gl.TEXTURE_2D, tex);
-            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-            gl.generateMipmap(gl.TEXTURE_2D);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            return { tex };
-        });
+        [this.color, this.moonlit, this.depth, this.moonPhoto] = await Promise.all([
+            ...["color", "moon", "depth"].map(name => loadTexture(gl, new URL(`./forest-${name}.webp`, import.meta.url).href)),
+            loadMoon(gl),
+        ]);
     }
 
-    light(name, now) {
-        this.goal = LIGHTS[name];
+    light(day, now) {
+        this.goal = blend(LIGHTS, day);
+        this.moon = day.moon;
         if (now || !this.look) this.look = { ...this.goal };
     }
 
@@ -237,7 +229,7 @@ export class Forest {
         const { gl, flock: s, look, buffer: { data, stride } } = this, { aspect } = stage;
         const zoom = Math.max(1, aspect / IMAGE);
         const values = {
-            ...look, aspect, zoom, cover: [aspect / IMAGE / zoom, 1 / zoom], t: t % 5000, size: [this.#light.w, this.#light.h],
+            ...look, ...this.moon, moonPhoto: this.moonPhoto, night: look.night[0], aspect, zoom, cover: [aspect / IMAGE / zoom, 1 / zoom], t: t % 5000, size: [this.#light.w, this.#light.h],
             color: this.color, moonlit: this.moonlit, depth: this.depth, noise_: this.noise, scene: this.#scene, light: this.#light,
         };
         gl.disable(gl.BLEND);

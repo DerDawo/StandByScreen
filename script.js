@@ -22,6 +22,13 @@ function boostFrameRate(ms) {
  */
 const IDLE_FRAME_MS = 45;
 
+/** Ohne Standort: Längengrad aus der Zeitzone, Breitengrad grob aus der Sommerzeit */
+function zonePlace() {
+    const y = new Date().getFullYear();
+    const jan = new Date(y, 0, 1).getTimezoneOffset(), jul = new Date(y, 6, 1).getTimezoneOffset();
+    return { lat: jan === jul ? 20 : jan > jul ? 50 : -34, lon: -Math.max(jan, jul) / 4 };
+}
+
 /** Inhalte der Bento-Boxen in der Reihenfolge beim Wischen */
 const BENTO_CONTENTS = ["clock", "calendar", "photos", "weather", "music", "notes", "battery"];
 
@@ -190,8 +197,8 @@ class Settings {
     // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js, auch "rotate": reihum, every = Minuten je Halt,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
     #planet = { focus: "earth", every: 1, motion: "charging" };
-    // Uhr-Stil „Schwarm“; kind ist ein Schlüssel aus src/swarm/swarm.js, light "auto" (nach der Uhrzeit) oder ein festes Licht
-    #swarm = { kind: "birds", light: "auto" };
+    // Uhr-Stil „Schwarm“; kind ist ein Schlüssel aus src/swarm/swarm.js
+    #swarm = { kind: "birds" };
     #storageKey = "standbyscreen-settings";
     #colorPaletteId = 0; // default palette id
     #noPalette = "#ffffffdd";
@@ -367,9 +374,8 @@ class Settings {
             this.orbit.infoName = bool(infoName, this.orbit.infoName);
         }
         if (data.swarm && typeof data.swarm === "object") {
-            const { kind, light } = data.swarm;
+            const { kind } = data.swarm;
             if (Object.hasOwn(SWARMS, kind)) this.swarm.kind = kind;
-            if (typeof light === "string") this.swarm.light = light; // was der Schwarm nicht kennt, zählt als "auto"
         }
         if (data.planet && typeof data.planet === "object") {
             const { focus, every, motion } = data.planet;
@@ -1702,13 +1708,6 @@ class SkyClock {
         this.range.textContent = `↑ ${minus(w.hi)}° ↓ ${minus(w.lo)}°`;
     }
 
-    /** Ohne Standort: Längengrad aus der Zeitzone, Breitengrad grob aus der Sommerzeit */
-    static #zonePlace() {
-        const y = new Date().getFullYear();
-        const jan = new Date(y, 0, 1).getTimezoneOffset(), jul = new Date(y, 6, 1).getTimezoneOffset();
-        return { lat: jan === jul ? 20 : jan > jul ? 50 : -34, lon: -Math.max(jan, jul) / 4 };
-    }
-
     /** "08:05" vom Wetterdienst im eingestellten Uhrformat */
     static #clockText(hhmm) { return time(...hhmm.split(":").map(Number)); }
 
@@ -1728,7 +1727,7 @@ class SkyClock {
         if (index < 0 || Math.abs(index - font_slider.currentIndex) > 1 || document.hidden) return;
         const width = this.element.clientWidth, height = this.element.clientHeight;
         if (!width || !height) return;
-        const place = weather.styleLocation || SkyClock.#zonePlace();
+        const place = weather.styleLocation || zonePlace();
         const w = weather.forStyle ? this.data : null, kind = SkyClock.#weatherKind(w), time = Date.now();
         const key = [Math.floor(time / 60000), width, height, place.lat, place.lon, kind].join();
         if (key !== this.drawnKey) {
@@ -3083,7 +3082,7 @@ class SwarmClock {
             this.rolls.forEach((r, i) => { r.style.transform = `translateY(-${hm[i]}em)`; });
         }
         this.#updateDate(now);
-        this.scene.updateLight(now, !this.isVisible() || this.calm.matches);
+        this.scene.updateLight(now, weather.styleLocation || zonePlace(), !this.isVisible() || this.calm.matches);
         this.#still();
     }
 
