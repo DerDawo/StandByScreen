@@ -119,5 +119,7 @@ export const fullHour = h => `${String(shownHour(h)).padStart(HOUR24 ? 2 : 1, "0
 export const percent = n => new Intl.NumberFormat(LOCALE, { style: "percent" }).format(n / 100);
 /** „88 Tage“, „1,9 Jahre“ */
 export const duration = (n, unit) => new Intl.NumberFormat(LOCALE, { style: "unit", unit, unitDisplay: "long" }).format(n);
+/** „107.200 km/h“, auf Hunderter gerundet */
+export const speed = kmh => new Intl.NumberFormat(LOCALE, { style: "unit", unit: "kilometer-per-hour" }).format(Math.round(kmh / 100) * 100);
 /** „vor 5 Min.“ */
 export const ago = (n, unit) => new Intl.RelativeTimeFormat(LOCALE, { style: "short" }).format(-n, unit);

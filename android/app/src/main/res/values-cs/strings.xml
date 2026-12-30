@@ -302,6 +302,10 @@
     <string name="speed_medium">Středně</string>
     <string name="speed_slow">Pomalu</string>
     <string name="speed_realistic">Realisticky</string>
+    <string name="planet_info">Informace o planetě</string>
+    <string name="info_name">Jen název</string>
+    <string name="info_orbit">Název a doba oběhu</string>
+    <string name="info_all">Název, oběh, den a rychlost</string>
     <string name="trail_planets">Planety</string>
     <string name="trail_clock">Barvy hodin</string>
     <string name="motion_charging">Jen při nabíjení</string>

@@ -14,7 +14,7 @@
    relief: wie stark helle und dunkle Stellen als Gelände wirken.
    T Umlauf in Tagen, L mittlere Länge J2000, w Perihel, N Knoten, i Neigung (Grad), e Exzentrizität,
    a Bahnradius und r Größe auf dem Bildschirm (gestaucht).
-   Nur für „realistic“: E echte Exzentrizität, wo e abweicht; axis echte Drehung nach IAU (WGCCRE 2015): Rektaszension und
+   Für „realistic“ und das Infofeld: E echte Exzentrizität, wo e abweicht; axis echte Drehung nach IAU (WGCCRE 2015): Rektaszension und
    Deklination des Nordpols, Stand des Nullmeridians J2000 und Drehung pro Tag (Grad). Jupiter richtet
    sich nach dem Großen Roten Fleck (bei -48° auf der Karte): System II (43.3 + 870.27 pro Tag), der Fleck darin bei
    91° am 1. Juni 2026 und 1.75° pro Monat nach Westen (Sky & Telescope, JUPOS). Die Drift schwankt, darum
@@ -379,6 +379,16 @@ export function bodyAxes({ axis: [ra, dec, start, perDay] }, days) {
     const c = Math.cos(23.4393 * RAD), s = Math.sin(23.4393 * RAD), ecliptic = ([x, y, z]) => [x, c * y + s * z, c * z - s * y];
     const pole = ecliptic(dir(ra, dec)), node = ecliptic(dir(ra + 90, 0)), turn = (start + perDay * days) % 360 * RAD;
     return { pole, x: add(scale(node, Math.cos(turn)), cross(pole, node), Math.sin(turn)) };
+}
+
+/** Fürs Infofeld: Länge eines Tags von Mittag zu Mittag (in Tagen der Erde) und Tempo um die Sonne heute in km/h */
+export function factsOf(planet) {
+    const p = { ...planet, e: planet.E ?? planet.e, M: meanAnomaly(planet, daysNow()) };
+    const a = (p.T / 365.256) ** (2 / 3), r = a * (1 - p.e * p.e) / (1 + p.e * Math.cos(anomaly(p)));
+    return {
+        day: 1 / Math.abs(p.axis[3] / 360 - 1 / p.T),
+        speed: TAU * AU_KM / (365.256 * 24) * Math.sqrt(2 / r - 1 / a),
+    };
 }
 
 function viewRotation({ v, roll }) {

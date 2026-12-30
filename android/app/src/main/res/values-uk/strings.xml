@@ -307,6 +307,10 @@
     <string name="speed_medium">Середньо</string>
     <string name="speed_slow">Повільно</string>
     <string name="speed_realistic">Реалістично</string>
+    <string name="planet_info">Відомості про планету</string>
+    <string name="info_name">Лише назва</string>
+    <string name="info_orbit">Назва й період</string>
+    <string name="info_all">Назва, період, доба, швидкість</string>
     <string name="trail_planets">Планети</string>
     <string name="trail_clock">Кольори годинника</string>
     <string name="motion_charging">Лише під час заряджання</string>

@@ -460,6 +460,7 @@ class SettingsActivity : Activity() {
             addView(ui.row(getString(R.string.planet_names), onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose(getString(R.string.planet_names), ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
             })
+            addView(choice(getString(R.string.planet_info), R.drawable.ic_info, DisplaySettings.ORBIT_INFO, clock.orbitInfo) { clock.orbitInfo = it })
         }
         if (clock.orbitSpeed == "realistic") note(getString(R.string.orbit_realistic_note))
         note(getString(R.string.orbit_note))

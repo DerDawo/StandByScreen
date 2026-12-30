@@ -292,6 +292,10 @@
     <string name="speed_medium">보통</string>
     <string name="speed_slow">느리게</string>
     <string name="speed_realistic">사실적</string>
+    <string name="planet_info">행성 정보</string>
+    <string name="info_name">이름만</string>
+    <string name="info_orbit">이름과 공전 주기</string>
+    <string name="info_all">이름, 공전, 하루, 속도</string>
     <string name="trail_planets">행성 색</string>
     <string name="trail_clock">시계 색</string>
     <string name="motion_charging">충전 중에만</string>

@@ -78,6 +78,8 @@ export default {
     neptune: "Nettuno",
     pluto: "Plutone",
     orbitTakes: "Un’orbita dura {0}",
+    dayTakes: "Un giorno dura {0}",
+    orbitSpeed: "{0} attorno al Sole",
 
     And: "Andromeda",
     Aql: "Aquila",

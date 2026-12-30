@@ -78,6 +78,8 @@ export default {
     neptune: "Neptun",
     pluto: "Pluto",
     orbitTakes: "Ein Umlauf dauert {0}",
+    dayTakes: "Ein Tag dauert {0}",
+    orbitSpeed: "{0} um die Sonne",
 
     And: "Andromeda",
     Aql: "Adler",

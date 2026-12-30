@@ -78,6 +78,8 @@ export default {
     neptune: "海王星",
     pluto: "冥王星",
     orbitTakes: "公转一周需{0}",
+    dayTakes: "一天长{0}",
+    orbitSpeed: "以 {0} 绕太阳运行",
 
     And: "仙女座",
     Aql: "天鹰座",

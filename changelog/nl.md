@@ -9,6 +9,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### New
 - **Orbit:** Bij ‘Vlucht door de ruimte’ kun je nu ‘Realistisch’ kiezen. De planeten staan waar ze
   nu echt zijn en draaien en bewegen in echte tijd (met de app-update).
+- **Orbit:** Bij ‘Info over de planeet’ kies je wat er verschijnt als je op een planeet tikt:
+  alleen de naam, ook de omlooptijd of ook hoelang een dag duurt en hoe snel hij rond de zon gaat
+  (met de app-update).
 
 ---
 

@@ -78,6 +78,8 @@ export default {
     neptune: "Neptün",
     pluto: "Plüton",
     orbitTakes: "Bir tur {0} sürer",
+    dayTakes: "Bir gün {0} sürer",
+    orbitSpeed: "Güneş çevresinde {0}",
 
     And: "Andromeda",
     Aql: "Kartal",

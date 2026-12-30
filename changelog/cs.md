@@ -9,6 +9,8 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### New
 - **Orbit:** „Let vesmírem“ má nově možnost „Realisticky“. Planety jsou tam, kde se právě skutečně
   nacházejí, otáčejí se a obíhají v reálném čase (s aktualizací aplikace).
+- **Orbit:** V části „Informace o planetě“ zvolíte, co se objeví po klepnutí na planetu: jen
+  název, také doba oběhu, nebo i délka dne a rychlost kolem Slunce (s aktualizací aplikace).
 
 ---
 

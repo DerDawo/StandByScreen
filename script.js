@@ -1,8 +1,8 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
-import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
-import { t, translatePage, FAHRENHEIT, FIRST_DAY, dateLong, dateShort, dayMonth, dayMonthShort, weekday, weekdays, month, zoneName, shownHour, digits, time, fullHour, percent, duration, ago } from "./src/i18n/index.js";
+import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, factsOf, toRgb } from "./src/solar/solar.js";
+import { t, translatePage, FAHRENHEIT, FIRST_DAY, dateLong, dateShort, dayMonth, dayMonthShort, weekday, weekdays, month, zoneName, shownHour, digits, time, fullHour, percent, duration, speed, ago } from "./src/i18n/index.js";
 import { BODY_ORDER, PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
 
 /**
@@ -180,8 +180,9 @@ class Settings {
         ["#ffee70dd", "#ffec5cdd", "#ffe747dd", "#ffe433dd", "#ffdd1fdd"] //yellow
     ]
     // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
-    // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock"
-    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false };
+    // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock",
+    // info: was beim Planeten steht, "name", "orbit" (mit Umlaufdauer) oder "all" (auch Tag und Tempo)
+    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false, info: "orbit" };
     // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js, auch "rotate": reihum, every = Minuten je Halt,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
     #planet = { focus: "earth", every: 1, motion: "charging" };
@@ -344,7 +345,7 @@ class Settings {
             this.activeFonts = this.fonts.map((f, i) => !f ? 0 : i < data.activeFonts.length ? (data.activeFonts[i] === 1 ? 1 : 0) : 1);
         }
         if (data.orbit && typeof data.orbit === "object") {
-            const { view, focus, every, tail, speed, colors, names } = data.orbit;
+            const { view, focus, every, tail, speed, colors, names, info } = data.orbit;
             if (Object.hasOwn(VIEWS, view)) this.orbit.view = view;
             if (focus === "rotate" || FOCUS.includes(focus)) this.orbit.focus = focus;
             if ([1, 5, 15].includes(Number(every))) this.orbit.every = Number(every);
@@ -352,6 +353,7 @@ class Settings {
             if (Object.hasOwn(SPEEDS, speed)) this.orbit.speed = speed;
             if (colors === "planets" || colors === "clock") this.orbit.colors = colors;
             this.orbit.names = bool(names, this.orbit.names);
+            if (["name", "orbit", "all"].includes(info)) this.orbit.info = info;
         }
         if (data.planet && typeof data.planet === "object") {
             const { focus, every, motion } = data.planet;
@@ -2826,8 +2828,8 @@ class OrbitClock {
             scene.draw();
             this.#showNames();
             this.#showPlanet(scene.target);
-            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen eingeschaltet sind
-            this.planet.classList.toggle("on", scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0));
+            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen oder alle Infos eingeschaltet sind
+            this.planet.classList.toggle("on", scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0 || settings.orbit.info === "all"));
             const pause = timeout_overlay.isVisible ? OrbitClock.#DIMMED_FRAME_MS : OrbitClock.#FRAME_MS;
             if (scene.busy || font_slider.isDragging) requestAnimationFrame(frame);
             else setTimeout(() => requestAnimationFrame(frame), pause - 8);
@@ -2863,7 +2865,18 @@ class OrbitClock {
         this.shownPlanet = index;
         const b = document.createElement("b");
         b.textContent = t(PLANETS[index].id);
-        this.planet.replaceChildren(b, t("orbitTakes", duration(...PLANETS[index].year)));
+        const { info } = settings.orbit, lines = [];
+        if (info !== "name") lines.push(t("orbitTakes", duration(...PLANETS[index].year)));
+        if (info === "all") {
+            const { day, speed: kmh } = factsOf(PLANETS[index]);
+            const length = day < 3 ? duration(Math.round(day * 240) / 10, "hour") : duration(day < 20 ? Math.round(day * 10) / 10 : Math.round(day), "day");
+            lines.push(t("dayTakes", length), t("orbitSpeed", speed(kmh)));
+        }
+        this.planet.replaceChildren(b, ...lines.map(text => {
+            const line = document.createElement("div");
+            line.textContent = text;
+            return line;
+        }));
     }
 
     #enableGestures() {

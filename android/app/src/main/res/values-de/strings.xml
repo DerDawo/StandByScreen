@@ -297,6 +297,10 @@
     <string name="speed_medium">Mittel</string>
     <string name="speed_slow">Langsam</string>
     <string name="speed_realistic">Realistisch</string>
+    <string name="planet_info">Infos zum Planeten</string>
+    <string name="info_name">Nur Name</string>
+    <string name="info_orbit">Name und Umlaufdauer</string>
+    <string name="info_all">Name, Umlauf, Tag und Tempo</string>
     <string name="trail_planets">Planeten</string>
     <string name="trail_clock">Uhrfarben</string>
     <string name="motion_charging">Nur beim Laden</string>

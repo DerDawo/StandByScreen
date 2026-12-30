@@ -292,6 +292,10 @@
     <string name="speed_medium">ふつう</string>
     <string name="speed_slow">ゆっくり</string>
     <string name="speed_realistic">リアル</string>
+    <string name="planet_info">惑星の情報</string>
+    <string name="info_name">名前のみ</string>
+    <string name="info_orbit">名前と公転周期</string>
+    <string name="info_all">名前・公転・1日・速さ</string>
     <string name="trail_planets">惑星の色</string>
     <string name="trail_clock">時計の色</string>
     <string name="motion_charging">充電中のみ</string>

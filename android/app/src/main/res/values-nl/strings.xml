@@ -297,6 +297,10 @@
     <string name="speed_medium">Normaal</string>
     <string name="speed_slow">Langzaam</string>
     <string name="speed_realistic">Realistisch</string>
+    <string name="planet_info">Info over de planeet</string>
+    <string name="info_name">Alleen naam</string>
+    <string name="info_orbit">Naam en omlooptijd</string>
+    <string name="info_all">Naam, omloop, dag en snelheid</string>
     <string name="trail_planets">Planeten</string>
     <string name="trail_clock">Klokkleuren</string>
     <string name="motion_charging">Alleen tijdens opladen</string>

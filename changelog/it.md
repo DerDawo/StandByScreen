@@ -9,6 +9,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### New
 - **Orbit:** In «Volo nello spazio» ora c’è «Realistico». I pianeti sono dove si trovano davvero,
   ruotano e orbitano in tempo reale (con l’aggiornamento dell’app).
+- **Orbit:** In «Info sul pianeta» scegli cosa appare quando tocchi un pianeta: solo il nome,
+  anche la durata dell’orbita oppure anche quanto dura un giorno e a che velocità gira attorno al
+  Sole (con l’aggiornamento dell’app).
 
 ---
 

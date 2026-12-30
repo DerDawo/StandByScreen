@@ -78,6 +78,8 @@ export default {
     neptune: "해왕성",
     pluto: "명왕성",
     orbitTakes: "공전 주기 {0}",
+    dayTakes: "하루 길이 {0}",
+    orbitSpeed: "태양 둘레를 {0}",
 
     And: "안드로메다자리",
     Aql: "독수리자리",

@@ -12,6 +12,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 ### Neu
 - **Orbit:** Unter „Flug durchs All“ gibt es jetzt „Realistisch“. Die Planeten stehen dort, wo sie
   gerade wirklich sind, drehen sich und kreisen in Echtzeit (mit dem App-Update).
+- **Orbit:** Unter „Infos zum Planeten“ wählst du, was beim Antippen eines Planeten erscheint: nur
+  der Name, dazu die Umlaufdauer oder auch, wie lange ein Tag dauert und wie schnell er um die
+  Sonne fliegt (mit dem App-Update).
 
 ---
 

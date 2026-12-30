@@ -292,6 +292,10 @@
     <string name="speed_medium">中</string>
     <string name="speed_slow">慢</string>
     <string name="speed_realistic">真实</string>
+    <string name="planet_info">行星信息</string>
+    <string name="info_name">仅名称</string>
+    <string name="info_orbit">名称和公转周期</string>
+    <string name="info_all">名称、公转、一天和速度</string>
     <string name="trail_planets">行星颜色</string>
     <string name="trail_clock">时钟颜色</string>
     <string name="motion_charging">仅充电时</string>

@@ -78,6 +78,8 @@ export default {
     neptune: "نبتون",
     pluto: "بلوتو",
     orbitTakes: "تستغرق الدورة الواحدة {0}",
+    dayTakes: "طول اليوم {0}",
+    orbitSpeed: "{0} حول الشمس",
 
     And: "المرأة المسلسلة",
     Aql: "العقاب",

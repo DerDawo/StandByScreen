@@ -259,6 +259,11 @@ class DisplaySettings(private val context: Context) {
         get() = obj().optJSONObject("orbit")?.optBoolean("names", false) ?: false
         set(v) = setOrbit("names", v)
 
+    /** Was beim Planeten steht: Name, dazu die Umlaufdauer oder alles, siehe [ORBIT_INFO]. */
+    var orbitInfo: String
+        get() = orbit("info", ORBIT_INFO)
+        set(v) = setOrbit("info", v)
+
     fun resetOrbit() = edit { remove("orbit") }
 
     private fun planet(key: String, options: List<Pair<String, Int>>): String {
@@ -437,6 +442,7 @@ class DisplaySettings(private val context: Context) {
         val ORBIT_EVERY = listOf("1" to R.string.every_minute, "5" to R.string.every_5_minutes, "15" to R.string.every_15_minutes)
         val ORBIT_TAILS = listOf("short" to R.string.trail_short, "medium" to R.string.trail_medium, "long" to R.string.trail_long, "none" to R.string.off)
         val ORBIT_SPEEDS = listOf("fast" to R.string.speed_fast, "medium" to R.string.speed_medium, "slow" to R.string.speed_slow, "realistic" to R.string.speed_realistic)
+        val ORBIT_INFO = listOf("orbit" to R.string.info_orbit, "name" to R.string.info_name, "all" to R.string.info_all)
         val ORBIT_COLORS = listOf("planets" to R.string.trail_planets, "clock" to R.string.trail_clock)
 
         /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */
