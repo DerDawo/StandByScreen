@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 307
+
+*2026-12-30 · 1.0.0-dev.307*
 
 ### New
 - **Orbit:** 「宇宙の飛行速度」に「リアル」を追加しました。惑星は今まさにある方向に表示され、実際の時間で自転・公転します（アプリの更新後）。

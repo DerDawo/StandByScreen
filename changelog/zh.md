@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 307
+
+*2026-12-30 · 1.0.0-dev.307*
 
 ### New
 - **Orbit:** “太空飞行”新增“真实”选项。行星位于此刻真实的方位，并按实际时间自转和公转（需更新应用）。

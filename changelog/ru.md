@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 307
+
+*2026-12-30 · 1.0.0-dev.307*
 
 ### New
 - **Orbit:** В «Полёт в космосе» появился вариант «Реалистично». Планеты находятся там, где они на

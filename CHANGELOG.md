@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 307
+
+*30. Dezember 2026 · Version 1.0.0-dev.307*
 
 ### Neu
 - **Orbit:** Unter „Flug durchs All“ gibt es jetzt „Realistisch“. Die Planeten stehen dort, wo sie

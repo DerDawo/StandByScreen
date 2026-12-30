@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 307
+
+*2026-12-30 · 1.0.0-dev.307*
 
 ### New
 - **Orbit:** ‘우주 비행’에 ‘사실적’이 추가되었습니다. 행성이 지금 실제로 있는 위치에 표시되고 실제 시간으로 자전하고 공전합니다(앱 업데이트 후).
