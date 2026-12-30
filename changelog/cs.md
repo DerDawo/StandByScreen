@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Vesmírná tělesa:** Když na tyto hodiny přejedete prstem, zobrazí se teď i název
+  tělesa, například „Vesmírná tělesa · Mars“.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **खगोलीय पिंड:** इस घड़ी पर स्वाइप करने पर अब पिंड का नाम भी दिखता है, जैसे
+  “खगोलीय पिंड · मंगल”।
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

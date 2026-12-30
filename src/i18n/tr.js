@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Son dördün",
     moonWaningCrescent: "Küçülen hilal",
 
+    sun: "Güneş",
+    moon: "Ay",
     mercury: "Merkür",
     venus: "Venüs",
     earth: "Dünya",

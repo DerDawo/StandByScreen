@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Cuerpos celestes:** Al deslizar hasta este reloj, ahora también aparece el nombre del
+  astro, por ejemplo «Cuerpos celestes · Marte».
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

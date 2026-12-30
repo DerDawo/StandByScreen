@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Dernier quartier",
     moonWaningCrescent: "Dernier croissant",
 
+    sun: "Soleil",
+    moon: "Lune",
     mercury: "Mercure",
     venus: "Vénus",
     earth: "Terre",

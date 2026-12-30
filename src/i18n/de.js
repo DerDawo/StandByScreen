@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Abnehmender Halbmond",
     moonWaningCrescent: "Abnehmende Sichel",
 
+    sun: "Sonne",
+    moon: "Mond",
     mercury: "Merkur",
     venus: "Venus",
     earth: "Erde",

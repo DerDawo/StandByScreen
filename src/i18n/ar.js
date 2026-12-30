@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "التربيع الأخير",
     moonWaningCrescent: "هلال متناقص",
 
+    sun: "الشمس",
+    moon: "القمر",
     mercury: "عطارد",
     venus: "الزهرة",
     earth: "الأرض",

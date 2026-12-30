@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "Laatste kwartier",
     moonWaningCrescent: "Afnemende sikkel",
 
+    sun: "Zon",
+    moon: "Maan",
     mercury: "Mercurius",
     venus: "Venus",
     earth: "Aarde",

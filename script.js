@@ -575,16 +575,22 @@ class FontSlider {
 
         if (movedBy < -50 && this.currentIndex < this.totalSlides - 1) {
             this.currentIndex++;
-            font_snackbar.show(settings.fonts[this.fontIds[this.currentIndex]])
+            this.#showName()
         }
         else if (movedBy > 50 && this.currentIndex > 0){
             this.currentIndex--;
-            font_snackbar.show(settings.fonts[this.fontIds[this.currentIndex]])
+            this.#showName()
         } 
 
         settings.fontIndex = this.fontIds[this.currentIndex];
         settings.save();
         this.setSlidePositionByIndex()
+    }
+
+    /** Blendet den Namen der Uhr ein, bei den Himmelskörpern auch, welcher gerade zu sehen ist. */
+    #showName() {
+        const id = this.fontIds[this.currentIndex], name = settings.fonts[id];
+        font_snackbar.show(id === EARTH_INDEX ? `${name} · ${t(earth_clock.view.focus)}` : name);
     }
 
     /** Wischen abbrechen, ohne die Uhr zu wechseln (ein zweiter Finger zoomt Erde oder Orbit). */

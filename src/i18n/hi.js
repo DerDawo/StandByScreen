@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "कृष्ण अर्धचंद्र",
     moonWaningCrescent: "घटता चंद्र",
 
+    sun: "सूर्य",
+    moon: "चंद्रमा",
     mercury: "बुध",
     venus: "शुक्र",
     earth: "पृथ्वी",

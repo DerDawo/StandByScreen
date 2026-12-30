@@ -68,6 +68,8 @@ export default {
     moonLastQuarter: "下弦月",
     moonWaningCrescent: "残月",
 
+    sun: "太阳",
+    moon: "月球",
     mercury: "水星",
     venus: "金星",
     earth: "地球",
