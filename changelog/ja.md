@@ -12,6 +12,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
+
+### Improved
+- **Orbit:** 惑星の情報を、公転周期、1日の長さ、太陽を回る速さから個別にチェックして選べるようになりました（アプリの更新後）。
+- **Orbit:** 日付は左下に移動しました。再生中の音楽は右下に曲名とアーティストだけを表示し、ジャケットとボタンはなくなりました。
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

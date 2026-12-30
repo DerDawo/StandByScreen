@@ -12,6 +12,18 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
+
+### Improved
+- **Orbit:** Ora selezioni le info sul pianeta una per una: durata dell’orbita, durata del giorno
+  e velocità attorno al Sole (con l’aggiornamento dell’app).
+- **Orbit:** La data è ora in basso a sinistra. La musica in riproduzione appare in basso a destra
+  solo con titolo e artista, senza copertina né pulsanti.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

@@ -15,6 +15,18 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Build 312
+
+*30. Dezember 2026 · Version 1.0.0-dev.312*
+
+### Verbessert
+- **Orbit:** Die Infos zum Planeten kreuzt du jetzt einzeln an: Umlaufdauer, Tageslänge und Tempo
+  um die Sonne (mit dem App-Update).
+- **Orbit:** Das Datum steht jetzt unten links. Laufende Musik steht unten rechts nur noch als
+  Titel und Interpret, ohne Cover und Knöpfe.
+
+---
+
 ## Build 307
 
 *30. Dezember 2026 · Version 1.0.0-dev.307*

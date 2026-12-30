@@ -181,8 +181,8 @@ class Settings {
     ]
     // Uhr-Stil „Orbit“; view, focus, tail und speed sind Schlüssel aus src/solar/solar.js,
     // focus auch "rotate": reihum, every = Minuten je Halt; colors "planets" oder "clock",
-    // info: was beim Planeten steht, "name", "orbit" (mit Umlaufdauer) oder "all" (auch Tag und Tempo)
-    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false, info: "orbit" };
+    // info: was beim Planeten unter dem Namen steht, beliebig viele aus "year" (Umlaufdauer), "day" (Tageslänge) und "speed" (Tempo)
+    #orbit = { view: "tilted", focus: "system", every: 1, tail: "short", speed: "fast", colors: "planets", names: false, info: ["year"] };
     // Uhr-Stil „Himmelskörper“; focus "earth" oder ein Schlüssel aus src/solar/portrait.js, auch "rotate": reihum, every = Minuten je Halt,
     // motion: wann sich die Szene bewegt, "charging", "always" oder "off" (die Erde steht immer)
     #planet = { focus: "earth", every: 1, motion: "charging" };
@@ -353,7 +353,9 @@ class Settings {
             if (Object.hasOwn(SPEEDS, speed)) this.orbit.speed = speed;
             if (colors === "planets" || colors === "clock") this.orbit.colors = colors;
             this.orbit.names = bool(names, this.orbit.names);
-            if (["name", "orbit", "all"].includes(info)) this.orbit.info = info;
+            // Build 307 kannte nur drei feste Stufen
+            const chosen = { name: [], orbit: ["year"], all: ["year", "day", "speed"] }[info] || info;
+            if (Array.isArray(chosen)) this.orbit.info = chosen;
         }
         if (data.planet && typeof data.planet === "object") {
             const { focus, every, motion } = data.planet;
@@ -2702,7 +2704,7 @@ class EarthClock {
 
 /**
  * Orbit: das Sonnensystem fliegt durchs Weltall, die Planeten ziehen Schweife hinter sich her
- * (src/solar/solar.js). Oben rechts die Uhr, links Wetter, Datum und Musikplayer. In der Mitte dreht
+ * (src/solar/solar.js). Oben rechts die Uhr, oben links Wetter, unten Datum und laufende Musik. In der Mitte dreht
  * ein Finger die Ansicht, zwei Finger zoomen überall, Antippen fliegt zu einem Planeten. Nach ein paar
  * Sekunden Ruhe geht es von selbst zurück, zum ganzen System oder zum gewählten Planeten. Rotierend
  * wechselt dieses Ziel von selbst, reihum durchs ganze System. Am linken und rechten Rand wechselt Wischen den Uhr-Stil.
@@ -2743,7 +2745,8 @@ class OrbitClock {
         window.addEventListener("resize", () => this.wake());
         document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.updateTime(); this.wake(); } });
         this.calm.addEventListener("change", () => this.wake());
-        this.player = new MediaPlayer(this.element.querySelector(".or-media"), "or");
+        const line = this.element.querySelector(".or-media");
+        media.subscribe(d => MediaInfo.showLine(line, d));
         weather.subscribe(w => { this.data = w; this.#showWeather(); });
         this.#updateDate(new Date());
     }
@@ -2834,8 +2837,8 @@ class OrbitClock {
             scene.draw();
             this.#showNames();
             this.#showPlanet(scene.target);
-            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen oder alle Infos eingeschaltet sind
-            this.planet.classList.toggle("on", scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0 || settings.orbit.info === "all"));
+            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen oder weitere Infos eingeschaltet sind
+            this.planet.classList.toggle("on", scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0 || settings.orbit.info.some(key => key !== "year")));
             const pause = timeout_overlay.isVisible ? OrbitClock.#DIMMED_FRAME_MS : OrbitClock.#FRAME_MS;
             if (scene.busy || font_slider.isDragging) requestAnimationFrame(frame);
             else setTimeout(() => requestAnimationFrame(frame), pause - 8);
@@ -2872,12 +2875,13 @@ class OrbitClock {
         const b = document.createElement("b");
         b.textContent = t(PLANETS[index].id);
         const { info } = settings.orbit, lines = [];
-        if (info !== "name") lines.push(t("orbitTakes", duration(...PLANETS[index].year)));
-        if (info === "all") {
-            const { day, speed: kmh } = factsOf(PLANETS[index]);
+        if (info.includes("year")) lines.push(t("orbitTakes", duration(...PLANETS[index].year)));
+        const { day, speed: kmh } = factsOf(PLANETS[index]);
+        if (info.includes("day")) {
             const length = day < 3 ? duration(Math.round(day * 240) / 10, "hour") : duration(day < 20 ? Math.round(day * 10) / 10 : Math.round(day), "day");
-            lines.push(t("dayTakes", length), t("orbitSpeed", speed(kmh)));
+            lines.push(t("dayTakes", length));
         }
+        if (info.includes("speed")) lines.push(t("orbitSpeed", speed(kmh)));
         this.planet.replaceChildren(b, ...lines.map(text => {
             const line = document.createElement("div");
             line.textContent = text;
@@ -3628,7 +3632,7 @@ class MediaInfo {
 }
 
 /**
- * Musikplayer mit Cover, Titel, Interpret und Steuerung für Bento und Orbit (#63), nur zu sehen,
+ * Musikplayer mit Cover, Titel, Interpret und Steuerung für Bento (#63), nur zu sehen,
  * wenn etwas läuft. prefix = Anfang der Klassennamen im HTML, onToggle kommt beim Ein- und Ausblenden.
  */
 class MediaPlayer {

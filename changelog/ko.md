@@ -12,6 +12,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Build 312
+
+*2026-12-30 · 1.0.0-dev.312*
+
+### Improved
+- **Orbit:** 이제 행성 정보를 공전 주기, 하루 길이, 태양을 도는 속도 중에서 하나씩 선택할 수 있습니다(앱 업데이트 후).
+- **Orbit:** 날짜가 이제 왼쪽 아래에 있습니다. 재생 중인 음악은 오른쪽 아래에 제목과 아티스트만 표시되고 커버와 버튼은 없습니다.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*
