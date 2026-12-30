@@ -5,33 +5,39 @@
  *
  * Echt sind die Stellung der Planeten beim Öffnen, Neigung und Form der Bahnen (nur Merkur und Pluto sind
  * etwas runder) und die Flugrichtung um die Milchstraße, rund 60° zur Bahnebene. Abstände, Größen und
- * Umlaufzeiten sind gestaucht, sonst wäre nichts zu sehen. Gezeichnet wird mit WebGL 2, die Oberflächen sind
+ * Umlaufzeiten sind gestaucht, sonst wäre nichts zu sehen. Mit dem Tempo „realistic“ laufen Umlauf und Eigendrehung
+ * in Echtzeit, dann sind nur noch Abstände, Größen und die vorbeiziehenden Sterne gestaucht. Gezeichnet wird mit WebGL 2, die Oberflächen sind
  * echte Karten (Quellen und Lizenzen: tools/planet-textures.py), Wolken der Venus und Plasma der Sonne sind berechnet.
  */
 
 /* map Bild der Oberfläche; air Atmosphäre: Farbe, Höhe in Planetenradien, Stärke (ohne: keine Luft, harter Schatten);
    relief: wie stark helle und dunkle Stellen als Gelände wirken.
    T Umlauf in Tagen, L mittlere Länge J2000, w Perihel, N Knoten, i Neigung (Grad), e Exzentrizität,
-   a Bahnradius und r Größe auf dem Bildschirm (gestaucht) */
+   a Bahnradius und r Größe auf dem Bildschirm (gestaucht).
+   Für „realistic“ und das Infofeld: E echte Exzentrizität, wo e abweicht; axis echte Drehung nach IAU (WGCCRE 2015): Rektaszension und
+   Deklination des Nordpols, Stand des Nullmeridians J2000 und Drehung pro Tag (Grad). Jupiter richtet
+   sich nach dem Großen Roten Fleck (bei -48° auf der Karte): System II (43.3 + 870.27 pro Tag), der Fleck darin bei
+   91° am 1. Juni 2026 und 1.75° pro Monat nach Westen (Sky & Telescope, JUPOS). Die Drift schwankt, darum
+   alle paar Jahre nachmessen: Stand = 43.3 - Länge + 48 + Drift pro Tag * Tage seit J2000. */
 export const PLANETS = [
     { id: "mercury", tilt: 0.03, a: .8, r: .07, T: 87.969, L: 252.25, w: 77.46, N: 48.33, i: 7, e: .2, color: "#c9bcae", year: [88, "day"],
-        map: "mercury", relief: 0.9 },
+        map: "mercury", E: .2056, axis: [281.01, 61.415, 329.5988, 6.1385108], relief: 0.9 },
     { id: "venus", tilt: 177, a: 1.12, r: .11, T: 224.701, L: 181.98, w: 131.53, N: 76.68, i: 3.39, e: .007, color: "#f5cf86", year: [225, "day"],
-        map: "venus", relief: 0, air: { color: [1., .84, .52], height: .05, strength: .95 } },
+        map: "venus", axis: [272.76, 67.16, 160.2, -1.4813688], relief: 0, air: { color: [1., .84, .52], height: .05, strength: .95 } },
     { id: "earth", tilt: 23.4, a: 1.48, r: .115, T: 365.256, L: 100.47, w: 102.95, N: 0, i: 0, e: .017, color: "#4fa3ff", year: [1, "year"],
-        map: "../earth/day", relief: 0, air: { color: [.30, .60, 1.], height: .035, strength: 1.15 } },
+        map: "../earth/day", axis: [0, 90, 190.147, 360.9856235], relief: 0, air: { color: [.30, .60, 1.], height: .035, strength: 1.15 } },
     { id: "mars", tilt: 25, a: 1.86, r: .085, T: 686.98, L: 355.43, w: 336.04, N: 49.58, i: 1.85, e: .093, color: "#ff6a3c", year: [1.9, "year"],
-        map: "mars", relief: 0.5, air: { color: [1., .62, .42], height: .022, strength: .5 } },
+        map: "mars", axis: [317.681, 52.887, 176.63, 350.89198226], relief: 0.5, air: { color: [1., .62, .42], height: .022, strength: .5 } },
     { id: "jupiter", tilt: 3, a: 2.7, r: .3, T: 4332.59, L: 34.4, w: 14.75, N: 100.56, i: 1.3, e: .048, color: "#eab083", year: [12, "year"],
-        map: "jupiter", relief: 0, air: { color: [1., .84, .68], height: .016, strength: .45 } },
+        map: "jupiter", axis: [268.057, 64.495, 194.98, 870.212505], relief: 0, air: { color: [1., .84, .68], height: .016, strength: .45 } },
     { id: "saturn", tilt: 26.7, a: 3.6, r: .24, T: 10759.2, L: 49.94, w: 92.43, N: 113.72, i: 2.49, e: .056, color: "#f3da9b", year: [29, "year"],
-        map: "saturn", relief: 0, air: { color: [1., .88, .62], height: .018, strength: .45 } },
+        map: "saturn", axis: [40.589, 83.537, 38.9, 810.7939024], relief: 0, air: { color: [1., .88, .62], height: .018, strength: .45 } },
     { id: "uranus", tilt: 98, a: 4.5, r: .17, T: 30688.5, L: 313.23, w: 170.96, N: 74.23, i: .77, e: .047, color: "#84ecec", year: [84, "year"],
-        map: "uranus", relief: 0, air: { color: [.62, .96, 1.], height: .03, strength: .7 } },
+        map: "uranus", axis: [257.311, -15.175, 203.81, -501.1600928], relief: 0, air: { color: [.62, .96, 1.], height: .03, strength: .7 } },
     { id: "neptune", tilt: 28, a: 5.35, r: .165, T: 60182, L: 304.88, w: 44.97, N: 131.72, i: 1.77, e: .009, color: "#4d70ff", year: [165, "year"],
-        map: "neptune", relief: 0, air: { color: [.32, .52, 1.], height: .03, strength: .85 } },
+        map: "neptune", axis: [299.36, 43.46, 249.978, 541.1397757], relief: 0, air: { color: [.32, .52, 1.], height: .03, strength: .85 } },
     { id: "pluto", tilt: 120, a: 6.0, r: .06, T: 90560, L: 238.93, w: 224.07, N: 110.3, i: 17.16, e: .2, color: "#e6a9c9", year: [248, "year"],
-        map: "pluto", relief: 0.5, air: { color: [.45, .62, 1.], height: .03, strength: .35 } },
+        map: "pluto", E: .2488, axis: [132.993, -6.163, 302.695, 56.3625225], relief: 0.5, air: { color: [.45, .62, 1.], height: .03, strength: .35 } },
 ];
 const SATURN = 5, SUN_RADIUS = .42;
 const RING = [1.241, 2.274]; // innerer und äußerer Rand der Ringe in Saturnradien, wie in ring.webp
@@ -47,7 +53,11 @@ export const VIEWS = {
 export const FOCUS = ["system", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"];
 /** Schweiflänge und Fluggeschwindigkeit (Einheiten der Szene pro Sekunde) */
 export const TAILS = { none: 0, short: .3, medium: .6, long: 1.1 };
-export const SPEEDS = { slow: .15, medium: .3, fast: .6 };
+export const SPEEDS = { slow: .15, medium: .3, fast: .6, realistic: .6 };
+
+/** So schnell umrundet die Sonne samt Planeten die Milchstraße, in km/h (NASA) */
+const GALACTIC_KMH = 828000;
+const AU_KM = 149597870.7;
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const HOME_AFTER_MS = 7000, PLANET_HOME_AFTER_MS = 14000;
@@ -86,7 +96,7 @@ void main(){vec3 c=cam(uP);float r=max(uRad,uMinPx*-c.z/(uF.y*uS.y*.5));px=r*uF.
 const PROGRAMS = {
     // Schweif: Band entlang der zurückliegenden Bahn. Jeder Punkt bleibt im All stehen, das System fliegt weiter
     trail: [`attribute vec2 a;uniform vec3 uE,uL,uX,uY;uniform float uTurn,uW,uMin,uR0;varying float q,s,k;
-vec3 at(float t){float m=uE.z-uTurn*t,v=m+2.*uE.y*sin(m)+1.25*uE.y*uE.y*sin(2.*m),r=uE.x*(1.-uE.y*uE.y)/(1.+uE.y*cos(v));return r*(cos(v)*uX+sin(v)*uY)-uL*t;}
+vec3 at(float t){float m=uE.z-uTurn*t,v=m+(2.-.25*uE.y*uE.y)*uE.y*sin(m)+1.25*uE.y*uE.y*sin(2.*m)+1.0833*uE.y*uE.y*uE.y*sin(3.*m),r=uE.x*(1.-uE.y*uE.y)/(1.+uE.y*cos(v));return r*(cos(v)*uX+sin(v)*uY)-uL*t;}
 void main(){q=pow(a.x,1.3);s=a.y;vec3 c=cam(at(q)),d=cam(at(q+.002));k=smoothstep(.05,.6,-c.z)*smoothstep(uR0*.95,uR0*1.9+.0001,length(at(q)-at(0.)));c.z=min(c.z,-.05);d.z=min(d.z,-.05);
 vec4 g=proj(c),e=proj(d);vec2 t=(e.xy/e.w-g.xy/g.w)*uS;float l=length(t);t=l>1e-5?t/l:vec2(1,0);
 float w=max(uMin,uW*uF.y/g.w*uS.y*.5)*mix(1.,.35,q);g.xy+=vec2(-t.y,t.x)*s*w*2./uS*g.w;gl_Position=g;}`, `uniform vec3 uC;uniform float uA;varying float q,s,k;void main(){float f=exp(-s*s*4.5)-.011;float b=pow(max(1.-q,0.),1.35)*k*uA;vec3 c=mix(uC,vec3(1.),.55*exp(-q*30.));gl_FragColor=vec4(c*b*f,1.);}`],
@@ -341,17 +351,44 @@ function orbitOf(p, days) {
         ...p,
         X: [cN * cw - sN * sw * ci, sN * cw + cN * sw * ci, sw * si],
         Y: [-cN * sw - sN * cw * ci, -sN * sw + cN * cw * ci, cw * si],
-        M: ((p.L - p.w + 360 * days / p.T) % 360) * RAD,
+        M: meanAnomaly(p, days),
         period,
         tail: period * (.8 + 1.5 * Math.exp(-p.a / 1.8) + .25), // innere Planeten ziehen mehrere Windungen
         rgb: toRgb(p.color),
     };
 }
 
+/** Winkel seit dem Perihel, dieselbe Reihe wie im Schweif */
+function anomaly({ e, M }) {
+    return M + (2 - e * e / 4) * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M) + 13 / 12 * e ** 3 * Math.sin(3 * M);
+}
+
+/** Mittlere Anomalie; days = Tage seit J2000 */
+const meanAnomaly = (p, days) => ((p.L - p.w + 360 * days / p.T) % 360) * RAD;
+const daysNow = () => Date.now() / 864e5 - 10957.5;
+
 function position(p) {
-    const v = p.M + 2 * p.e * Math.sin(p.M) + 1.25 * p.e * p.e * Math.sin(2 * p.M);
+    const v = anomaly(p);
     const r = p.a * (1 - p.e * p.e) / (1 + p.e * Math.cos(v));
     return add(scale(p.X, r * Math.cos(v)), p.Y, r * Math.sin(v));
+}
+
+/** Echte Lage eines Planeten im All: Richtung zum Nordpol und zum Nullmeridian (Mitte der Karte) auf dem Äquator */
+export function bodyAxes({ axis: [ra, dec, start, perDay] }, days) {
+    // vom Himmelsäquator in die Ebene der Erdbahn
+    const c = Math.cos(23.4393 * RAD), s = Math.sin(23.4393 * RAD), ecliptic = ([x, y, z]) => [x, c * y + s * z, c * z - s * y];
+    const pole = ecliptic(dir(ra, dec)), node = ecliptic(dir(ra + 90, 0)), turn = (start + perDay * days) % 360 * RAD;
+    return { pole, x: add(scale(node, Math.cos(turn)), cross(pole, node), Math.sin(turn)) };
+}
+
+/** Fürs Infofeld: Länge eines Tags von Mittag zu Mittag (in Tagen der Erde) und Tempo um die Sonne heute in km/h */
+export function factsOf(planet) {
+    const p = { ...planet, e: planet.E ?? planet.e, M: meanAnomaly(planet, daysNow()) };
+    const a = (p.T / 365.256) ** (2 / 3), r = a * (1 - p.e * p.e) / (1 + p.e * Math.cos(anomaly(p)));
+    return {
+        day: 1 / Math.abs(p.axis[3] / 360 - 1 / p.T),
+        speed: TAU * AU_KM / (365.256 * 24) * Math.sqrt(2 / r - 1 / a),
+    };
 }
 
 function viewRotation({ v, roll }) {
@@ -394,7 +431,9 @@ export class SolarScene {
         this.tail = TAILS[options.tail];
         this.speed = SPEEDS[options.speed];
         this.palette = null; // Schweife in diesen Farben statt in denen der Planeten
-        this.planets = PLANETS.map(p => orbitOf(p, Date.now() / 864e5 - 10957.5));
+        this.real = options.speed === "realistic"; // Umlauf und Eigendrehung in Echtzeit
+        this.days = daysNow();       // seit J2000
+        this.planets = PLANETS.map(p => orbitOf(this.real ? { ...p, e: p.E ?? p.e } : p, this.days));
         this.time = 0;
         this.travelled = 0;
         this.pace = 1;               // beim Besuch eines Planeten läuft die Zeit langsamer
@@ -496,7 +535,11 @@ export class SolarScene {
             const passed = dt * this.pace;
             this.time += passed;
             this.travelled = (this.travelled + passed * this.speed) % BOX;
-            for (const p of this.planets) p.M = (p.M + TAU * passed / p.period) % TAU;
+            if (!this.real) for (const p of this.planets) p.M = (p.M + TAU * passed / p.period) % TAU;
+        }
+        if (this.real) {
+            this.days = daysNow();
+            for (const p of this.planets) p.M = meanAnomaly(p, this.days);
         }
         this.flight = Math.min(1, this.flight + dt / this.duration);
         if (!this.held && Math.hypot(...this.spin) > 5) {
@@ -749,6 +792,11 @@ export class SolarScene {
         const px = h / 400, toWorld = this.camera.rows.flat();
         const at = this.planets.map(position), sunward = at.map(p => unit(scale(p, -1)));
         const colors = this.planets.map((p, i) => this.palette ? this.palette[i % this.palette.length] : p.rgb);
+        const axes = this.planets.map((p, i) => {
+            if (this.real) return bodyAxes(p, this.days);
+            const pole = [Math.sin(p.tilt * RAD), 0, Math.cos(p.tilt * RAD)], angle = this.time * (i < 4 ? .12 : .2) + i;
+            return { pole, x: add(scale([pole[2], 0, -pole[0]], Math.cos(angle)), [0, 1, 0], Math.sin(angle)) };
+        });
         const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
         gl.viewport(0, 0, w, h);
@@ -790,9 +838,7 @@ export class SolarScene {
             set({ uI: toWorld, uMinPx: 1.9 * px, uTime: this.time, uMap: 0, uClouds: 1, uLights: 2, uRings: 3, uRing: RING });
         };
         const ball = i => {
-            const p = this.planets[i];
-            const pole = [Math.sin(p.tilt * RAD), 0, Math.cos(p.tilt * RAD)], angle = this.time * (i < 4 ? .12 : .2) + i;
-            const x = add(scale([pole[2], 0, -pole[0]], Math.cos(angle)), [0, 1, 0], Math.sin(angle)), air = p.air || NO_AIR;
+            const p = this.planets[i], { pole, x } = axes[i], air = p.air || NO_AIR;
             this.#bind(0, maps.planets[i]);
             set({
                 uP: at[i], uRad: p.r, uKind: i, uC: p.rgb, uSun: sunward[i], uAx: transposed([x, cross(pole, x), pole]),
@@ -801,25 +847,31 @@ export class SolarScene {
             });
             quad();
         };
-        const saturn = this.planets[SATURN], tilt = saturn.tilt * RAD;
+        const saturn = this.planets[SATURN], { pole: ringPole, x: ringX } = axes[SATURN];
         const eye = add(add(this.camera.target, scale(this.camera.rows[2], this.camera.distance)), at[SATURN], -1);
         const ring = half => {
             gl.depthMask(false);
             set = this.#use("ring", "quad");
             set({
-                uP: at[SATURN], uU: [Math.cos(tilt), 0, -Math.sin(tilt)], uV2: [0, 1, 0], uPole: [Math.sin(tilt), 0, Math.cos(tilt)],
+                uP: at[SATURN], uU: ringX, uV2: cross(ringPole, ringX), uPole: ringPole,
                 uRad: saturn.r, uRing: RING, uSun: sunward[SATURN], uEye: unit(eye), uHalf: half, uRings: 3,
             });
             quad();
             gl.depthMask(true);
         };
+        // Von hinten nach vorn, sonst bekommt ein Planet vor einem anderen einen schwarzen Rand
+        const nearness = at.map(p => dot(this.camera.rows[2], p));
+        const order = [...at.keys()].sort((a, b) => nearness[a] - nearness[b]);
         useBall();
-        this.planets.forEach((p, i) => { if (i !== SATURN) ball(i); });
-        // Saturn zwischen den beiden Hälften seiner Ringe, so bleibt sein Rand sauber
-        ring(-1);
-        useBall();
-        ball(SATURN);
-        ring(1);
+        for (const i of order) {
+            if (i !== SATURN) { ball(i); continue; }
+            // Saturn zwischen den beiden Hälften seiner Ringe, so bleibt sein Rand sauber
+            ring(-1);
+            useBall();
+            ball(SATURN);
+            ring(1);
+            useBall();
+        }
 
         // Ab hier verdeckt nichts mehr etwas anderes
         gl.depthMask(false);
@@ -832,18 +884,21 @@ export class SolarScene {
             set = this.#use("trail", "strip");
             const strength = mix(.55, 1, this.camera.wide);
             /** Breiter Schein und schmaler heller Kern */
-            const trail = (values, seconds, width, minPx, light) => {
-                set({ ...values, uL: scale(APEX, this.speed * seconds) });
+            const trail = (values, length, width, minPx, light) => {
+                set({ ...values, uL: scale(APEX, length) });
                 for (const [f, m, l] of [[3.4, 5, .2], [.6, 1.5, 1]]) {
                     set({ uW: width * f, uMin: minPx * m * px, uA: light * l * strength });
                     gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.buffers.strip.count);
                 }
             };
-            trail({ uE: [0, 0, 0], uX: [1, 0, 0], uY: [0, 1, 0], uTurn: 0, uR0: SUN_RADIUS, uC: [1, .62, .24] }, 60 * this.tail, .2, 1.8, .7);
+            const sunTail = 60 * this.tail * this.speed;
+            // Echtes Verhältnis von Flug zu Umlauf, im Maßstab der Erdbahn: Die Windungen sind dann weit gezogen
+            const realDays = sunTail / (GALACTIC_KMH * 24 / AU_KM * PLANETS[2].a);
+            trail({ uE: [0, 0, 0], uX: [1, 0, 0], uY: [0, 1, 0], uTurn: 0, uR0: SUN_RADIUS, uC: [1, .62, .24] }, sunTail, .2, 1.8, .7);
             this.planets.forEach((p, i) => {
-                const seconds = p.tail * this.tail;
-                trail({ uE: [p.a, p.e, p.M], uX: p.X, uY: p.Y, uTurn: TAU * seconds / p.period, uR0: p.r, uC: colors[i] },
-                    seconds, Math.min(p.r * .5, .085), 1.35, 1.1);
+                const turns = this.real ? realDays / p.T : p.tail * this.tail / p.period;
+                trail({ uE: [p.a, p.e, p.M], uX: p.X, uY: p.Y, uTurn: TAU * turns, uR0: p.r, uC: colors[i] },
+                    this.real ? sunTail : p.tail * this.tail * this.speed, Math.min(p.r * .5, .085), 1.35, 1.1);
             });
         }
 

@@ -122,6 +122,7 @@
     <string name="space_flight">우주 비행</string>
     <string name="planet_names">행성 이름</string>
     <string name="orbit_note">스탠바이에서 가운데 태양계를 한 손가락으로 돌리고 두 손가락으로 확대·축소합니다. 행성을 탭하면 그곳으로 날아갑니다. 잠시 후 ‘표시할 천체’에서 고른 화면으로 돌아갑니다. 시계를 바꾸려면 왼쪽이나 오른쪽 가장자리를 스와이프하세요.</string>
+    <string name="orbit_realistic_note">‘사실적’은 실제 시간으로 움직입니다. 행성은 지금 실제로 있는 위치에 표시되고 실제와 같은 속도로 자전합니다. 움직임은 몇 시간이나 며칠이 지나야 보입니다. 거리와 크기는 줄여서 표시하며 별은 더 빠르게 지나갑니다.</string>
     <string name="orbit_weather_note">왼쪽 위에 기온과 날씨를 표시합니다. 이를 위해 대략적인 위치가 필요합니다. 날씨 데이터는 Open-Meteo에서 제공합니다.</string>
     <string name="appearance_reset">모양 초기화</string>
     <string name="orbit_change_note">태양계 전체에서 시작해 수성부터 명왕성까지 갔다가 처음으로 돌아갑니다.</string>
@@ -290,6 +291,11 @@
     <string name="speed_fast">빠르게</string>
     <string name="speed_medium">보통</string>
     <string name="speed_slow">느리게</string>
+    <string name="speed_realistic">사실적</string>
+    <string name="planet_info">행성 정보</string>
+    <string name="info_name">이름만</string>
+    <string name="info_orbit">이름과 공전 주기</string>
+    <string name="info_all">이름, 공전, 하루, 속도</string>
     <string name="trail_planets">행성 색</string>
     <string name="trail_clock">시계 색</string>
     <string name="motion_charging">충전 중에만</string>

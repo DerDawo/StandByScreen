@@ -78,6 +78,8 @@ export default {
     neptune: "Neptun",
     pluto: "Pluto",
     orbitTakes: "Jeden oběh trvá {0}",
+    dayTakes: "Jeden den trvá {0}",
+    orbitSpeed: "{0} kolem Slunce",
 
     And: "Andromeda",
     Aql: "Orel",

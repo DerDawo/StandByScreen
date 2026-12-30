@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** «Vuelo espacial» tiene ahora la opción «Realista». Los planetas están donde se
+  encuentran ahora mismo y giran y orbitan en tiempo real (con la actualización de la app).
+- **Orbit:** En «Datos del planeta» eliges qué aparece al tocar un planeta: solo el nombre,
+  también la duración de la órbita o además cuánto dura un día y a qué velocidad gira alrededor
+  del Sol (con la actualización de la app).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

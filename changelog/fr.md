@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** « Vol spatial » propose maintenant « Réaliste ». Les planètes sont là où elles se
+  trouvent vraiment, tournent et orbitent en temps réel (avec la mise à jour de l’app).
+- **Orbit:** Sous « Infos sur la planète », choisissez ce qui s’affiche quand vous touchez une
+  planète : le nom seul, aussi la durée de l’orbite, ou encore la durée d’un jour et la vitesse
+  autour du Soleil (avec la mise à jour de l’app).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

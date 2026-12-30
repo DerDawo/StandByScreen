@@ -78,6 +78,8 @@ export default {
     neptune: "海王星",
     pluto: "冥王星",
     orbitTakes: "公転周期は{0}",
+    dayTakes: "1日の長さは{0}",
+    orbitSpeed: "太陽の周りを{0}",
 
     And: "アンドロメダ座",
     Aql: "わし座",

@@ -78,6 +78,8 @@ export default {
     neptune: "नेपच्यून",
     pluto: "प्लूटो",
     orbitTakes: "एक चक्कर में {0} लगते हैं",
+    dayTakes: "एक दिन {0} का होता है",
+    orbitSpeed: "सूर्य के चारों ओर {0}",
 
     And: "देवयानी",
     Aql: "गरुड़",

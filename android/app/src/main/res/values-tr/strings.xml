@@ -127,6 +127,7 @@
     <string name="space_flight">Uzayda uçuş</string>
     <string name="planet_names">Gezegen adları</string>
     <string name="orbit_note">Standby’da ortadaki Güneş Sistemi’ni bir parmakla döndürür, iki parmakla yakınlaştırırsınız. Bir gezegene dokunursanız oraya uçarsınız. Bir süre sonra “Odakta” bölümünde seçtiğinize geri döner. Saati değiştirmek için sol veya sağ kenarda kaydırın.</string>
+    <string name="orbit_realistic_note">“Gerçekçi” gerçek zamanlı çalışır: Gezegenler şu anda gerçekten bulundukları yerdedir ve gerçekteki hızlarıyla döner. Bu ancak saatler veya günler sonra fark edilir. Uzaklıklar ve boyutlar küçültülmüştür, yıldızlar daha hızlı geçer.</string>
     <string name="orbit_weather_note">Sol üstte sıcaklığı ve havayı gösterir. Bunun için Lumo’nun yaklaşık konumunuza ihtiyacı var. Veriler Open-Meteo’dan gelir.</string>
     <string name="appearance_reset">Görünüşü sıfırla</string>
     <string name="orbit_change_note">Tüm Güneş Sistemi’yle başlar, Merkür’den Plüton’a gider ve başa döner.</string>
@@ -295,6 +296,11 @@
     <string name="speed_fast">Hızlı</string>
     <string name="speed_medium">Orta</string>
     <string name="speed_slow">Yavaş</string>
+    <string name="speed_realistic">Gerçekçi</string>
+    <string name="planet_info">Gezegen bilgisi</string>
+    <string name="info_name">Yalnızca ad</string>
+    <string name="info_orbit">Ad ve tur süresi</string>
+    <string name="info_all">Ad, tur, gün ve hız</string>
     <string name="trail_planets">Gezegenler</string>
     <string name="trail_clock">Saat renkleri</string>
     <string name="motion_charging">Yalnızca şarj olurken</string>

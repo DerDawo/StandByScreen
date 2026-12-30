@@ -127,6 +127,7 @@
     <string name="space_flight">अंतरिक्ष में उड़ान</string>
     <string name="planet_names">ग्रहों के नाम</string>
     <string name="orbit_note">स्टैंडबाय में बीच के सौर मंडल को एक उंगली से घुमाएं और दो उंगलियों से ज़ूम करें। किसी ग्रह पर टैप करके वहां उड़ें। थोड़ी देर बाद वह “फ़ोकस में” के तहत चुने गए दृश्य पर लौट आता है। घड़ी बदलने के लिए बाएं या दाएं किनारे पर स्वाइप करें।</string>
+    <string name="orbit_realistic_note">“वास्तविक” असली समय में चलता है: ग्रह वहीं दिखते हैं जहां वे अभी सच में हैं और असली गति से घूमते हैं। इसका असर घंटों या दिनों बाद ही दिखता है। दूरियां और आकार घटाए गए हैं और तारे ज़्यादा तेज़ी से गुज़रते हैं।</string>
     <string name="orbit_weather_note">ऊपर बाईं ओर तापमान और मौसम दिखाता है। इसके लिए Lumo को आपकी अनुमानित जगह चाहिए। मौसम का डेटा Open-Meteo से आता है।</string>
     <string name="appearance_reset">दिखावट रीसेट करें</string>
     <string name="orbit_change_note">पूरे सौर मंडल से शुरू होकर बुध से प्लूटो तक जाता है और फिर शुरू से।</string>
@@ -295,6 +296,11 @@
     <string name="speed_fast">तेज़</string>
     <string name="speed_medium">मध्यम</string>
     <string name="speed_slow">धीमी</string>
+    <string name="speed_realistic">वास्तविक</string>
+    <string name="planet_info">ग्रह की जानकारी</string>
+    <string name="info_name">सिर्फ़ नाम</string>
+    <string name="info_orbit">नाम और परिक्रमा का समय</string>
+    <string name="info_all">नाम, परिक्रमा, दिन और गति</string>
     <string name="trail_planets">ग्रहों के रंग</string>
     <string name="trail_clock">घड़ी के रंग</string>
     <string name="motion_charging">केवल चार्जिंग के समय</string>

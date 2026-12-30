@@ -127,6 +127,7 @@
     <string name="space_flight">Flug durchs All</string>
     <string name="planet_names">Planetennamen</string>
     <string name="orbit_note">Im Standby drehst du das Sonnensystem in der Mitte mit dem Finger und zoomst mit zwei Fingern. Tippst du einen Planeten an, fliegst du hin. Nach einer Weile geht es zurück zu dem, was du unter „Im Fokus“ gewählt hast. Zum Wechseln der Uhr wischst du am linken oder rechten Rand.</string>
+    <string name="orbit_realistic_note">„Realistisch“ läuft in Echtzeit: Die Planeten stehen dort, wo sie gerade wirklich sind, und drehen sich so schnell wie in echt. Zu sehen ist das erst nach Stunden oder Tagen. Abstände und Größen sind verkleinert, die Sterne ziehen schneller vorbei.</string>
     <string name="orbit_weather_note">Zeigt oben links Temperatur und Wetter. Dafür braucht Lumo deinen ungefähren Standort, die Wetterdaten kommen von Open-Meteo.</string>
     <string name="appearance_reset">Aussehen auf Standard zurücksetzen</string>
     <string name="orbit_change_note">Los geht es beim ganzen Sonnensystem, dann von Merkur bis Pluto und wieder von vorn.</string>
@@ -295,6 +296,11 @@
     <string name="speed_fast">Schnell</string>
     <string name="speed_medium">Mittel</string>
     <string name="speed_slow">Langsam</string>
+    <string name="speed_realistic">Realistisch</string>
+    <string name="planet_info">Infos zum Planeten</string>
+    <string name="info_name">Nur Name</string>
+    <string name="info_orbit">Name und Umlaufdauer</string>
+    <string name="info_all">Name, Umlauf, Tag und Tempo</string>
     <string name="trail_planets">Planeten</string>
     <string name="trail_clock">Uhrfarben</string>
     <string name="motion_charging">Nur beim Laden</string>
