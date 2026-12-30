@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Bando:** Um novo estilo de relógio mostra o bando que você escolher: pássaros no céu, peixes no
+  azul profundo ou vaga-lumes em uma floresta à noite. Toque e os animais se afastam, ou uma onda de
+  luz percorre a floresta.
+- **Ajustes de “Bando”:** Escolha qual bando aparece e se a luz acompanha a hora do dia em “Estilos
+  de relógio › Bando” (requer a atualização do app).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

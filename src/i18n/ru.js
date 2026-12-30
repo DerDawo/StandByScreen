@@ -20,6 +20,7 @@ export default {
     style6: "Небо",
     style7: "Небесные тела",
     style8: "Orbit",
+    style9: "Стая",
 
     boxClock: "Часы",
     boxCalendar: "Календарь",

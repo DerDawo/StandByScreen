@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Rój:** Nowy styl zegara pokazuje wybrany rój: ptaki na niebie, ryby w głębokim błękicie albo
+  świetliki w nocnym lesie. Po dotknięciu zwierzęta uciekają na boki albo przez las przebiega fala
+  światła.
+- **Ustawienia stylu „Rój”:** Który rój widzisz i czy światło zależy od pory dnia, wybierzesz w
+  „Style zegara › Rój” (wymaga aktualizacji aplikacji).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

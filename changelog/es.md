@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Bandada:** Un nuevo estilo de reloj muestra el grupo que elijas: pájaros en el cielo, peces en
+  el azul profundo o luciérnagas en un bosque de noche. Al tocarlo, los animales se apartan o una
+  onda de luz recorre el bosque.
+- **Ajustes de «Bandada»:** Elige qué grupo ves y si la luz sigue la hora del día en «Estilos de
+  reloj › Bandada» (requiere actualizar la app).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

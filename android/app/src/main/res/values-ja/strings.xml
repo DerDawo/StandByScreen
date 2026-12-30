@@ -66,6 +66,7 @@
     <string name="style_sky">空</string>
     <string name="style_bodies">天体</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">群れ</string>
     <string name="in_focus">表示する天体</string>
     <string name="a11y_active">%1$s、オン</string>
     <string name="a11y_inactive">%1$s、オフ</string>
@@ -122,6 +123,19 @@
     <string name="space_flight">宇宙の飛行速度</string>
     <string name="planet_names">惑星の名前</string>
     <string name="orbit_note">スタンバイ中は、中央の太陽系を 1 本の指で回し、2 本の指で拡大縮小できます。惑星をタップするとそこへ飛んでいきます。しばらくすると「表示する天体」で選んだ表示に戻ります。時計を切り替えるには、左右の端をスワイプします。</string>
+    <string name="swarm_kind">群れの種類</string>
+    <string name="swarm_birds">鳥</string>
+    <string name="swarm_fish">魚</string>
+    <string name="swarm_fireflies">ホタル</string>
+    <string name="light">光</string>
+    <string name="light_auto">時刻に合わせる</string>
+    <string name="light_morning">朝</string>
+    <string name="light_noon">昼</string>
+    <string name="light_evening">夕方</string>
+    <string name="light_dusk">薄暮</string>
+    <string name="light_night">夜</string>
+    <string name="swarm_note">スタンバイ中に生き物をタップすると、さっとよけます。</string>
+    <string name="swarm_note_fireflies">スタンバイ中に森をタップすると、光の波が広がります。ホタルは暗いときだけ見えるので、昼間も薄暗いままです。</string>
     <string name="orbit_realistic_note">「リアル」は実際の時間で動きます。惑星は今まさにある方向に表示され、実際と同じ速さで自転します。動きがわかるのは数時間から数日後です。距離と大きさは縮小され、星は実際より速く流れます。</string>
     <string name="orbit_weather_note">左上に気温と天気を表示します。そのためにおおよその位置情報が必要です。天気データは Open-Meteo から取得します。</string>
     <string name="appearance_reset">外観をリセット</string>
@@ -232,6 +246,7 @@
     <string name="star_map">星図と月の写真</string>
     <string name="planet_images">惑星の画像</string>
     <string name="planet_images_source">Solar System Scope（CC BY 4.0、改変あり）· NASA · USGS</string>
+    <string name="tree_models">樹木モデル</string>
     <string name="author">作者</string>
     <string name="language">言語</string>
     <string name="language_name">日本語</string>

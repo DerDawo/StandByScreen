@@ -284,6 +284,25 @@ class DisplaySettings(private val context: Context) {
 
     fun resetOrbit() = edit { remove("orbit") }
 
+    /** Stil „Schwarm“: welcher Schwarm zu sehen ist, siehe [SWARM_KINDS]. */
+    var swarmKind: String
+        get() = swarm("kind", SWARM_KINDS)
+        set(v) = setSwarm("kind", v)
+
+    /** Licht: nach der Uhrzeit oder fest, siehe [swarmLights]. Was der Schwarm nicht kennt, zählt als „auto“. */
+    var swarmLight: String
+        get() = swarm("light", swarmLights(swarmKind))
+        set(v) = setSwarm("light", v)
+
+    private fun swarm(key: String, options: List<Pair<String, Int>>): String {
+        val v = obj().optJSONObject("swarm")?.optString(key)
+        return options.firstOrNull { it.first == v }?.first ?: options[0].first
+    }
+
+    private fun setSwarm(key: String, value: String) = edit {
+        put("swarm", (optJSONObject("swarm") ?: JSONObject()).put(key, value))
+    }
+
     private fun planet(key: String, options: List<Pair<String, Int>>): String {
         val v = obj().optJSONObject("planet")?.optString(key)
         return options.firstOrNull { it.first == v }?.first ?: options.first().first
@@ -429,11 +448,11 @@ class DisplaySettings(private val context: Context) {
          * übernommen, Bento den des Kalenders (davor Six Caps) und die Weltkarte den von Badeen, damit
          * gespeicherte Auswahl und zuletzt gewählter Stil gültig bleiben. Die Ladebalken-Uhr
          * kam als fünfter Stil dazu, die „Galerie“ als sechster (steckt jetzt in Bento, ihr Platz bleibt als null frei), der Himmel (früher „Wetter“) als siebter, „Himmelskörper“ (früher „Erde“) als achter,
-         * „Orbit“ als neunter.
+         * „Orbit“ als neunter, „Schwarm“ als zehnter.
          */
-        val FONTS: List<Int?> = listOf(R.string.style_playful, R.string.style_analog, R.string.style_bento, R.string.style_worldmap, R.string.style_digital, null, R.string.style_sky, R.string.style_bodies, R.string.style_orbit)
+        val FONTS: List<Int?> = listOf(R.string.style_playful, R.string.style_analog, R.string.style_bento, R.string.style_worldmap, R.string.style_digital, null, R.string.style_sky, R.string.style_bodies, R.string.style_orbit, R.string.style_swarm)
         val FONT_FILES = listOf(
-            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null, null
+            "Nunito-VariableFont_wght.ttf", null, null, null, null, null, null, null, null, null
         )
         const val BENTO_INDEX = 2
         const val WORLDMAP_INDEX = 3
@@ -442,6 +461,7 @@ class DisplaySettings(private val context: Context) {
         const val WEATHER_INDEX = 6
         const val EARTH_INDEX = 7
         const val ORBIT_INDEX = 8
+        const val SWARM_INDEX = 9
 
         /** Layouts für den Stil „Bento“, dieselben wie BENTO_LAYOUTS in script.js. Der erste Eintrag ist der Standard. */
         val BENTO_LAYOUTS = listOf(
@@ -467,6 +487,13 @@ class DisplaySettings(private val context: Context) {
         val PLANET_FOCUS = listOf("earth" to R.string.earth, "rotate" to R.string.rotating, "sun" to R.string.sun, "mercury" to R.string.mercury, "venus" to R.string.venus,
             "moon" to R.string.moon, "mars" to R.string.mars, "jupiter" to R.string.jupiter, "saturn" to R.string.saturn, "uranus" to R.string.uranus, "neptune" to R.string.neptune, "pluto" to R.string.pluto)
         val PLANET_MOTION = listOf("charging" to R.string.motion_charging, "always" to R.string.always, "off" to R.string.off)
+
+        /** Auswahl für den Stil „Schwarm“, Schlüssel wie in src/swarm/. Der erste Eintrag ist der Standard. */
+        val SWARM_KINDS = listOf("birds" to R.string.swarm_birds, "fish" to R.string.swarm_fish, "fireflies" to R.string.swarm_fireflies)
+        /** Leuchtkäfer sieht man nur, wenn es dunkel wird. */
+        fun swarmLights(kind: String) = listOf("auto" to R.string.light_auto) +
+            if (kind == "fireflies") listOf("evening" to R.string.light_evening, "dusk" to R.string.light_dusk, "night" to R.string.light_night)
+            else listOf("morning" to R.string.light_morning, "noon" to R.string.light_noon, "evening" to R.string.light_evening, "night" to R.string.light_night)
 
         /** Gleiche Reihenfolge und Farben wie in script.js. */
         val PALETTES = listOf(

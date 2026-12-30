@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Zwerm:** Een nieuwe klokstijl toont de zwerm die je kiest: vogels in de lucht, vissen in het
+  diepe blauw of vuurvliegjes in een nachtelijk bos. Tik erop en de dieren schieten weg, of er loopt
+  een lichtgolf door het bos.
+- **Instellingen voor ‘Zwerm’:** Welke zwerm je ziet en of het licht het tijdstip volgt, kies je
+  onder ‘Klokstijlen › Zwerm’ (vereist de app-update).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

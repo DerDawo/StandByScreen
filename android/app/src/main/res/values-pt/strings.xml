@@ -69,6 +69,7 @@
     <string name="style_sky">Céu</string>
     <string name="style_bodies">Corpos celestes</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">Bando</string>
     <string name="in_focus">Em foco</string>
     <string name="a11y_active">%1$s, ligado</string>
     <string name="a11y_inactive">%1$s, desligado</string>
@@ -127,6 +128,19 @@
     <string name="space_flight">Voo pelo espaço</string>
     <string name="planet_names">Nomes dos planetas</string>
     <string name="orbit_note">No standby, gire o sistema solar no centro com um dedo e dê zoom com dois. Toque em um planeta para voar até ele. Depois de um tempo, volta ao que você escolheu em “Em foco”. Para trocar de relógio, deslize na borda esquerda ou direita.</string>
+    <string name="swarm_kind">Qual bando</string>
+    <string name="swarm_birds">Pássaros</string>
+    <string name="swarm_fish">Peixes</string>
+    <string name="swarm_fireflies">Vaga-lumes</string>
+    <string name="light">Luz</string>
+    <string name="light_auto">Conforme a hora</string>
+    <string name="light_morning">Manhã</string>
+    <string name="light_noon">Meio-dia</string>
+    <string name="light_evening">Fim de tarde</string>
+    <string name="light_dusk">Crepúsculo</string>
+    <string name="light_night">Noite</string>
+    <string name="swarm_note">No standby, toque nos animais e eles se afastam.</string>
+    <string name="swarm_note_fireflies">No standby, toque na floresta para lançar uma onda de luz. Vaga-lumes só aparecem com pouca luz, por isso fica escuro também de dia.</string>
     <string name="orbit_realistic_note">“Realista” funciona em tempo real: os planetas estão onde realmente se encontram agora e giram tão rápido quanto na realidade. Só dá para notar depois de horas ou dias. Distâncias e tamanhos são reduzidos, e as estrelas passam mais rápido.</string>
     <string name="orbit_weather_note">Mostra a temperatura e o tempo no canto superior esquerdo. Para isso, o Lumo precisa da sua localização aproximada. Os dados vêm do Open-Meteo.</string>
     <string name="appearance_reset">Redefinir aparência</string>
@@ -237,6 +251,7 @@
     <string name="star_map">Mapa estelar e foto da Lua</string>
     <string name="planet_images">Imagens dos planetas</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0, adaptado) · NASA · USGS</string>
+    <string name="tree_models">Modelos de árvores</string>
     <string name="author">Autor</string>
     <string name="language">Idioma</string>
     <string name="language_name">Português</string>

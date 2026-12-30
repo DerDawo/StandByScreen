@@ -69,6 +69,7 @@
     <string name="style_sky">Cielo</string>
     <string name="style_bodies">Cuerpos celestes</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">Bandada</string>
     <string name="in_focus">Enfocado</string>
     <string name="a11y_active">%1$s, activado</string>
     <string name="a11y_inactive">%1$s, desactivado</string>
@@ -127,6 +128,19 @@
     <string name="space_flight">Vuelo espacial</string>
     <string name="planet_names">Nombres de los planetas</string>
     <string name="orbit_note">En standby, gira el sistema solar del centro con un dedo y haz zoom con dos. Toca un planeta para volar hasta él. Al cabo de un rato vuelve a lo que elegiste en «Enfocado». Para cambiar de reloj, desliza en el borde izquierdo o derecho.</string>
+    <string name="swarm_kind">Qué grupo</string>
+    <string name="swarm_birds">Pájaros</string>
+    <string name="swarm_fish">Peces</string>
+    <string name="swarm_fireflies">Luciérnagas</string>
+    <string name="light">Luz</string>
+    <string name="light_auto">Según la hora</string>
+    <string name="light_morning">Mañana</string>
+    <string name="light_noon">Mediodía</string>
+    <string name="light_evening">Tarde</string>
+    <string name="light_dusk">Crepúsculo</string>
+    <string name="light_night">Noche</string>
+    <string name="swarm_note">En standby, toca los animales y se apartarán.</string>
+    <string name="swarm_note_fireflies">En standby, toca el bosque para lanzar una onda de luz. Las luciérnagas solo se ven con poca luz, por eso también de día está en penumbra.</string>
     <string name="orbit_realistic_note">«Realista» va en tiempo real: los planetas están donde se encuentran ahora mismo y giran tan rápido como en la realidad. Solo se nota al cabo de horas o días. Las distancias y los tamaños están reducidos y las estrellas pasan más rápido.</string>
     <string name="orbit_weather_note">Muestra arriba a la izquierda la temperatura y el tiempo. Para ello, Lumo necesita tu ubicación aproximada. Los datos meteorológicos son de Open-Meteo.</string>
     <string name="appearance_reset">Restablecer aspecto</string>
@@ -237,6 +251,7 @@
     <string name="star_map">Mapa estelar y foto de la Luna</string>
     <string name="planet_images">Imágenes de planetas</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0, adaptado) · NASA · USGS</string>
+    <string name="tree_models">Modelos de árboles</string>
     <string name="author">Autor</string>
     <string name="language">Idioma</string>
     <string name="language_name">Español</string>

@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **群游：** 新的时钟样式，可选择天空中的飞鸟、深蓝海水中的鱼群或夜晚森林里的萤火虫。点按时，动物会四散躲开，或有一圈光波掠过森林。
+- **“群游”设置：** 在“时钟样式 › 群游”中选择显示哪种群体，以及光线是否随时间变化（需要更新应用）。
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

@@ -45,6 +45,7 @@ class SettingsActivity : Activity() {
         const val PAGE_ORBIT = "orbit"
         const val PAGE_ORBIT_FOCUS = "orbit_focus"
         const val PAGE_ORBIT_INFO = "orbit_info"
+        const val PAGE_SWARM = "swarm"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
@@ -176,6 +177,7 @@ class SettingsActivity : Activity() {
         PAGE_WORLDMAP -> getString(R.string.style_worldmap)
         PAGE_EARTH -> getString(R.string.style_bodies)
         PAGE_ORBIT -> getString(R.string.style_orbit)
+        PAGE_SWARM -> getString(R.string.style_swarm)
         PAGE_EARTH_FOCUS, PAGE_ORBIT_FOCUS -> getString(R.string.in_focus)
         PAGE_ORBIT_INFO -> getString(R.string.planet_info)
         PAGE_COLORS -> getString(R.string.colors)
@@ -199,6 +201,7 @@ class SettingsActivity : Activity() {
             PAGE_EARTH -> buildEarth()
             PAGE_EARTH_FOCUS -> buildEarthFocus()
             PAGE_ORBIT -> buildOrbit()
+            PAGE_SWARM -> buildSwarm()
             PAGE_ORBIT_FOCUS -> buildOrbitFocus()
             PAGE_ORBIT_INFO -> buildOrbitInfo()
             PAGE_COLORS -> buildColors()
@@ -273,6 +276,7 @@ class SettingsActivity : Activity() {
                         DisplaySettings.WEATHER_INDEX -> R.drawable.ic_weather_preview
                         DisplaySettings.EARTH_INDEX -> R.drawable.ic_earth_preview
                         DisplaySettings.ORBIT_INDEX -> R.drawable.ic_orbit_preview
+                        DisplaySettings.SWARM_INDEX -> R.drawable.ic_swarm_preview
                         else -> R.drawable.ic_analog_preview
                     }
                 )
@@ -309,6 +313,8 @@ class SettingsActivity : Activity() {
                 }) { open(PAGE_EARTH) })
             addView(ui.navRow(R.drawable.ic_orbit, getString(R.string.style_orbit),
                 orbitLabel(DisplaySettings.ORBIT_VIEWS, clock.orbitView) + " · " + getString(if (orbitWeatherOn()) R.string.with_weather else R.string.without_weather)) { open(PAGE_ORBIT) })
+            addView(ui.navRow(R.drawable.ic_swarm, getString(R.string.style_swarm),
+                orbitLabel(DisplaySettings.SWARM_KINDS, clock.swarmKind) + " · " + orbitLabel(DisplaySettings.swarmLights(clock.swarmKind), clock.swarmLight)) { open(PAGE_SWARM) })
         }
     }
 
@@ -468,6 +474,22 @@ class SettingsActivity : Activity() {
         }) }
         note(getString(R.string.orbit_weather_note))
         add(ui.textButton(getString(R.string.appearance_reset)) { clock.resetOrbit(); build() }, resetLp())
+    }
+
+    /** Schwarm: welche Tiere zu sehen sind und in welchem Licht. */
+    private fun buildSwarm() {
+        group(getString(R.string.swarm_kind)) {
+            DisplaySettings.SWARM_KINDS.forEach { (key, label) ->
+                addView(ui.choiceRow(getString(label), ui.radio(key == clock.swarmKind)) { clock.swarmKind = key; build() })
+            }
+        }
+        val lights = DisplaySettings.swarmLights(clock.swarmKind)
+        group(getString(R.string.appearance)) {
+            addView(ui.row(getString(R.string.light), orbitLabel(lights, clock.swarmLight), iconRes = R.drawable.ic_lightbulb, trailingIcon = R.drawable.ic_chevron) {
+                ui.choose(getString(R.string.light), texts(lights), clock.swarmLight) { clock.swarmLight = it; build() }
+            })
+        }
+        note(getString(if (clock.swarmKind == "fireflies") R.string.swarm_note_fireflies else R.string.swarm_note))
     }
 
     /** Orbit › Infos zum Planeten: was beim Antippen eines Planeten erscheint. */
@@ -916,6 +938,7 @@ class SettingsActivity : Activity() {
             link(R.drawable.ic_globe, getString(R.string.map_data), getString(R.string.map_data_source), "https://www.naturalearthdata.com/")
             link(R.drawable.ic_moon, getString(R.string.star_map), "d3-celestial © Olaf Frohn (BSD) · NASA", "https://github.com/ofrohn/d3-celestial")
             link(R.drawable.ic_orbit, getString(R.string.planet_images), getString(R.string.planet_images_source), "https://www.solarsystemscope.com/textures/")
+            link(R.drawable.ic_swarm, getString(R.string.tree_models), "ez-tree © Daniel Greenheck (MIT)", "https://github.com/dgreenheck/ez-tree")
             link(R.drawable.ic_person, getString(R.string.author), "DerDawo · GitHub", "https://github.com/DerDawo/")
         }
         group(getString(R.string.language)) {

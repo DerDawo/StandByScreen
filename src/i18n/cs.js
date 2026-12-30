@@ -20,6 +20,7 @@ export default {
     style6: "Obloha",
     style7: "Vesmírná tělesa",
     style8: "Orbit",
+    style9: "Hejno",
 
     boxClock: "Hodiny",
     boxCalendar: "Kalendář",

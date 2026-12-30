@@ -20,6 +20,7 @@ export default {
     style6: "आसमान",
     style7: "खगोलीय पिंड",
     style8: "Orbit",
+    style9: "झुंड",
 
     boxClock: "घड़ी",
     boxCalendar: "कैलेंडर",

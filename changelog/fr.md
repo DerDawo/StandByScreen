@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Nuée :** Un nouveau style d’horloge montre la nuée de votre choix : des oiseaux dans le ciel,
+  des poissons dans le grand bleu ou des lucioles dans une forêt la nuit. Touchez l’écran et les
+  animaux s’écartent, ou une vague de lumière traverse la forêt.
+- **Réglages de « Nuée » :** Choisissez la nuée affichée et si la lumière suit l’heure dans « Styles
+  d’horloge › Nuée » (nécessite la mise à jour de l’app).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

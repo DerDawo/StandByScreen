@@ -69,6 +69,7 @@
     <string name="style_sky">Cielo</string>
     <string name="style_bodies">Corpi celesti</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">Stormo</string>
     <string name="in_focus">In primo piano</string>
     <string name="a11y_active">%1$s, attivo</string>
     <string name="a11y_inactive">%1$s, non attivo</string>
@@ -127,6 +128,19 @@
     <string name="space_flight">Volo nello spazio</string>
     <string name="planet_names">Nomi dei pianeti</string>
     <string name="orbit_note">In standby, ruota il sistema solare al centro con un dito e fai zoom con due. Tocca un pianeta per volarci. Dopo un po’ si torna a ciò che hai scelto in «In primo piano». Per cambiare orologio, scorri sul bordo sinistro o destro.</string>
+    <string name="swarm_kind">Quale gruppo</string>
+    <string name="swarm_birds">Uccelli</string>
+    <string name="swarm_fish">Pesci</string>
+    <string name="swarm_fireflies">Lucciole</string>
+    <string name="light">Luce</string>
+    <string name="light_auto">In base all’ora</string>
+    <string name="light_morning">Mattina</string>
+    <string name="light_noon">Mezzogiorno</string>
+    <string name="light_evening">Sera</string>
+    <string name="light_dusk">Crepuscolo</string>
+    <string name="light_night">Notte</string>
+    <string name="swarm_note">Tocca gli animali in standby e si scansano.</string>
+    <string name="swarm_note_fireflies">Tocca il bosco in standby per far partire un’onda di luce. Le lucciole si vedono solo con poca luce, perciò resta in penombra anche di giorno.</string>
     <string name="orbit_realistic_note">«Realistico» va in tempo reale: i pianeti sono dove si trovano davvero in questo momento e ruotano alla velocità reale. Si nota solo dopo ore o giorni. Distanze e dimensioni sono ridotte e le stelle scorrono più veloci.</string>
     <string name="orbit_weather_note">Mostra temperatura e meteo in alto a sinistra. Per questo Lumo ha bisogno della tua posizione approssimativa. I dati meteo sono di Open-Meteo.</string>
     <string name="appearance_reset">Ripristina aspetto</string>
@@ -237,6 +251,7 @@
     <string name="star_map">Mappa stellare e foto della Luna</string>
     <string name="planet_images">Immagini dei pianeti</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0, adattato) · NASA · USGS</string>
+    <string name="tree_models">Modelli degli alberi</string>
     <string name="author">Autore</string>
     <string name="language">Lingua</string>
     <string name="language_name">Italiano</string>

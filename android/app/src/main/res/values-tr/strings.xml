@@ -69,6 +69,7 @@
     <string name="style_sky">Gökyüzü</string>
     <string name="style_bodies">Gök cisimleri</string>
     <string name="style_orbit">Orbit</string>
+    <string name="style_swarm">Sürü</string>
     <string name="in_focus">Odakta</string>
     <string name="a11y_active">%1$s, açık</string>
     <string name="a11y_inactive">%1$s, kapalı</string>
@@ -127,6 +128,19 @@
     <string name="space_flight">Uzayda uçuş</string>
     <string name="planet_names">Gezegen adları</string>
     <string name="orbit_note">Standby’da ortadaki Güneş Sistemi’ni bir parmakla döndürür, iki parmakla yakınlaştırırsınız. Bir gezegene dokunursanız oraya uçarsınız. Bir süre sonra “Odakta” bölümünde seçtiğinize geri döner. Saati değiştirmek için sol veya sağ kenarda kaydırın.</string>
+    <string name="swarm_kind">Hangi sürü</string>
+    <string name="swarm_birds">Kuşlar</string>
+    <string name="swarm_fish">Balıklar</string>
+    <string name="swarm_fireflies">Ateş böcekleri</string>
+    <string name="light">Işık</string>
+    <string name="light_auto">Saate göre</string>
+    <string name="light_morning">Sabah</string>
+    <string name="light_noon">Öğle</string>
+    <string name="light_evening">Akşam</string>
+    <string name="light_dusk">Alacakaranlık</string>
+    <string name="light_night">Gece</string>
+    <string name="swarm_note">Standby’da hayvanlara dokunursanız kaçışırlar.</string>
+    <string name="swarm_note_fireflies">Standby’da ormana dokunun, bir ışık dalgası yayılsın. Ateş böcekleri yalnızca az ışıkta görünür, bu yüzden gündüz de loş kalır.</string>
     <string name="orbit_realistic_note">“Gerçekçi” gerçek zamanlı çalışır: Gezegenler şu anda gerçekten bulundukları yerdedir ve gerçekteki hızlarıyla döner. Bu ancak saatler veya günler sonra fark edilir. Uzaklıklar ve boyutlar küçültülmüştür, yıldızlar daha hızlı geçer.</string>
     <string name="orbit_weather_note">Sol üstte sıcaklığı ve havayı gösterir. Bunun için Lumo’nun yaklaşık konumunuza ihtiyacı var. Veriler Open-Meteo’dan gelir.</string>
     <string name="appearance_reset">Görünüşü sıfırla</string>
@@ -237,6 +251,7 @@
     <string name="star_map">Yıldız haritası ve Ay fotoğrafı</string>
     <string name="planet_images">Gezegen görüntüleri</string>
     <string name="planet_images_source">Solar System Scope (CC BY 4.0, uyarlandı) · NASA · USGS</string>
+    <string name="tree_models">Ağaç modelleri</string>
     <string name="author">Geliştirici</string>
     <string name="language">Dil</string>
     <string name="language_name">Türkçe</string>

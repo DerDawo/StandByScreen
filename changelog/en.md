@@ -4,6 +4,17 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### New
+- **Swarm:** A new clock style shows the swarm you pick: birds in the sky, fish in the deep blue or
+  fireflies in a forest at night. Tap it and the animals dart away, or a wave of light runs through
+  the forest.
+- **Settings for “Swarm”:** Choose which swarm you see and whether the light follows the time of day
+  under “Clock styles › Swarm” (needs the app update).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*

@@ -20,6 +20,7 @@ export default {
     style6: "Cielo",
     style7: "Corpi celesti",
     style8: "Orbit",
+    style9: "Stormo",
 
     boxClock: "Orologio",
     boxCalendar: "Calendario",

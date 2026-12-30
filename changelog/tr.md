@@ -4,6 +4,17 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Sürü:** Yeni saat stili seçtiğiniz sürüyü gösterir: gökyüzünde kuşlar, derin mavide balıklar
+  veya gece ormanında ateş böcekleri. Dokunduğunuzda hayvanlar kaçışır ya da ormanda bir ışık
+  dalgası yayılır.
+- **“Sürü” ayarları:** Hangi sürünün görüneceğini ve ışığın saate uyup uymayacağını “Saat stilleri ›
+  Sürü” altında seçin (uygulama güncellemesi gerekir).
+
+---
+
 ## Build 321
 
 *2026-12-30 · 1.0.0-dev.321*
