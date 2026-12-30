@@ -301,9 +301,10 @@
     <string name="speed_slow">Slow</string>
     <string name="speed_realistic">Realistic</string>
     <string name="planet_info">Planet info</string>
-    <string name="info_name">Name only</string>
-    <string name="info_orbit">Name and orbit time</string>
-    <string name="info_all">Name, orbit, day and speed</string>
+    <string name="planet_info_note">Appear below the name when you tap a planet.</string>
+    <string name="info_year">Orbit time</string>
+    <string name="info_day">Length of a day</string>
+    <string name="info_speed">Speed around the Sun</string>
     <string name="trail_planets">Planets</string>
     <string name="trail_clock">Clock colors</string>
     <string name="motion_charging">Only when charging</string>

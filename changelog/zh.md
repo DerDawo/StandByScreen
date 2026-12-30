@@ -4,6 +4,14 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** 行星信息现在可以逐项勾选：公转周期、一天的长度和绕太阳的速度（需更新应用）。
+- **Orbit:** 日期现在位于左下角。正在播放的音乐显示在右下角，只有标题和艺人，没有封面和按钮。
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

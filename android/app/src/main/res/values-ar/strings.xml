@@ -318,9 +318,10 @@
     <string name="speed_slow">بطيء</string>
     <string name="speed_realistic">واقعي</string>
     <string name="planet_info">معلومات الكوكب</string>
-    <string name="info_name">الاسم فقط</string>
-    <string name="info_orbit">الاسم ومدة الدورة</string>
-    <string name="info_all">الاسم والدورة واليوم والسرعة</string>
+    <string name="planet_info_note">تظهر تحت الاسم عند النقر على كوكب.</string>
+    <string name="info_year">مدة الدورة</string>
+    <string name="info_day">طول اليوم</string>
+    <string name="info_speed">السرعة حول الشمس</string>
     <string name="trail_planets">الكواكب</string>
     <string name="trail_clock">ألوان الساعة</string>
     <string name="motion_charging">عند الشحن فقط</string>

@@ -19,7 +19,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.CheckBox
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -238,15 +237,7 @@ class SettingsActivity : Activity() {
         isClickable = true
         isFocusable = true
         contentDescription = if (on) getString(R.string.a11y_active, name) else if (single) name else getString(R.string.a11y_inactive, name)
-        if (single) addView(ui.radio(on)) else addView(CheckBox(this@SettingsActivity).apply {
-            isChecked = on
-            isClickable = false
-            isFocusable = false
-            buttonTintList = android.content.res.ColorStateList(
-                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(Ui.ACCENT_TEXT, Ui.TEXT_DIM)
-            )
-        })
+        if (single) addView(ui.radio(on)) else addView(ui.checkBox(on))
         val faded = single && !on
         addView(ui.text(name, 15f, if (single && on) Ui.ACCENT_TEXT else if (faded) Ui.TEXT_DIM else Ui.TEXT, bold = single && on).apply { if (faded) alpha = .7f },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ui.dp(8) })
@@ -460,10 +451,25 @@ class SettingsActivity : Activity() {
             addView(ui.row(getString(R.string.planet_names), onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose(getString(R.string.planet_names), ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
             })
-            addView(choice(getString(R.string.planet_info), R.drawable.ic_info, DisplaySettings.ORBIT_INFO, clock.orbitInfo) { clock.orbitInfo = it })
         }
         if (clock.orbitSpeed == "realistic") note(getString(R.string.orbit_realistic_note))
         note(getString(R.string.orbit_note))
+        group(getString(R.string.planet_info)) {
+            DisplaySettings.ORBIT_INFO.forEach { (key, label) ->
+                val name = getString(label)
+                val box = ui.checkBox(key in clock.orbitInfo)
+                lateinit var row: View
+                fun describe() { row.contentDescription = getString(if (box.isChecked) R.string.a11y_active else R.string.a11y_inactive, name) }
+                row = ui.choiceRow(name, box) {
+                    box.isChecked = !box.isChecked
+                    clock.orbitInfo = if (box.isChecked) clock.orbitInfo + key else clock.orbitInfo - key
+                    describe()
+                }
+                describe()
+                addView(row)
+            }
+        }
+        note(getString(R.string.planet_info_note))
         group(getString(R.string.weather)) { addView(ui.row(getString(R.string.show_weather), onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose(getString(R.string.show_weather), ON_OFF, orbitWeatherOn()) { on ->
                 prefs.orbitWeatherEnabled = on

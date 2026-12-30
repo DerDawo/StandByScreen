@@ -298,9 +298,10 @@
     <string name="speed_slow">Yavaş</string>
     <string name="speed_realistic">Gerçekçi</string>
     <string name="planet_info">Gezegen bilgisi</string>
-    <string name="info_name">Yalnızca ad</string>
-    <string name="info_orbit">Ad ve tur süresi</string>
-    <string name="info_all">Ad, tur, gün ve hız</string>
+    <string name="planet_info_note">Bir gezegene dokunduğunuzda adının altında görünür.</string>
+    <string name="info_year">Tur süresi</string>
+    <string name="info_day">Gün uzunluğu</string>
+    <string name="info_speed">Güneş çevresindeki hız</string>
     <string name="trail_planets">Gezegenler</string>
     <string name="trail_clock">Saat renkleri</string>
     <string name="motion_charging">Yalnızca şarj olurken</string>

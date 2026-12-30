@@ -4,6 +4,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** Je vinkt de info over de planeet nu los aan: omlooptijd, lengte van een dag en
+  snelheid rond de zon (met de app-update).
+- **Orbit:** De datum staat nu linksonder. Muziek die speelt staat rechtsonder met alleen titel en
+  artiest, zonder hoes en knoppen.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

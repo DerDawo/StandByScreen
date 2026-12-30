@@ -4,6 +4,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** Informace o planetě teď zaškrtáváte jednotlivě: dobu oběhu, délku dne a rychlost
+  kolem Slunce (s aktualizací aplikace).
+- **Orbit:** Datum je teď vlevo dole. Přehrávaná hudba se zobrazuje vpravo dole jen jako název a
+  interpret, bez obalu a tlačítek.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

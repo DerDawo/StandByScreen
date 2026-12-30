@@ -4,6 +4,16 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** Les infos sur la planète se cochent maintenant une par une : durée de l’orbite, durée
+  du jour et vitesse autour du Soleil (avec la mise à jour de l’app).
+- **Orbit:** La date est maintenant en bas à gauche. La musique en cours s’affiche en bas à droite
+  avec seulement le titre et l’artiste, sans pochette ni boutons.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*

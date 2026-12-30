@@ -4,6 +4,16 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### Improved
+- **Orbit:** You now tick the planet info items one by one: orbit time, length of a day and speed
+  around the Sun (with the app update).
+- **Orbit:** The date is now at the bottom left. Music that is playing appears at the bottom right
+  as just title and artist, without cover and buttons.
+
+---
+
 ## Build 307
 
 *2026-12-30 · 1.0.0-dev.307*
