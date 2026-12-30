@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Sürü:** Işık artık güneşin gerçek konumunu izliyor: gece, şafak, sabah, öğle, ikindi,
+  alacakaranlık, akşam. “Işık” ayarı kaldırıldı.
+- **Sürü:** Ay gerçek evresiyle ve yalnızca gökyüzündeyken görünür.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

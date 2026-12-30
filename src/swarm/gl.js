@@ -102,6 +102,24 @@ export function instances(gl, max, first, sizes) {
     };
 }
 
+/** Bild als Textur laden, unten im Bild ist unten in der Textur */
+export async function loadTexture(gl, url) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { tex };
+}
+export const loadMoon = gl => loadTexture(gl, new URL("../sky/moon.jpg", import.meta.url).href);
+
 /** Kachelbares Rauschen: r = weiche Höhe, g und b = Neigung, a = helles Netz wie Licht unter Wasser */
 export function noise(gl) {
     const N = 256;

@@ -142,15 +142,9 @@
     <string name="swarm_birds">Ptaki</string>
     <string name="swarm_fish">Ryby</string>
     <string name="swarm_fireflies">Świetliki</string>
-    <string name="light">Światło</string>
-    <string name="light_auto">Według pory dnia</string>
-    <string name="light_morning">Rano</string>
-    <string name="light_noon">Południe</string>
-    <string name="light_evening">Wieczór</string>
-    <string name="light_dusk">Zmierzch</string>
-    <string name="light_night">Noc</string>
     <string name="swarm_note">Gdy w standby dotkniesz zwierząt, uciekną na boki.</string>
-    <string name="swarm_note_fireflies">Dotknij lasu w standby, a przebiegnie fala światła. Świetliki widać tylko przy słabym świetle, dlatego także w dzień jest półmrok.</string>
+    <string name="swarm_note_fireflies">Dotknij lasu w standby, a przebiegnie fala światła.</string>
+    <string name="swarm_light_note">Światło podąża za rzeczywistym położeniem słońca, od świtu do nocy. Księżyc pokazuje swoją prawdziwą fazę i widać go tylko, gdy jest na niebie.</string>
     <string name="orbit_realistic_note">„Realistyczny” działa w czasie rzeczywistym: planety są tam, gdzie naprawdę teraz się znajdują, i obracają się tak szybko jak w rzeczywistości. Widać to dopiero po godzinach lub dniach. Odległości i rozmiary są zmniejszone, a gwiazdy przesuwają się szybciej.</string>
     <string name="orbit_weather_note">Pokazuje temperaturę i pogodę w lewym górnym rogu. Lumo potrzebuje do tego Twojej przybliżonej lokalizacji. Dane pochodzą z Open-Meteo.</string>
     <string name="appearance_reset">Przywróć domyślny wygląd</string>

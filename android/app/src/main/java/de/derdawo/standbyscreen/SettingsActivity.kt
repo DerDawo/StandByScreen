@@ -314,7 +314,7 @@ class SettingsActivity : Activity() {
             addView(ui.navRow(R.drawable.ic_orbit, getString(R.string.style_orbit),
                 orbitLabel(DisplaySettings.ORBIT_VIEWS, clock.orbitView) + " · " + getString(if (orbitWeatherOn()) R.string.with_weather else R.string.without_weather)) { open(PAGE_ORBIT) })
             addView(ui.navRow(R.drawable.ic_swarm, getString(R.string.style_swarm),
-                orbitLabel(DisplaySettings.SWARM_KINDS, clock.swarmKind) + " · " + orbitLabel(DisplaySettings.swarmLights(clock.swarmKind), clock.swarmLight)) { open(PAGE_SWARM) })
+                orbitLabel(DisplaySettings.SWARM_KINDS, clock.swarmKind)) { open(PAGE_SWARM) })
         }
     }
 
@@ -476,20 +476,15 @@ class SettingsActivity : Activity() {
         add(ui.textButton(getString(R.string.appearance_reset)) { clock.resetOrbit(); build() }, resetLp())
     }
 
-    /** Schwarm: welche Tiere zu sehen sind und in welchem Licht. */
+    /** Schwarm: welche Tiere zu sehen sind. Das Licht richtet sich nach dem Sonnenstand. */
     private fun buildSwarm() {
         group(getString(R.string.swarm_kind)) {
             DisplaySettings.SWARM_KINDS.forEach { (key, label) ->
                 addView(ui.choiceRow(getString(label), ui.radio(key == clock.swarmKind)) { clock.swarmKind = key; build() })
             }
         }
-        val lights = DisplaySettings.swarmLights(clock.swarmKind)
-        group(getString(R.string.appearance)) {
-            addView(ui.row(getString(R.string.light), orbitLabel(lights, clock.swarmLight), iconRes = R.drawable.ic_lightbulb, trailingIcon = R.drawable.ic_chevron) {
-                ui.choose(getString(R.string.light), texts(lights), clock.swarmLight) { clock.swarmLight = it; build() }
-            })
-        }
         note(getString(if (clock.swarmKind == "fireflies") R.string.swarm_note_fireflies else R.string.swarm_note))
+        note(getString(R.string.swarm_light_note))
     }
 
     /** Orbit › Infos zum Planeten: was beim Antippen eines Planeten erscheint. */

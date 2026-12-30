@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Zwerm:** Het licht volgt nu de echte stand van de zon: nacht, ochtendschemering, ochtend,
+  middag, late middag, avondschemering, avond. De instelling ‘Licht’ vervalt.
+- **Zwerm:** De maan toont zijn echte fase en is er alleen als hij aan de hemel staat.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

@@ -132,15 +132,9 @@
     <string name="swarm_birds">पक्षी</string>
     <string name="swarm_fish">मछलियाँ</string>
     <string name="swarm_fireflies">जुगनू</string>
-    <string name="light">रोशनी</string>
-    <string name="light_auto">समय के अनुसार</string>
-    <string name="light_morning">सुबह</string>
-    <string name="light_noon">दोपहर</string>
-    <string name="light_evening">शाम</string>
-    <string name="light_dusk">गोधूलि</string>
-    <string name="light_night">रात</string>
     <string name="swarm_note">स्टैंडबाय में जीवों पर टैप करें, वे दूर भाग जाएँगे।</string>
-    <string name="swarm_note_fireflies">स्टैंडबाय में जंगल पर टैप करें, रोशनी की लहर दौड़ेगी। जुगनू कम रोशनी में ही दिखते हैं, इसलिए दिन में भी हल्का अँधेरा रहता है।</string>
+    <string name="swarm_note_fireflies">स्टैंडबाय में जंगल पर टैप करें, रोशनी की लहर दौड़ेगी।</string>
+    <string name="swarm_light_note">रोशनी भोर से रात तक सूर्य की असली स्थिति के अनुसार बदलती है। चाँद अपनी असली कला दिखाता है और तभी दिखता है जब वह आसमान में हो।</string>
     <string name="orbit_realistic_note">“वास्तविक” असली समय में चलता है: ग्रह वहीं दिखते हैं जहां वे अभी सच में हैं और असली गति से घूमते हैं। इसका असर घंटों या दिनों बाद ही दिखता है। दूरियां और आकार घटाए गए हैं और तारे ज़्यादा तेज़ी से गुज़रते हैं।</string>
     <string name="orbit_weather_note">ऊपर बाईं ओर तापमान और मौसम दिखाता है। इसके लिए Lumo को आपकी अनुमानित जगह चाहिए। मौसम का डेटा Open-Meteo से आता है।</string>
     <string name="appearance_reset">दिखावट रीसेट करें</string>

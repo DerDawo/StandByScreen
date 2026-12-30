@@ -127,15 +127,9 @@
     <string name="swarm_birds">새</string>
     <string name="swarm_fish">물고기</string>
     <string name="swarm_fireflies">반딧불이</string>
-    <string name="light">빛</string>
-    <string name="light_auto">시간에 따라</string>
-    <string name="light_morning">아침</string>
-    <string name="light_noon">한낮</string>
-    <string name="light_evening">저녁</string>
-    <string name="light_dusk">황혼</string>
-    <string name="light_night">밤</string>
     <string name="swarm_note">스탠바이에서 동물을 탭하면 재빨리 피합니다.</string>
-    <string name="swarm_note_fireflies">스탠바이에서 숲을 탭하면 빛의 물결이 퍼집니다. 반딧불이는 어두울 때만 보이므로 낮에도 어둑하게 유지됩니다.</string>
+    <string name="swarm_note_fireflies">스탠바이에서 숲을 탭하면 빛의 물결이 퍼집니다.</string>
+    <string name="swarm_light_note">빛은 새벽부터 밤까지 실제 태양의 위치를 따릅니다. 달은 실제 위상으로, 하늘에 떠 있을 때만 보입니다.</string>
     <string name="orbit_realistic_note">‘사실적’은 실제 시간으로 움직입니다. 행성은 지금 실제로 있는 위치에 표시되고 실제와 같은 속도로 자전합니다. 움직임은 몇 시간이나 며칠이 지나야 보입니다. 거리와 크기는 줄여서 표시하며 별은 더 빠르게 지나갑니다.</string>
     <string name="orbit_weather_note">왼쪽 위에 기온과 날씨를 표시합니다. 이를 위해 대략적인 위치가 필요합니다. 날씨 데이터는 Open-Meteo에서 제공합니다.</string>
     <string name="appearance_reset">모양 초기화</string>

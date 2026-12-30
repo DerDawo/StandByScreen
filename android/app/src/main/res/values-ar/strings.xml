@@ -152,15 +152,9 @@
     <string name="swarm_birds">طيور</string>
     <string name="swarm_fish">أسماك</string>
     <string name="swarm_fireflies">يراعات</string>
-    <string name="light">الإضاءة</string>
-    <string name="light_auto">حسب الوقت</string>
-    <string name="light_morning">الصباح</string>
-    <string name="light_noon">الظهيرة</string>
-    <string name="light_evening">المساء</string>
-    <string name="light_dusk">الغسق</string>
-    <string name="light_night">الليل</string>
     <string name="swarm_note">المس الحيوانات في وضع الاستعداد فتبتعد مسرعة.</string>
-    <string name="swarm_note_fireflies">المس الغابة في وضع الاستعداد لتنطلق موجة ضوء. لا تُرى اليراعات إلا في الضوء الخافت، لذلك تبقى الإضاءة خافتة نهارًا أيضًا.</string>
+    <string name="swarm_note_fireflies">المس الغابة في وضع الاستعداد لتنطلق موجة ضوء.</string>
+    <string name="swarm_light_note">تتبع الإضاءة الموضع الحقيقي للشمس من الفجر إلى الليل. ويظهر القمر بطوره الحقيقي وفقط حين يكون في السماء.</string>
     <string name="orbit_realistic_note">يعمل «واقعي» في الوقت الفعلي: تظهر الكواكب حيث توجد الآن فعلاً وتدور بسرعتها الحقيقية. لا يُلاحظ ذلك إلا بعد ساعات أو أيام. المسافات والأحجام مصغّرة، والنجوم تمر أسرع.</string>
     <string name="orbit_weather_note">يعرض درجة الحرارة والطقس في أعلى اليسار. لذلك يحتاج Lumo إلى موقعك التقريبي. بيانات الطقس من Open-Meteo.</string>
     <string name="appearance_reset">إعادة ضبط المظهر</string>

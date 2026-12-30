@@ -1,21 +1,25 @@
 /** Vögel: Stare ziehen als Wolke am Himmel ihre Bahnen, der Blick geht nach oben. */
 import { Flock, stage, near, random, clamp, mixAll } from "./flock.js";
-import { FULL, FILM, program, use, target, drawTo, instances, Slow } from "./gl.js";
+import { FULL, FILM, program, use, target, drawTo, instances, loadMoon, Slow } from "./gl.js";
+import { MOON, blend } from "./daylight.js";
 
 /** Der Himmel ist weich genug, um kleiner berechnet zu werden */
 const SKY_SCALE = .75;
 
 /* Farben von 0 bis 255. low, mid, high: Himmel von der dunklen zur hellen Seite, glow: Licht, bird: Vögel.
-   sun: Ort der Sonne (x in Bildbreiten, y in Bildhöhen ab der Mitte), Stärke der Scheibe und wie eng der Verlauf ist; moon: Mond und Milchstraße */
+   sun: Ort der Sonne (x in Bildbreiten, y in Bildhöhen ab der Mitte), Stärke der Scheibe und wie eng der Verlauf ist; night: wie sehr Mond und Milchstraße zu sehen sind */
 const LIGHTS = {
-    morning: { low: [44, 84, 142], mid: [122, 118, 168], high: [240, 164, 150], glow: [255, 206, 160], bird: [30, 28, 58], sun: [-.12, -.80, .2, 1.3], moon: [0] },
-    noon: { low: [22, 88, 172], mid: [56, 134, 208], high: [104, 172, 226], glow: [255, 246, 226], bird: [14, 30, 54], sun: [.36, .30, .62, 1.7], moon: [0] },
-    evening: { low: [54, 48, 104], mid: [156, 84, 118], high: [246, 156, 104], glow: [255, 196, 140], bird: [26, 15, 40], sun: [.56, -.58, .2, 1], moon: [0] },
-    night: { low: [4, 8, 20], mid: [9, 18, 40], high: [22, 38, 70], glow: [80, 100, 142], bird: [172, 190, 218], sun: [.62, -.62, 0, 1], moon: [1] },
+    night: { low: [4, 8, 20], mid: [9, 18, 40], high: [22, 38, 70], glow: [80, 100, 142], bird: [172, 190, 218], sun: [.62, -.62, 0, 1], night: [1] },
+    dawn: { low: [44, 84, 142], mid: [122, 118, 168], high: [240, 164, 150], glow: [255, 206, 160], bird: [30, 28, 58], sun: [-.12, -.80, .2, 1.3], night: [0] },
+    morning: { low: [46, 112, 184], mid: [112, 166, 212], high: [246, 220, 178], glow: [255, 234, 198], bird: [22, 32, 56], sun: [.14, -.62, .3, 1.35], night: [0] },
+    noon: { low: [22, 88, 172], mid: [56, 134, 208], high: [104, 172, 226], glow: [255, 246, 226], bird: [14, 30, 54], sun: [.36, .30, .62, 1.7], night: [0] },
+    late: { low: [44, 98, 164], mid: [118, 152, 190], high: [252, 206, 146], glow: [255, 220, 164], bird: [28, 28, 46], sun: [.44, -.26, .5, 1.3], night: [0] },
+    dusk: { low: [54, 48, 104], mid: [156, 84, 118], high: [246, 156, 104], glow: [255, 196, 140], bird: [26, 15, 40], sun: [.56, -.58, .2, 1], night: [0] },
+    evening: { low: [22, 30, 76], mid: [54, 52, 110], high: [146, 96, 126], glow: [170, 124, 140], bird: [8, 8, 24], sun: [.60, -.68, 0, 1.1], night: [.4] },
 };
 
-const SKY = FILM + `
-uniform float aspect, t, moon;
+const SKY = FILM + MOON + `
+uniform float aspect, t, night;
 uniform vec3 low, mid, high, glow;
 uniform vec4 sun;
 in vec2 uv;
@@ -43,22 +47,22 @@ void main() {
     float cloud = smoothstep(.46, .80, d) * .8, lit = clamp(.62 + (d - toSun) * 2., 0., 1.);
     c = mix(c, mix(mix(low, mid, .8), mid * .35 + glow * .72, lit), cloud);
     c += glow * sun.z * (smoothstep(.052, .044, far) + .5 * exp(-far * 11.) + .22 * exp(-far * 3.5)) * (1. - cloud * .55);
-    if (moon > .01) {
-        vec2 m = vec2(.31 * aspect, .27), v = (p - m) / .062;
-        float l = length(v), disc = smoothstep(1.03, .97, l), z = sqrt(max(0., 1. - l * l));
-        float day = smoothstep(-.12, .3, dot(vec3(v, z), normalize(vec3(-.62, -.22, .75))));
-        vec3 face = vec3(.95, .95, .90) * (.80 + .20 * smoothstep(.35, .62, fbm(v * 1.9 + 5.))) * day;
-        c += moon * vec3(.55, .66, .9) * (.20 * exp(-length(p - m) * 7.) + .10 * exp(-length(p - m) * 2.2));
-        c = mix(c, mix(c, face + c * .6, disc), moon * (1. - cloud * .6));
-        float band = exp(-pow((p.x * .55 + p.y + .05) * 3.4, 2.)) * fbm(p * 4. + 2.);
-        c += moon * band * vec3(.09, .11, .19) * (1. - cloud) * (1. - disc);
+    float disc = 0.;
+    if (night * moonUp > .01) {
+        vec2 v = (p - vec2(.31 * aspect, .27)) / .062;
+        float l = length(v), k = night * moonUp;
+        disc = smoothstep(1.03, .97, l);
+        c += k * moonLit * vec3(.55, .66, .9) * (.22 * exp(-l * .43) + .11 * exp(-l * .136));
+        c = mix(c, pow(moonFace(v), vec3(.4545)) + c, disc * min(1., k * 1.5) * (1. - cloud * .6));
     }
+    float band = exp(-pow((p.x * .55 + p.y + .05) * 3.4, 2.)) * fbm(p * 4. + 2.);
+    c += night * band * vec3(.09, .11, .19) * (1. - cloud) * (1. - disc);
     float dark = smoothstep(.22, .1, dot(low, vec3(.33)));
     if (dark > 0.) {
         vec2 z = p * 34., i = floor(z);
         float s = hash(i + 7.);
         vec2 f = fract(z) - .5 - .6 * (vec2(hash(i), hash(i + 3.)) - .5);
-        c += dark * step(.86, s) * (1. - cloud) * (.35 + .65 * hash(i + 5.)) * (.8 + .2 * sin(t * 1.3 + s * 90.))
+        c += dark * step(.86, s) * (1. - cloud) * (.35 + .65 * hash(i + 5.)) * (1. - disc) * (.8 + .2 * sin(t * 1.3 + s * 90.))
             * smoothstep(.075, .0, length(f)) * vec3(.8, .88, 1.);
     }
     o = vec4(c, 1);
@@ -104,7 +108,6 @@ void main() {
 
 export class Birds {
     static scale = 2;
-    static lights = Object.keys(LIGHTS);
     #size = null;
     slow = new Slow();
 
@@ -114,6 +117,7 @@ export class Birds {
         this.copy = program(gl, FULL, COPY);
         this.birds = program(gl, BIRD, BIRD_COLOR);
         this.empty = gl.createVertexArray();
+        this.loaded = loadMoon(gl).then(photo => { this.moonPhoto = photo; });
         this.wings = gl.createVertexArray();
         const s = this.flock = new Flock(1300, {
             speed: .62, sight: .24, gap: .115, apart: 7, align: 3, together: 3, level: .5,
@@ -129,8 +133,12 @@ export class Birds {
     }
 
     /** Ohne Übergang (now) sofort, sonst zieht step() das Licht nach und nach dorthin. */
-    light(name, now) {
-        this.goal = Object.fromEntries(Object.entries(LIGHTS[name]).map(([k, v]) => [k, k === "sun" || k === "moon" ? v : v.map(c => c / 255)]));
+    light(day, now) {
+        this.goal = blend(LIGHTS, day);
+        // Nachts sind die Vögel heller als der Himmel, sonst dunkler: rasch wechseln, sonst verschwinden sie eine Weile darin
+        this.goal.bird = LIGHTS[day.k < .5 ? day.from : day.to].bird;
+        for (const k of ["low", "mid", "high", "glow", "bird"]) this.goal[k] = this.goal[k].map(c => c / 255);
+        this.moon = day.moon;
         if (now || !this.look) this.look = { ...this.goal };
     }
 
@@ -155,7 +163,7 @@ export class Birds {
 
     draw(t) {
         const { gl, flock: s, buffer: { data, stride } } = this;
-        const moon = this.look.moon[0], values = { ...this.look, moon, t: t % 5000, aspect: stage.aspect, pixel: 2 / gl.drawingBufferHeight };
+        const values = { ...this.look, ...this.moon, moonPhoto: this.moonPhoto, night: this.look.night[0], t: t % 5000, aspect: stage.aspect, pixel: 2 / gl.drawingBufferHeight };
         gl.disable(gl.BLEND);
         gl.bindVertexArray(this.empty);
         if (this.slow.due(t)) {

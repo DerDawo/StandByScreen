@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Stormo:** La luce ora segue la posizione reale del sole: notte, alba, mattina, mezzogiorno,
+  tardo pomeriggio, crepuscolo, sera. L’impostazione “Luce” non c’è più.
+- **Stormo:** La luna mostra la sua vera fase e appare solo quando è in cielo.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

@@ -132,15 +132,9 @@
     <string name="swarm_birds">Uccelli</string>
     <string name="swarm_fish">Pesci</string>
     <string name="swarm_fireflies">Lucciole</string>
-    <string name="light">Luce</string>
-    <string name="light_auto">In base all’ora</string>
-    <string name="light_morning">Mattina</string>
-    <string name="light_noon">Mezzogiorno</string>
-    <string name="light_evening">Sera</string>
-    <string name="light_dusk">Crepuscolo</string>
-    <string name="light_night">Notte</string>
     <string name="swarm_note">Tocca gli animali in standby e si scansano.</string>
-    <string name="swarm_note_fireflies">Tocca il bosco in standby per far partire un’onda di luce. Le lucciole si vedono solo con poca luce, perciò resta in penombra anche di giorno.</string>
+    <string name="swarm_note_fireflies">Tocca il bosco in standby per far partire un’onda di luce.</string>
+    <string name="swarm_light_note">La luce segue la posizione reale del sole, dall’alba alla notte. La luna mostra la sua vera fase e appare solo quando è in cielo.</string>
     <string name="orbit_realistic_note">«Realistico» va in tempo reale: i pianeti sono dove si trovano davvero in questo momento e ruotano alla velocità reale. Si nota solo dopo ore o giorni. Distanze e dimensioni sono ridotte e le stelle scorrono più veloci.</string>
     <string name="orbit_weather_note">Mostra temperatura e meteo in alto a sinistra. Per questo Lumo ha bisogno della tua posizione approssimativa. I dati meteo sono di Open-Meteo.</string>
     <string name="appearance_reset">Ripristina aspetto</string>

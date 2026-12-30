@@ -4,6 +4,15 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### Improved
+- **Swarm:** The light now follows the real position of the sun: night, dawn, morning, midday, late
+  afternoon, dusk, evening. The “Light” setting is gone.
+- **Swarm:** The moon shows its true phase and only appears when it is up.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

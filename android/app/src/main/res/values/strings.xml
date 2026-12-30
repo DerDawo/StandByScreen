@@ -135,15 +135,9 @@
     <string name="swarm_birds">Birds</string>
     <string name="swarm_fish">Fish</string>
     <string name="swarm_fireflies">Fireflies</string>
-    <string name="light">Light</string>
-    <string name="light_auto">By time of day</string>
-    <string name="light_morning">Morning</string>
-    <string name="light_noon">Midday</string>
-    <string name="light_evening">Evening</string>
-    <string name="light_dusk">Dusk</string>
-    <string name="light_night">Night</string>
     <string name="swarm_note">Tap the animals in standby and they dart away.</string>
-    <string name="swarm_note_fireflies">Tap in standby to send a wave of light through the forest. Fireflies only show in low light, so it stays dim during the day too.</string>
+    <string name="swarm_note_fireflies">Tap in standby to send a wave of light through the forest.</string>
+    <string name="swarm_light_note">The light follows the real position of the sun, from dawn to night. The moon shows its true phase and only appears when it is up.</string>
     <string name="orbit_realistic_note">“Realistic” runs in real time: the planets are where they really are right now and spin as fast as in reality. You only notice it after hours or days. Distances and sizes are scaled down, and the stars pass by faster.</string>
     <string name="orbit_weather_note">Shows temperature and weather at the top left. For this, Lumo needs your approximate location. Weather data comes from Open-Meteo.</string>
     <string name="appearance_reset">Reset appearance to default</string>

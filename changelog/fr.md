@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Improved
+- **Nuée :** La lumière suit désormais la position réelle du soleil : nuit, aube, matin, midi, fin
+  d’après-midi, crépuscule, soir. Le réglage « Lumière » disparaît.
+- **Nuée :** La lune montre sa vraie phase et n’apparaît que si elle est levée.
+
+---
+
 ## Build 327
 
 *2026-12-30 · 1.0.0-dev.327*

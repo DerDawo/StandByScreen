@@ -132,15 +132,9 @@
     <string name="swarm_birds">Kuşlar</string>
     <string name="swarm_fish">Balıklar</string>
     <string name="swarm_fireflies">Ateş böcekleri</string>
-    <string name="light">Işık</string>
-    <string name="light_auto">Saate göre</string>
-    <string name="light_morning">Sabah</string>
-    <string name="light_noon">Öğle</string>
-    <string name="light_evening">Akşam</string>
-    <string name="light_dusk">Alacakaranlık</string>
-    <string name="light_night">Gece</string>
     <string name="swarm_note">Standby’da hayvanlara dokunursanız kaçışırlar.</string>
-    <string name="swarm_note_fireflies">Standby’da ormana dokunun, bir ışık dalgası yayılsın. Ateş böcekleri yalnızca az ışıkta görünür, bu yüzden gündüz de loş kalır.</string>
+    <string name="swarm_note_fireflies">Standby’da ormana dokunun, bir ışık dalgası yayılsın.</string>
+    <string name="swarm_light_note">Işık, şafaktan geceye güneşin gerçek konumunu izler. Ay gerçek evresiyle ve yalnızca gökyüzündeyken görünür.</string>
     <string name="orbit_realistic_note">“Gerçekçi” gerçek zamanlı çalışır: Gezegenler şu anda gerçekten bulundukları yerdedir ve gerçekteki hızlarıyla döner. Bu ancak saatler veya günler sonra fark edilir. Uzaklıklar ve boyutlar küçültülmüştür, yıldızlar daha hızlı geçer.</string>
     <string name="orbit_weather_note">Sol üstte sıcaklığı ve havayı gösterir. Bunun için Lumo’nun yaklaşık konumunuza ihtiyacı var. Veriler Open-Meteo’dan gelir.</string>
     <string name="appearance_reset">Görünüşü sıfırla</string>

@@ -137,15 +137,9 @@
     <string name="swarm_birds">Ptáci</string>
     <string name="swarm_fish">Ryby</string>
     <string name="swarm_fireflies">Světlušky</string>
-    <string name="light">Světlo</string>
-    <string name="light_auto">Podle denní doby</string>
-    <string name="light_morning">Ráno</string>
-    <string name="light_noon">Poledne</string>
-    <string name="light_evening">Večer</string>
-    <string name="light_dusk">Soumrak</string>
-    <string name="light_night">Noc</string>
     <string name="swarm_note">Když ve standby na zvířata klepnete, uhnou.</string>
-    <string name="swarm_note_fireflies">Klepnutím na les ve standby spustíte vlnu světla. Světlušky jsou vidět jen v šeru, proto zůstává šero i přes den.</string>
+    <string name="swarm_note_fireflies">Klepnutím na les ve standby spustíte vlnu světla.</string>
+    <string name="swarm_light_note">Světlo se řídí skutečnou polohou slunce, od svítání do noci. Měsíc ukazuje svou skutečnou fázi a je vidět, jen když je na obloze.</string>
     <string name="orbit_realistic_note">„Realisticky“ běží v reálném čase: planety jsou tam, kde se právě skutečně nacházejí, a otáčejí se stejně rychle jako ve skutečnosti. Poznáte to až po hodinách nebo dnech. Vzdálenosti a velikosti jsou zmenšené a hvězdy míjejí rychleji.</string>
     <string name="orbit_weather_note">Vlevo nahoře zobrazuje teplotu a počasí. Lumo k tomu potřebuje vaši přibližnou polohu. Údaje pocházejí z Open-Meteo.</string>
     <string name="appearance_reset">Obnovit výchozí vzhled</string>
