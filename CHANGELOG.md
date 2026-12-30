@@ -7,7 +7,9 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
-## Nächster Build
+## Build 330
+
+*30. Dezember 2026 · Version 1.0.0-dev.330*
 
 ### Verbessert
 - **Schwarm:** Das Licht folgt jetzt dem echten Sonnenstand: Nacht, Morgendämmerung, Morgen, Mittag,

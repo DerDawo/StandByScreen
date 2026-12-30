@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **Nuée :** La lumière suit désormais la position réelle du soleil : nuit, aube, matin, midi, fin

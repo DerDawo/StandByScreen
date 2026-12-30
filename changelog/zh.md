@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **群游：** 光线现在跟随太阳的真实位置变化：夜晚、黎明、早晨、中午、午后、黄昏、傍晚。“光线”设置已移除。

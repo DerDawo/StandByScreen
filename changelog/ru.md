@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **Стая:** Свет теперь следует за реальным положением солнца: ночь, рассвет, утро, полдень,

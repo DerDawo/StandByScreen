@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **Hejno:** Světlo se teď řídí skutečnou polohou slunce: noc, svítání, ráno, poledne, pozdní

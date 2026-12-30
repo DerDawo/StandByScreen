@@ -4,7 +4,9 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **Swarm:** The light now follows the real position of the sun: night, dawn, morning, midday, late

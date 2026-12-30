@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **群れ:** 光が実際の太陽の位置に合わせて、夜、夜明け、朝、昼、午後遅く、薄暮、夕方と変わるようになりました。「光」の設定はなくなりました。

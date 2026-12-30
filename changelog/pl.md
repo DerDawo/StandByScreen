@@ -4,7 +4,9 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
-## Next build
+## Build 330
+
+*2026-12-30 · 1.0.0-dev.330*
 
 ### Improved
 - **Rój:** Światło podąża teraz za rzeczywistym położeniem słońca: noc, świt, ranek, południe, późne
