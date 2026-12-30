@@ -1,5 +1,20 @@
 /** Kleine Helfer für WebGL 2, gemeinsam für alle drei Schwärme. */
 
+/**
+ * Der Hintergrund bewegt sich so langsam, dass jedes zweite Bild genügt. Merkt sich, wann er zuletzt gezeichnet
+ * wurde; steht die Zeit (Einzelbild) oder ist die Fläche neu (reset), ist er immer fällig.
+ */
+export class Slow {
+    #at = -1;
+    reset() { this.#at = -1; }
+    due(t) {
+        const past = t - this.#at;
+        if (past > 0 && past < .025) return false;
+        this.#at = t;
+        return true;
+    }
+}
+
 /** Ein Dreieck über das ganze Bild, uv läuft von 0 bis 1 */
 export const FULL = `
 out vec2 uv;
@@ -83,7 +98,7 @@ export function instances(gl, max, first, sizes) {
     });
     return {
         data, stride,
-        upload() { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); },
+        upload(count = max) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * stride); },
     };
 }
 

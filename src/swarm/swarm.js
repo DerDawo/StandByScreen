@@ -32,7 +32,7 @@ export class SwarmScene {
     /** Startet die Grafik und lässt den Schwarm einfliegen, in kleinen Häppchen, damit nichts ruckelt. */
     async setup() {
         const { canvas } = this;
-        const gl = canvas.getContext("webgl2", { alpha: false, antialias: this.type === Sea, depth: this.type === Sea, powerPreference: "low-power" });
+        const gl = canvas.getContext("webgl2", { alpha: false, antialias: this.type === Sea, depth: this.type === Sea });
         if (!gl) throw new Error("WebGL 2 fehlt");
         const swarm = new this.type(gl);
         canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); this.swarm = null; });
@@ -71,8 +71,12 @@ export class SwarmScene {
         return [Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))];
     }
 
-    /** Das Gerät kommt nicht hinterher: weniger Pixel. */
-    slower() { this.quality = Math.max(LOWEST_QUALITY, this.quality * .8); }
+    /** Das Gerät kommt nicht hinterher: weniger Pixel. false, wenn es nicht weiter heruntergeht */
+    slower() {
+        if (this.quality <= LOWEST_QUALITY) return false;
+        this.quality = Math.max(LOWEST_QUALITY, this.quality * .8);
+        return true;
+    }
 
     /** x, y in Pixeln der Fläche: Vögel und Fische weichen aus, Leuchtkäfer schicken eine Lichtwelle los. */
     tap(x, y) {

@@ -7,6 +7,13 @@ Die Web-Versionen vor der Android-App wurden nachträglich nummeriert.
 
 ---
 
+## Nächster Build
+
+### Behoben
+- **Schwarm:** Vögel, Fische und Leuchtkäfer bewegen sich jetzt flüssig statt zu ruckeln.
+
+---
+
 ## Build 324
 
 *30. Dezember 2026 · Version 1.0.0-dev.324*

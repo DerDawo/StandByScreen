@@ -4,6 +4,13 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Fixed
+- **سرب:** تتحرك الطيور والأسماك واليراعات الآن بسلاسة دون تقطّع.
+
+---
+
 ## Build 324
 
 *2026-12-30 · 1.0.0-dev.324*

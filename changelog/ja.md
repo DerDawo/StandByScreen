@@ -4,6 +4,13 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### Fixed
+- **群れ:** 鳥、魚、ホタルがカクつかず、なめらかに動くようになりました。
+
+---
+
 ## Build 324
 
 *2026-12-30 · 1.0.0-dev.324*

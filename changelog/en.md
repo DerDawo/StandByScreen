@@ -4,6 +4,13 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 
 ---
 
+## Next build
+
+### Fixed
+- **Swarm:** Birds, fish and fireflies now move smoothly instead of stuttering.
+
+---
+
 ## Build 324
 
 *2026-12-30 · 1.0.0-dev.324*
