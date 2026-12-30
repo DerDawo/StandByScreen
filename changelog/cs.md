@@ -9,6 +9,8 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Vesmírná tělesa:** Když na tyto hodiny přejedete prstem, zobrazí se teď i název
   tělesa, například „Vesmírná tělesa · Mars“.
+- **Orbit:** „Informace o planetě“ jsou teď samostatná podnabídka v části „Vzhled“. Zapnout či
+  vypnout tam můžete i název (s aktualizací aplikace).
 
 ---
 

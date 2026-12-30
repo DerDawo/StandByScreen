@@ -9,6 +9,8 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Hemellichamen:** Als je naar deze klok veegt, zie je nu ook de naam van het
   hemellichaam, bijvoorbeeld ‘Hemellichamen · Mars’.
+- **Orbit:** ‘Info over de planeet’ is nu een eigen submenu bij ‘Uiterlijk’. Ook de naam kun je
+  daar aan- en uitzetten (met de app-update).
 
 ---
 

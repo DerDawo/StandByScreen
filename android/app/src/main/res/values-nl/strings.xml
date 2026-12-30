@@ -298,7 +298,8 @@
     <string name="speed_slow">Langzaam</string>
     <string name="speed_realistic">Realistisch</string>
     <string name="planet_info">Info over de planeet</string>
-    <string name="planet_info_note">Verschijnt onder de naam als je op een planeet tikt.</string>
+    <string name="planet_info_note">Verschijnt als je op een planeet tikt.</string>
+    <string name="info_name">Naam</string>
     <string name="info_year">Omlooptijd</string>
     <string name="info_day">Lengte van een dag</string>
     <string name="info_speed">Snelheid rond de zon</string>

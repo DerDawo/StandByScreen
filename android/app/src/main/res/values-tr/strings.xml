@@ -298,7 +298,8 @@
     <string name="speed_slow">Yavaş</string>
     <string name="speed_realistic">Gerçekçi</string>
     <string name="planet_info">Gezegen bilgisi</string>
-    <string name="planet_info_note">Bir gezegene dokunduğunuzda adının altında görünür.</string>
+    <string name="planet_info_note">Bir gezegene dokunduğunuzda görünür.</string>
+    <string name="info_name">Ad</string>
     <string name="info_year">Tur süresi</string>
     <string name="info_day">Gün uzunluğu</string>
     <string name="info_speed">Güneş çevresindeki hız</string>

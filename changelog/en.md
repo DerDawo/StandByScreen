@@ -9,6 +9,8 @@ All builds of Lumo (formerly StandByScreen), newest first. Translation of `CHANG
 ### Improved
 - **Celestial bodies:** When you swipe to this clock, its name is now shown too, for
   example “Celestial bodies · Mars”.
+- **Orbit:** “Planet info” is now its own submenu under “Appearance”. You can turn the name on and
+  off there too (with the app update).
 
 ---
 

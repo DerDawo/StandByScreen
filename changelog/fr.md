@@ -9,6 +9,8 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Corps célestes :** Quand vous balayez vers cette horloge, le nom de l’astre s’affiche
   aussi, par exemple « Corps célestes · Mars ».
+- **Orbit:** « Infos sur la planète » est maintenant un sous-menu de « Apparence ». Vous pouvez
+  aussi y activer ou désactiver le nom (avec la mise à jour de l’app).
 
 ---
 

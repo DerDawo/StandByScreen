@@ -303,7 +303,8 @@
     <string name="speed_slow">Pomalu</string>
     <string name="speed_realistic">Realisticky</string>
     <string name="planet_info">Informace o planetě</string>
-    <string name="planet_info_note">Zobrazí se pod názvem po klepnutí na planetu.</string>
+    <string name="planet_info_note">Zobrazí se po klepnutí na planetu.</string>
+    <string name="info_name">Název</string>
     <string name="info_year">Doba oběhu</string>
     <string name="info_day">Délka dne</string>
     <string name="info_speed">Rychlost kolem Slunce</string>

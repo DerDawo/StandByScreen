@@ -44,6 +44,7 @@ class SettingsActivity : Activity() {
         const val PAGE_EARTH_FOCUS = "earth_focus"
         const val PAGE_ORBIT = "orbit"
         const val PAGE_ORBIT_FOCUS = "orbit_focus"
+        const val PAGE_ORBIT_INFO = "orbit_info"
         const val PAGE_DIM = "dim"
         const val PAGE_AUTOMATIC = "automatic"
         const val PAGE_UPDATES = "updates"
@@ -176,6 +177,7 @@ class SettingsActivity : Activity() {
         PAGE_EARTH -> getString(R.string.style_bodies)
         PAGE_ORBIT -> getString(R.string.style_orbit)
         PAGE_EARTH_FOCUS, PAGE_ORBIT_FOCUS -> getString(R.string.in_focus)
+        PAGE_ORBIT_INFO -> getString(R.string.planet_info)
         PAGE_COLORS -> getString(R.string.colors)
         PAGE_DIM -> getString(R.string.dim)
         PAGE_AUTOMATIC -> getString(R.string.start_automatically)
@@ -198,6 +200,7 @@ class SettingsActivity : Activity() {
             PAGE_EARTH_FOCUS -> buildEarthFocus()
             PAGE_ORBIT -> buildOrbit()
             PAGE_ORBIT_FOCUS -> buildOrbitFocus()
+            PAGE_ORBIT_INFO -> buildOrbitInfo()
             PAGE_COLORS -> buildColors()
             PAGE_DIM -> buildDim()
             PAGE_AUTOMATIC -> buildAutomatic()
@@ -451,10 +454,25 @@ class SettingsActivity : Activity() {
             addView(ui.row(getString(R.string.planet_names), onOff(clock.orbitNames), iconRes = R.drawable.ic_text, trailingIcon = R.drawable.ic_chevron) {
                 ui.choose(getString(R.string.planet_names), ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
             })
+            val shown = DisplaySettings.ORBIT_INFO.filter { it.first in clock.orbitInfo }.joinToString(" · ") { getString(it.second) }
+            addView(ui.navRow(R.drawable.ic_info, getString(R.string.planet_info), shown.ifEmpty { getString(R.string.off) }) { open(PAGE_ORBIT_INFO) })
         }
         if (clock.orbitSpeed == "realistic") note(getString(R.string.orbit_realistic_note))
         note(getString(R.string.orbit_note))
-        group(getString(R.string.planet_info)) {
+        group(getString(R.string.weather)) { addView(ui.row(getString(R.string.show_weather), onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
+            ui.choose(getString(R.string.show_weather), ON_OFF, orbitWeatherOn()) { on ->
+                prefs.orbitWeatherEnabled = on
+                pendingLocationRequest = if (on && !hasLocation()) REQ_ORBIT_LOCATION else null
+                build()
+            }
+        }) }
+        note(getString(R.string.orbit_weather_note))
+        add(ui.textButton(getString(R.string.appearance_reset)) { clock.resetOrbit(); build() }, resetLp())
+    }
+
+    /** Orbit › Infos zum Planeten: was beim Antippen eines Planeten erscheint. */
+    private fun buildOrbitInfo() {
+        group(null) {
             DisplaySettings.ORBIT_INFO.forEach { (key, label) ->
                 val name = getString(label)
                 val box = ui.checkBox(key in clock.orbitInfo)
@@ -470,15 +488,6 @@ class SettingsActivity : Activity() {
             }
         }
         note(getString(R.string.planet_info_note))
-        group(getString(R.string.weather)) { addView(ui.row(getString(R.string.show_weather), onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
-            ui.choose(getString(R.string.show_weather), ON_OFF, orbitWeatherOn()) { on ->
-                prefs.orbitWeatherEnabled = on
-                pendingLocationRequest = if (on && !hasLocation()) REQ_ORBIT_LOCATION else null
-                build()
-            }
-        }) }
-        note(getString(R.string.orbit_weather_note))
-        add(ui.textButton(getString(R.string.appearance_reset)) { clock.resetOrbit(); build() }, resetLp())
     }
 
     /** Orbit › Im Fokus: Ziel der Kamera. „Wechsel“ ist nur bei „Rotierend“ zu sehen. */

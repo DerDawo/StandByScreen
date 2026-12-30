@@ -259,20 +259,28 @@ class DisplaySettings(private val context: Context) {
         get() = obj().optJSONObject("orbit")?.optBoolean("names", false) ?: false
         set(v) = setOrbit("names", v)
 
-    /** Was beim Planeten unter dem Namen steht, beliebig viele Schlüssel aus [ORBIT_INFO]. */
+    /** Was beim Planeten steht, beliebig viele Schlüssel aus [ORBIT_INFO]. Der Name liegt für sich in „infoName“. */
     var orbitInfo: Set<String>
         get() {
-            val o = obj().optJSONObject("orbit")
-            val list = o?.optJSONArray("info")
-            if (list != null) return (0 until list.length()).map { list.optString(it) }.toSet()
-            // Build 307 kannte nur drei feste Stufen
-            return when (o?.optString("info")) {
-                "name" -> emptySet()
-                "all" -> ORBIT_INFO.map { it.first }.toSet()
-                else -> setOf("year")
-            }
+            val named = obj().optJSONObject("orbit")?.optBoolean("infoName", true) ?: true
+            return if (named) orbitFacts() + "name" else orbitFacts()
         }
-        set(v) = setOrbit("info", JSONArray(ORBIT_INFO.map { it.first }.filter { it in v }))
+        set(v) {
+            setOrbit("info", JSONArray(ORBIT_INFO.map { it.first }.filter { it in v && it != "name" }))
+            setOrbit("infoName", "name" in v)
+        }
+
+    private fun orbitFacts(): Set<String> {
+        val o = obj().optJSONObject("orbit")
+        val list = o?.optJSONArray("info")
+        if (list != null) return (0 until list.length()).map { list.optString(it) }.toSet()
+        // Build 307 kannte nur drei feste Stufen
+        return when (o?.optString("info")) {
+            "name" -> emptySet()
+            "all" -> setOf("year", "day", "speed")
+            else -> setOf("year")
+        }
+    }
 
     fun resetOrbit() = edit { remove("orbit") }
 
@@ -452,7 +460,7 @@ class DisplaySettings(private val context: Context) {
         val ORBIT_EVERY = listOf("1" to R.string.every_minute, "5" to R.string.every_5_minutes, "15" to R.string.every_15_minutes)
         val ORBIT_TAILS = listOf("short" to R.string.trail_short, "medium" to R.string.trail_medium, "long" to R.string.trail_long, "none" to R.string.off)
         val ORBIT_SPEEDS = listOf("fast" to R.string.speed_fast, "medium" to R.string.speed_medium, "slow" to R.string.speed_slow, "realistic" to R.string.speed_realistic)
-        val ORBIT_INFO = listOf("year" to R.string.info_year, "day" to R.string.info_day, "speed" to R.string.info_speed)
+        val ORBIT_INFO = listOf("name" to R.string.info_name, "year" to R.string.info_year, "day" to R.string.info_day, "speed" to R.string.info_speed)
         val ORBIT_COLORS = listOf("planets" to R.string.trail_planets, "clock" to R.string.trail_clock)
 
         /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */

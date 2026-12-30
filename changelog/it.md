@@ -9,6 +9,8 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 ### Improved
 - **Corpi celesti:** Quando scorri fino a questo orologio, ora compare anche il nome
   dell’astro, ad esempio “Corpi celesti · Marte”.
+- **Orbit:** «Info sul pianeta» è ora un sottomenu di «Aspetto». Lì puoi attivare o disattivare
+  anche il nome (con l’aggiornamento dell’app).
 
 ---
 

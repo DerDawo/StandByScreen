@@ -293,7 +293,8 @@
     <string name="speed_slow">느리게</string>
     <string name="speed_realistic">사실적</string>
     <string name="planet_info">행성 정보</string>
-    <string name="planet_info_note">행성을 탭하면 이름 아래에 표시됩니다.</string>
+    <string name="planet_info_note">행성을 탭하면 표시됩니다.</string>
+    <string name="info_name">이름</string>
     <string name="info_year">공전 주기</string>
     <string name="info_day">하루 길이</string>
     <string name="info_speed">태양을 도는 속도</string>

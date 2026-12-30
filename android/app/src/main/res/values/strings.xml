@@ -301,7 +301,8 @@
     <string name="speed_slow">Slow</string>
     <string name="speed_realistic">Realistic</string>
     <string name="planet_info">Planet info</string>
-    <string name="planet_info_note">Appear below the name when you tap a planet.</string>
+    <string name="planet_info_note">Appears when you tap a planet.</string>
+    <string name="info_name">Name</string>
     <string name="info_year">Orbit time</string>
     <string name="info_day">Length of a day</string>
     <string name="info_speed">Speed around the Sun</string>
