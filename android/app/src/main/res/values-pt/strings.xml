@@ -127,6 +127,7 @@
     <string name="space_flight">Voo pelo espaço</string>
     <string name="planet_names">Nomes dos planetas</string>
     <string name="orbit_note">No standby, gire o sistema solar no centro com um dedo e dê zoom com dois. Toque em um planeta para voar até ele. Depois de um tempo, volta ao que você escolheu em “Em foco”. Para trocar de relógio, deslize na borda esquerda ou direita.</string>
+    <string name="orbit_realistic_note">“Realista” funciona em tempo real: os planetas estão onde realmente se encontram agora e giram tão rápido quanto na realidade. Só dá para notar depois de horas ou dias. Distâncias e tamanhos são reduzidos, e as estrelas passam mais rápido.</string>
     <string name="orbit_weather_note">Mostra a temperatura e o tempo no canto superior esquerdo. Para isso, o Lumo precisa da sua localização aproximada. Os dados vêm do Open-Meteo.</string>
     <string name="appearance_reset">Redefinir aparência</string>
     <string name="orbit_change_note">Começa com todo o sistema solar, vai de Mercúrio a Plutão e volta ao início.</string>
@@ -295,6 +296,7 @@
     <string name="speed_fast">Rápido</string>
     <string name="speed_medium">Médio</string>
     <string name="speed_slow">Lento</string>
+    <string name="speed_realistic">Realista</string>
     <string name="trail_planets">Planetas</string>
     <string name="trail_clock">Cores do relógio</string>
     <string name="motion_charging">Só ao carregar</string>

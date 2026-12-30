@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** „Let vesmírem“ má nově možnost „Realisticky“. Planety jsou tam, kde se právě skutečně
+  nacházejí, otáčejí se a obíhají v reálném čase. Uvidíte také, jak rychle letí ony i celá
+  sluneční soustava (s aktualizací aplikace).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

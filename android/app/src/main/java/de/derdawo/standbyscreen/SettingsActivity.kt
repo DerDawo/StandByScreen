@@ -461,6 +461,7 @@ class SettingsActivity : Activity() {
                 ui.choose(getString(R.string.planet_names), ON_OFF, clock.orbitNames) { clock.orbitNames = it; build() }
             })
         }
+        if (clock.orbitSpeed == "realistic") note(getString(R.string.orbit_realistic_note))
         note(getString(R.string.orbit_note))
         group(getString(R.string.weather)) { addView(ui.row(getString(R.string.show_weather), onOff(orbitWeatherOn()), iconRes = R.drawable.ic_cloud, trailingIcon = R.drawable.ic_chevron) {
             ui.choose(getString(R.string.show_weather), ON_OFF, orbitWeatherOn()) { on ->

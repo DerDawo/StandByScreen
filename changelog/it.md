@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** In «Volo nello spazio» ora c’è «Realistico». I pianeti sono dove si trovano davvero,
+  ruotano e orbitano in tempo reale. Vedi anche a che velocità si muovono loro e l’intero sistema
+  solare (con l’aggiornamento dell’app).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

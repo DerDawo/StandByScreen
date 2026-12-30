@@ -127,6 +127,7 @@
     <string name="space_flight">Vol spatial</string>
     <string name="planet_names">Noms des planètes</string>
     <string name="orbit_note">En standby, tournez le système solaire au centre avec un doigt et zoomez avec deux. Touchez une planète pour y voler. Après un moment, la vue revient à ce que vous avez choisi sous « Au centre ». Pour changer d’horloge, balayez au bord gauche ou droit.</string>
+    <string name="orbit_realistic_note">« Réaliste » se déroule en temps réel : les planètes sont là où elles se trouvent vraiment et tournent aussi vite qu’en réalité. Cela ne se voit qu’après des heures ou des jours. Les distances et les tailles sont réduites et les étoiles défilent plus vite.</string>
     <string name="orbit_weather_note">Affiche la température et la météo en haut à gauche. Lumo a besoin pour cela de votre position approximative. Les données viennent d’Open-Meteo.</string>
     <string name="appearance_reset">Réinitialiser l’apparence</string>
     <string name="orbit_change_note">Commence par tout le système solaire, va de Mercure à Pluton, puis recommence.</string>
@@ -295,6 +296,7 @@
     <string name="speed_fast">Rapide</string>
     <string name="speed_medium">Moyen</string>
     <string name="speed_slow">Lent</string>
+    <string name="speed_realistic">Réaliste</string>
     <string name="trail_planets">Planètes</string>
     <string name="trail_clock">Couleurs de l’horloge</string>
     <string name="motion_charging">En charge seulement</string>

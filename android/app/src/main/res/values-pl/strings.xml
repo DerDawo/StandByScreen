@@ -137,6 +137,7 @@
     <string name="space_flight">Lot przez kosmos</string>
     <string name="planet_names">Nazwy planet</string>
     <string name="orbit_note">W standby obracasz Układ Słoneczny na środku jednym palcem, a powiększasz dwoma. Dotknij planety, aby do niej polecieć. Po chwili widok wraca do tego, co wybrano w „W centrum”. Aby zmienić zegar, przesuń przy lewej lub prawej krawędzi.</string>
+    <string name="orbit_realistic_note">„Realistyczny” działa w czasie rzeczywistym: planety są tam, gdzie naprawdę teraz się znajdują, i obracają się tak szybko jak w rzeczywistości. Widać to dopiero po godzinach lub dniach. Odległości i rozmiary są zmniejszone, a gwiazdy przesuwają się szybciej.</string>
     <string name="orbit_weather_note">Pokazuje temperaturę i pogodę w lewym górnym rogu. Lumo potrzebuje do tego Twojej przybliżonej lokalizacji. Dane pochodzą z Open-Meteo.</string>
     <string name="appearance_reset">Przywróć domyślny wygląd</string>
     <string name="orbit_change_note">Zaczyna od całego Układu Słonecznego, potem od Merkurego do Plutona i od początku.</string>
@@ -305,6 +306,7 @@
     <string name="speed_fast">Szybki</string>
     <string name="speed_medium">Średni</string>
     <string name="speed_slow">Wolny</string>
+    <string name="speed_realistic">Realistyczny</string>
     <string name="trail_planets">Planety</string>
     <string name="trail_clock">Kolory zegara</string>
     <string name="motion_charging">Tylko podczas ładowania</string>

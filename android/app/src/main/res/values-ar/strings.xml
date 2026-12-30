@@ -147,6 +147,7 @@
     <string name="space_flight">الطيران في الفضاء</string>
     <string name="planet_names">أسماء الكواكب</string>
     <string name="orbit_note">في وضع الاستعداد، أدر النظام الشمسي في الوسط بإصبع واحد وكبّره بإصبعين. انقر على كوكب لتطير إليه. بعد فترة يعود العرض إلى ما اخترته في «محور العرض». لتغيير الساعة، مرّر عند الحافة اليسرى أو اليمنى.</string>
+    <string name="orbit_realistic_note">يعمل «واقعي» في الوقت الفعلي: تظهر الكواكب حيث توجد الآن فعلاً وتدور بسرعتها الحقيقية. لا يُلاحظ ذلك إلا بعد ساعات أو أيام. المسافات والأحجام مصغّرة، والنجوم تمر أسرع.</string>
     <string name="orbit_weather_note">يعرض درجة الحرارة والطقس في أعلى اليسار. لذلك يحتاج Lumo إلى موقعك التقريبي. بيانات الطقس من Open-Meteo.</string>
     <string name="appearance_reset">إعادة ضبط المظهر</string>
     <string name="orbit_change_note">يبدأ بالنظام الشمسي كله، ثم من عطارد إلى بلوتو، ثم من البداية.</string>
@@ -315,6 +316,7 @@
     <string name="speed_fast">سريع</string>
     <string name="speed_medium">متوسط</string>
     <string name="speed_slow">بطيء</string>
+    <string name="speed_realistic">واقعي</string>
     <string name="trail_planets">الكواكب</string>
     <string name="trail_clock">ألوان الساعة</string>
     <string name="motion_charging">عند الشحن فقط</string>

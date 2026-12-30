@@ -235,6 +235,11 @@
     transition: opacity .5s ease;
 }
 
+/* Der längere Text zum ganzen System macht dem Musikplayer Platz */
+#orbit .or-media:not([hidden]) ~ .or-planet.system {
+    margin-left: calc(12 * var(--u));
+}
+
 #orbit .or-planet b {
     display: block;
     font-size: 1.5em;

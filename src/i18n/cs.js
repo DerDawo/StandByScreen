@@ -78,6 +78,8 @@ export default {
     neptune: "Neptun",
     pluto: "Pluto",
     orbitTakes: "Jeden oběh trvá {0}",
+    solarSystem: "Sluneční soustava",
+    galaxySpeed: "{0} kolem Mléčné dráhy",
 
     And: "Andromeda",
     Aql: "Orel",

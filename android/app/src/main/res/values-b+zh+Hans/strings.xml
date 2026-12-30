@@ -122,6 +122,7 @@
     <string name="space_flight">太空飞行</string>
     <string name="planet_names">行星名称</string>
     <string name="orbit_note">在待机显示中，用一根手指转动中间的太阳系，用两根手指缩放。点按行星即可飞过去。过一会儿会回到你在“焦点”中选择的画面。要切换时钟，请在左右边缘滑动。</string>
+    <string name="orbit_realistic_note">“真实”按实际时间运行：行星位于此刻真实的方位，并以真实速度自转。要过几小时或几天才能看出变化。距离和大小已缩小，星星掠过的速度比实际更快。</string>
     <string name="orbit_weather_note">在左上角显示温度和天气。为此 Lumo 需要你的大致位置。天气数据来自 Open-Meteo。</string>
     <string name="appearance_reset">重置外观</string>
     <string name="orbit_change_note">从整个太阳系开始，再从水星到冥王星，然后从头开始。</string>
@@ -290,6 +291,7 @@
     <string name="speed_fast">快</string>
     <string name="speed_medium">中</string>
     <string name="speed_slow">慢</string>
+    <string name="speed_realistic">真实</string>
     <string name="trail_planets">行星颜色</string>
     <string name="trail_clock">时钟颜色</string>
     <string name="motion_charging">仅充电时</string>

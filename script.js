@@ -1,8 +1,8 @@
 import { WORLD_DOTS } from "./src/worldmap.js";
 import { drawSky, moonOverEarth, moonPhaseName, moonReady, NOISE } from "./src/sky/sky.js";
 import { WeatherLayer } from "./src/sky/weather.js";
-import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, toRgb } from "./src/solar/solar.js";
-import { t, translatePage, FAHRENHEIT, FIRST_DAY, dateLong, dateShort, dayMonth, dayMonthShort, weekday, weekdays, month, zoneName, shownHour, digits, time, fullHour, percent, duration, ago } from "./src/i18n/index.js";
+import { SolarScene, PLANETS, FOCUS, VIEWS, TAILS, SPEEDS, GALACTIC_KMH, toRgb } from "./src/solar/solar.js";
+import { t, translatePage, FAHRENHEIT, FIRST_DAY, dateLong, dateShort, dayMonth, dayMonthShort, weekday, weekdays, month, zoneName, shownHour, digits, time, fullHour, percent, duration, speed, ago } from "./src/i18n/index.js";
 import { BODY_ORDER, PortraitScene, PORTRAITS } from "./src/solar/portrait.js";
 
 /**
@@ -2771,6 +2771,7 @@ class OrbitClock {
         this.#updateDate(now);
         this.#showWeather();
         if (settings.orbit.focus === "rotate") this.#rotate(now);
+        if (this.scene.real) this.shownPlanet = null; // Geschwindigkeit auffrischen
     }
 
     static #minute(d) { return Math.floor(d.getTime() / 60000); }
@@ -2826,8 +2827,8 @@ class OrbitClock {
             scene.draw();
             this.#showNames();
             this.#showPlanet(scene.target);
-            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen eingeschaltet sind
-            this.planet.classList.toggle("on", scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0));
+            // Beim dauerhaft gewählten Planeten steht der Name nur da, wenn Planetennamen eingeschaltet sind oder alles in Echtzeit läuft
+            this.planet.classList.toggle("on", scene.real || scene.target >= 0 && (scene.target !== scene.focus || this.names.length > 0));
             const pause = timeout_overlay.isVisible ? OrbitClock.#DIMMED_FRAME_MS : OrbitClock.#FRAME_MS;
             if (scene.busy || font_slider.isDragging) requestAnimationFrame(frame);
             else setTimeout(() => requestAnimationFrame(frame), pause - 8);
@@ -2859,11 +2860,15 @@ class OrbitClock {
     }
 
     #showPlanet(index) {
-        if (index < 0 || this.shownPlanet === index) return;
+        const real = this.scene.real;
+        if (index < 0 && !real || this.shownPlanet === index) return;
         this.shownPlanet = index;
         const b = document.createElement("b");
-        b.textContent = t(PLANETS[index].id);
-        this.planet.replaceChildren(b, t("orbitTakes", duration(...PLANETS[index].year)));
+        b.textContent = t(index < 0 ? "solarSystem" : PLANETS[index].id);
+        this.planet.classList.toggle("system", index < 0);
+        // In Echtzeit sieht man die Bewegung kaum, darum steht das Tempo dabei
+        if (index < 0) this.planet.replaceChildren(b, t("galaxySpeed", speed(GALACTIC_KMH)));
+        else this.planet.replaceChildren(b, t("orbitTakes", duration(...PLANETS[index].year)), ...(real ? [document.createElement("br"), speed(this.scene.speedOf(index))] : []));
     }
 
     #enableGestures() {

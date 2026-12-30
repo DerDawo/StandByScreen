@@ -78,6 +78,8 @@ export default {
     neptune: "Neptün",
     pluto: "Plüton",
     orbitTakes: "Bir tur {0} sürer",
+    solarSystem: "Güneş Sistemi",
+    galaxySpeed: "Samanyolu çevresinde {0}",
 
     And: "Andromeda",
     Aql: "Kartal",

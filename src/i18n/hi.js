@@ -78,6 +78,8 @@ export default {
     neptune: "नेपच्यून",
     pluto: "प्लूटो",
     orbitTakes: "एक चक्कर में {0} लगते हैं",
+    solarSystem: "सौर मंडल",
+    galaxySpeed: "आकाशगंगा के चारों ओर {0}",
 
     And: "देवयानी",
     Aql: "गरुड़",

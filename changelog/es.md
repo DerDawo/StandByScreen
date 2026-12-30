@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** «Vuelo espacial» tiene ahora la opción «Realista». Los planetas están donde se
+  encuentran ahora mismo y giran y orbitan en tiempo real. También ves a qué velocidad se mueven
+  ellos y todo el sistema solar (con la actualización de la app).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

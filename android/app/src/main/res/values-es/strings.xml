@@ -127,6 +127,7 @@
     <string name="space_flight">Vuelo espacial</string>
     <string name="planet_names">Nombres de los planetas</string>
     <string name="orbit_note">En standby, gira el sistema solar del centro con un dedo y haz zoom con dos. Toca un planeta para volar hasta él. Al cabo de un rato vuelve a lo que elegiste en «Enfocado». Para cambiar de reloj, desliza en el borde izquierdo o derecho.</string>
+    <string name="orbit_realistic_note">«Realista» va en tiempo real: los planetas están donde se encuentran ahora mismo y giran tan rápido como en la realidad. Solo se nota al cabo de horas o días. Las distancias y los tamaños están reducidos y las estrellas pasan más rápido.</string>
     <string name="orbit_weather_note">Muestra arriba a la izquierda la temperatura y el tiempo. Para ello, Lumo necesita tu ubicación aproximada. Los datos meteorológicos son de Open-Meteo.</string>
     <string name="appearance_reset">Restablecer aspecto</string>
     <string name="orbit_change_note">Empieza con todo el sistema solar, va de Mercurio a Plutón y vuelve a empezar.</string>
@@ -295,6 +296,7 @@
     <string name="speed_fast">Rápido</string>
     <string name="speed_medium">Medio</string>
     <string name="speed_slow">Lento</string>
+    <string name="speed_realistic">Realista</string>
     <string name="trail_planets">Planetas</string>
     <string name="trail_clock">Colores del reloj</string>
     <string name="motion_charging">Solo al cargar</string>

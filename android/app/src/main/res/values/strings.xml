@@ -130,6 +130,7 @@
     <string name="space_flight">Flight through space</string>
     <string name="planet_names">Planet names</string>
     <string name="orbit_note">In standby, turn the solar system in the middle with one finger and zoom with two. Tap a planet to fly there. After a while it goes back to what you chose under “In focus”. To switch clocks, swipe at the left or right edge.</string>
+    <string name="orbit_realistic_note">“Realistic” runs in real time: the planets are where they really are right now and spin as fast as in reality. You only notice it after hours or days. Distances and sizes are scaled down, and the stars pass by faster.</string>
     <string name="orbit_weather_note">Shows temperature and weather at the top left. For this, Lumo needs your approximate location. Weather data comes from Open-Meteo.</string>
     <string name="appearance_reset">Reset appearance to default</string>
     <string name="orbit_change_note">Starts with the whole solar system, then goes from Mercury to Pluto and back to the start.</string>
@@ -298,6 +299,7 @@
     <string name="speed_fast">Fast</string>
     <string name="speed_medium">Medium</string>
     <string name="speed_slow">Slow</string>
+    <string name="speed_realistic">Realistic</string>
     <string name="trail_planets">Planets</string>
     <string name="trail_clock">Clock colors</string>
     <string name="motion_charging">Only when charging</string>

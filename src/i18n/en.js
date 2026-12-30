@@ -78,6 +78,8 @@ export default {
     neptune: "Neptune",
     pluto: "Pluto",
     orbitTakes: "One orbit takes {0}",
+    solarSystem: "Solar System",
+    galaxySpeed: "{0} around the Milky Way",
 
     And: "Andromeda",
     Aql: "Eagle",

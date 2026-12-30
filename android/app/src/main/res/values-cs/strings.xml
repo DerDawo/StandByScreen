@@ -132,6 +132,7 @@
     <string name="space_flight">Let vesmírem</string>
     <string name="planet_names">Názvy planet</string>
     <string name="orbit_note">Ve standby otáčíte sluneční soustavu uprostřed jedním prstem a přibližujete dvěma. Klepnutím na planetu k ní poletíte. Po chvíli se pohled vrátí k tomu, co jste zvolili v části „Ve středu“. Hodiny změníte přejetím u levého nebo pravého okraje.</string>
+    <string name="orbit_realistic_note">„Realisticky“ běží v reálném čase: planety jsou tam, kde se právě skutečně nacházejí, a otáčejí se stejně rychle jako ve skutečnosti. Poznáte to až po hodinách nebo dnech. Vzdálenosti a velikosti jsou zmenšené a hvězdy míjejí rychleji.</string>
     <string name="orbit_weather_note">Vlevo nahoře zobrazuje teplotu a počasí. Lumo k tomu potřebuje vaši přibližnou polohu. Údaje pocházejí z Open-Meteo.</string>
     <string name="appearance_reset">Obnovit výchozí vzhled</string>
     <string name="orbit_change_note">Začíná celou sluneční soustavou, pak od Merkuru k Plutu a zase od začátku.</string>
@@ -300,6 +301,7 @@
     <string name="speed_fast">Rychle</string>
     <string name="speed_medium">Středně</string>
     <string name="speed_slow">Pomalu</string>
+    <string name="speed_realistic">Realisticky</string>
     <string name="trail_planets">Planety</string>
     <string name="trail_clock">Barvy hodin</string>
     <string name="motion_charging">Jen při nabíjení</string>

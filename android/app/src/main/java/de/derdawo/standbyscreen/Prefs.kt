@@ -436,7 +436,7 @@ class DisplaySettings(private val context: Context) {
             "mars" to R.string.mars, "jupiter" to R.string.jupiter, "saturn" to R.string.saturn, "uranus" to R.string.uranus, "neptune" to R.string.neptune, "pluto" to R.string.pluto)
         val ORBIT_EVERY = listOf("1" to R.string.every_minute, "5" to R.string.every_5_minutes, "15" to R.string.every_15_minutes)
         val ORBIT_TAILS = listOf("short" to R.string.trail_short, "medium" to R.string.trail_medium, "long" to R.string.trail_long, "none" to R.string.off)
-        val ORBIT_SPEEDS = listOf("fast" to R.string.speed_fast, "medium" to R.string.speed_medium, "slow" to R.string.speed_slow)
+        val ORBIT_SPEEDS = listOf("fast" to R.string.speed_fast, "medium" to R.string.speed_medium, "slow" to R.string.speed_slow, "realistic" to R.string.speed_realistic)
         val ORBIT_COLORS = listOf("planets" to R.string.trail_planets, "clock" to R.string.trail_clock)
 
         /** Auswahl für den Stil „Himmelskörper“, Schlüssel wie in src/solar/portrait.js. Der erste Eintrag ist der Standard. */

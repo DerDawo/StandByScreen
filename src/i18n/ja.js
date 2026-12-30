@@ -78,6 +78,8 @@ export default {
     neptune: "海王星",
     pluto: "冥王星",
     orbitTakes: "公転周期は{0}",
+    solarSystem: "太陽系",
+    galaxySpeed: "天の川銀河を{0}で周回中",
 
     And: "アンドロメダ座",
     Aql: "わし座",

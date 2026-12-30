@@ -127,6 +127,7 @@
     <string name="space_flight">Vlucht door de ruimte</string>
     <string name="planet_names">Namen van planeten</string>
     <string name="orbit_note">In standby draai je het zonnestelsel in het midden met één vinger en zoom je met twee. Tik op een planeet om erheen te vliegen. Na een tijdje gaat het terug naar wat je bij ‘In beeld’ hebt gekozen. Veeg langs de linker- of rechterrand om van klok te wisselen.</string>
+    <string name="orbit_realistic_note">‘Realistisch’ loopt in echte tijd: de planeten staan waar ze nu echt zijn en draaien net zo snel als in het echt. Dat zie je pas na uren of dagen. Afstanden en groottes zijn verkleind en de sterren trekken sneller voorbij.</string>
     <string name="orbit_weather_note">Toont linksboven de temperatuur en het weer. Hiervoor heeft Lumo je locatie bij benadering nodig. De weergegevens komen van Open-Meteo.</string>
     <string name="appearance_reset">Uiterlijk herstellen</string>
     <string name="orbit_change_note">Begint met het hele zonnestelsel, gaat dan van Mercurius tot Pluto en weer opnieuw.</string>
@@ -295,6 +296,7 @@
     <string name="speed_fast">Snel</string>
     <string name="speed_medium">Normaal</string>
     <string name="speed_slow">Langzaam</string>
+    <string name="speed_realistic">Realistisch</string>
     <string name="trail_planets">Planeten</string>
     <string name="trail_clock">Klokkleuren</string>
     <string name="motion_charging">Alleen tijdens opladen</string>

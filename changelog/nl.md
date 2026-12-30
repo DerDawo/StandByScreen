@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** Bij ‘Vlucht door de ruimte’ kun je nu ‘Realistisch’ kiezen. De planeten staan waar ze
+  nu echt zijn en draaien en bewegen in echte tijd. Je ziet ook hoe snel zij en het hele
+  zonnestelsel gaan (met de app-update).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

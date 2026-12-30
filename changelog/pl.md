@@ -4,6 +4,15 @@ Translation of `CHANGELOG.md`, older builds only exist in German and English.
 
 ---
 
+## Next build
+
+### New
+- **Orbit:** W „Lot przez kosmos” jest teraz opcja „Realistyczny”. Planety są tam, gdzie naprawdę
+  się znajdują, obracają się i krążą w czasie rzeczywistym. Widać też, jak szybko porusza się
+  każda z nich i cały Układ Słoneczny (z aktualizacją aplikacji).
+
+---
+
 ## Build 296
 
 *2026-12-29 · 1.0.0-dev.296*

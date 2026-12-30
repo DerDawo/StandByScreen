@@ -122,6 +122,7 @@
     <string name="space_flight">宇宙の飛行速度</string>
     <string name="planet_names">惑星の名前</string>
     <string name="orbit_note">スタンバイ中は、中央の太陽系を 1 本の指で回し、2 本の指で拡大縮小できます。惑星をタップするとそこへ飛んでいきます。しばらくすると「表示する天体」で選んだ表示に戻ります。時計を切り替えるには、左右の端をスワイプします。</string>
+    <string name="orbit_realistic_note">「リアル」は実際の時間で動きます。惑星は今まさにある方向に表示され、実際と同じ速さで自転します。動きがわかるのは数時間から数日後です。距離と大きさは縮小され、星は実際より速く流れます。</string>
     <string name="orbit_weather_note">左上に気温と天気を表示します。そのためにおおよその位置情報が必要です。天気データは Open-Meteo から取得します。</string>
     <string name="appearance_reset">外観をリセット</string>
     <string name="orbit_change_note">太陽系全体から始まり、水星から冥王星まで進んで、最初に戻ります。</string>
@@ -290,6 +291,7 @@
     <string name="speed_fast">速い</string>
     <string name="speed_medium">ふつう</string>
     <string name="speed_slow">ゆっくり</string>
+    <string name="speed_realistic">リアル</string>
     <string name="trail_planets">惑星の色</string>
     <string name="trail_clock">時計の色</string>
     <string name="motion_charging">充電中のみ</string>

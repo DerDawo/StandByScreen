@@ -78,6 +78,8 @@ export default {
     neptune: "해왕성",
     pluto: "명왕성",
     orbitTakes: "공전 주기 {0}",
+    solarSystem: "태양계",
+    galaxySpeed: "{0}로 우리은하를 도는 중",
 
     And: "안드로메다자리",
     Aql: "독수리자리",
