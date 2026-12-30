@@ -15,8 +15,10 @@
    T Umlauf in Tagen, L mittlere Länge J2000, w Perihel, N Knoten, i Neigung (Grad), e Exzentrizität,
    a Bahnradius und r Größe auf dem Bildschirm (gestaucht).
    Nur für „realistic“: E echte Exzentrizität, wo e abweicht; axis echte Drehung nach IAU (WGCCRE 2015): Rektaszension und
-   Deklination des Nordpols, Stand des Nullmeridians J2000 und Drehung pro Tag (Grad). Der Große Rote Fleck
-   wandert gegen dieses System, seine Länge stimmt daher nicht. */
+   Deklination des Nordpols, Stand des Nullmeridians J2000 und Drehung pro Tag (Grad). Jupiter richtet
+   sich nach dem Großen Roten Fleck (bei -48° auf der Karte): System II (43.3 + 870.27 pro Tag), der Fleck darin bei
+   91° am 1. Juni 2026 und 1.75° pro Monat nach Westen (Sky & Telescope, JUPOS). Die Drift schwankt, darum
+   alle paar Jahre nachmessen: Stand = 43.3 - Länge + 48 + Drift pro Tag * Tage seit J2000. */
 export const PLANETS = [
     { id: "mercury", tilt: 0.03, a: .8, r: .07, T: 87.969, L: 252.25, w: 77.46, N: 48.33, i: 7, e: .2, color: "#c9bcae", year: [88, "day"],
         map: "mercury", E: .2056, axis: [281.01, 61.415, 329.5988, 6.1385108], relief: 0.9 },
@@ -27,7 +29,7 @@ export const PLANETS = [
     { id: "mars", tilt: 25, a: 1.86, r: .085, T: 686.98, L: 355.43, w: 336.04, N: 49.58, i: 1.85, e: .093, color: "#ff6a3c", year: [1.9, "year"],
         map: "mars", axis: [317.681, 52.887, 176.63, 350.89198226], relief: 0.5, air: { color: [1., .62, .42], height: .022, strength: .5 } },
     { id: "jupiter", tilt: 3, a: 2.7, r: .3, T: 4332.59, L: 34.4, w: 14.75, N: 100.56, i: 1.3, e: .048, color: "#eab083", year: [12, "year"],
-        map: "jupiter", axis: [268.057, 64.495, 284.95, 870.536], relief: 0, air: { color: [1., .84, .68], height: .016, strength: .45 } },
+        map: "jupiter", axis: [268.057, 64.495, 194.98, 870.212505], relief: 0, air: { color: [1., .84, .68], height: .016, strength: .45 } },
     { id: "saturn", tilt: 26.7, a: 3.6, r: .24, T: 10759.2, L: 49.94, w: 92.43, N: 113.72, i: 2.49, e: .056, color: "#f3da9b", year: [29, "year"],
         map: "saturn", axis: [40.589, 83.537, 38.9, 810.7939024], relief: 0, air: { color: [1., .88, .62], height: .018, strength: .45 } },
     { id: "uranus", tilt: 98, a: 4.5, r: .17, T: 30688.5, L: 313.23, w: 170.96, N: 74.23, i: .77, e: .047, color: "#84ecec", year: [84, "year"],
